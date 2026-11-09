@@ -36,6 +36,7 @@ export function UsersCreatePage() {
       ...prev,
       expiry_time_days: config.default_expiry_time_days,
       limit_ips: config.default_limit_ips,
+      flow: prev.flow || config.default_flow || "",
     }));
   }, [config]);
 

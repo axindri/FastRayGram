@@ -48,6 +48,7 @@ class AppSettings(BaseModel):
     default_registration_code_max_uses: int = Field(default=1)
 
     default_limit_ips: int = Field(default=5)
+    default_flow: str = Field(default="xtls-rprx-vision")
 
     monitoring_service_url: str = Field(default="http://localhost:8000/status/")
     boosty_url: str = Field(default="http://localhost")

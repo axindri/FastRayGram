@@ -174,6 +174,7 @@ export type AppConfig = {
   default_expiry_time_days: number;
   registration_expiry_time_days: number;
   default_limit_ips: number;
+  default_flow: string;
   currency: string;
   decimal_places: number;
   boosty_url: string;

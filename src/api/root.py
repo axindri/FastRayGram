@@ -64,6 +64,7 @@ async def app_config() -> dict[str, str | int]:
         "default_expiry_time_days": settings.app.default_expiry_time_days,
         "registration_expiry_time_days": settings.app.registration_expiry_time_days,
         "default_limit_ips": settings.app.default_limit_ips,
+        "default_flow": settings.app.default_flow,
         "currency": settings.payment.currency,
         "decimal_places": settings.app.decimal_places,
         "boosty_url": settings.app.boosty_url,

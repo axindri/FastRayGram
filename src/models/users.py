@@ -10,7 +10,7 @@ class CreateUserRequest(BaseModel):
     username: Username
     role: Role = Field(default=Role.USER)
     mark: OptionalMark = ""
-    flow: str = Field(default="")
+    flow: str = Field(default=settings.app.default_flow)
     limit_ips: int = Field(default=settings.app.default_limit_ips)
     total_gb: float = Field(default=0)
     enable: bool = Field(default=True)

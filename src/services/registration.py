@@ -119,6 +119,7 @@ class RegistrationService:
                 username=username,
                 role=Role.USER,
                 mark=payload.mark,
+                flow=settings.app.default_flow,
                 expiry_time_days=settings.app.registration_expiry_time_days,
                 limit_ips=settings.app.default_limit_ips,
             ),
