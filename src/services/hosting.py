@@ -22,7 +22,7 @@ class HostingService:
     @property
     def auth_header(self) -> dict[str, str]:
         return {
-            "Authorization": f"Bearer {self.token}",
+            "x-api-key": f"{self.token}",
             "Content-Type": "application/json",
         }
 
