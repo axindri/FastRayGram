@@ -9,6 +9,8 @@ export type UserProfile = {
   role: UserRole;
   sub_url: string;
   invoices: Invoice[];
+  telegram_id?: number | null;
+  telegram_username?: string | null;
 };
 
 export function isAdminRole(role: UserRole): boolean {

@@ -14,4 +14,14 @@ class TelegramRegisterRequest(TelegramInitDataRequest):
 
 class TelegramSessionResponse(BaseModel):
     token: str | None = None
-    needs_registration: bool = False
+    needs_cabinet_link: bool = False
+
+
+class TelegramLinkByIdRequest(BaseModel):
+    telegram_id: int = Field(gt=0)
+
+
+class TelegramLinkResponse(BaseModel):
+    linked: bool
+    telegram_id: int | None = None
+    telegram_username: str | None = None

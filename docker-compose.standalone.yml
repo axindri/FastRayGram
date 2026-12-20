@@ -1,5 +1,6 @@
 # Frontend-only stack. API, database and invoice-worker stay on the full copy.
 # Configure FRONTEND_PORT and API_UPSTREAM in .env, then:
+#   ./scripts/deploy.sh standalone
 #   docker compose -f docker-compose.standalone.yml up -d --build
 
 name: fastraygram-standalone

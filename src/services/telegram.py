@@ -6,12 +6,13 @@ from dataclasses import dataclass
 from urllib.parse import parse_qsl
 
 from fastapi import Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.enums import Role
 from src.core.logger import get_logger
 from src.core.settings import settings
-from src.schemas.telegram import TelegramRegisterRequest, TelegramSessionResponse
+from src.schemas.telegram import TelegramLinkResponse, TelegramRegisterRequest, TelegramSessionResponse
 from src.schemas.users import CreateUserRequest
 from src.models.users import User
 from src.services.users import UserService, get_user_service
@@ -99,18 +100,8 @@ class TelegramAuthService:
             logger.debug(f"Reissued JWT for Telegram user {linked_user.id}")
             return TelegramSessionResponse(token=token)
 
-        if current_user is not None:
-            if current_user.telegram_id is not None and current_user.telegram_id != identity.telegram_id:
-                raise HTTPException(status_code=409, detail="Current account is already linked to another Telegram")
-
-            current_user.telegram_id = identity.telegram_id
-            current_user.telegram_username = identity.telegram_username
-            await db.commit()
-            token = current_token or await self.user_service.issue_current_token(current_user)
-            logger.debug(f"Linked Telegram {identity.telegram_id} to user {current_user.id}")
-            return TelegramSessionResponse(token=token)
-
-        return TelegramSessionResponse(needs_registration=True)
+        # Binding now happens only after the cabinet stores telegram_id via link-by-id.
+        return TelegramSessionResponse(needs_cabinet_link=True)
 
     async def register(self, db: AsyncSession, payload: TelegramRegisterRequest) -> str:
         identity = self.verify_init_data(payload.init_data)
@@ -137,6 +128,36 @@ class TelegramAuthService:
         )
         logger.debug(f"Registered Telegram user {identity.telegram_id} as {payload.username}")
         return token
+
+    async def link_by_id(self, db: AsyncSession, user: User, telegram_id: int) -> TelegramLinkResponse:
+        if user.role == Role.SUPERUSER:
+            raise HTTPException(status_code=400, detail="Superuser cannot link Telegram")
+
+        if user.telegram_id is not None and user.telegram_id != telegram_id:
+            raise HTTPException(status_code=409, detail="Current account is already linked to another Telegram")
+
+        linked_user = await self.user_service.get_by_telegram_id(db, telegram_id)
+        if linked_user is not None and linked_user.id != user.id:
+            raise HTTPException(status_code=409, detail="Telegram account is already linked to another user")
+
+        if user.telegram_id == telegram_id:
+            return TelegramLinkResponse(
+                linked=True,
+                telegram_id=user.telegram_id,
+                telegram_username=user.telegram_username,
+            )
+
+        # Manual bind has no verified Telegram profile, so username stays empty.
+        user.telegram_id = telegram_id
+        user.telegram_username = None
+        try:
+            await db.commit()
+        except IntegrityError as exc:
+            await db.rollback()
+            raise HTTPException(status_code=409, detail="Telegram account is already linked to another user") from exc
+
+        logger.debug(f"Linked Telegram {telegram_id} to user {user.id} by id")
+        return TelegramLinkResponse(linked=True, telegram_id=telegram_id, telegram_username=None)
 
     async def _refresh_telegram_username(
         self, db: AsyncSession, user: User, telegram_username: str | None

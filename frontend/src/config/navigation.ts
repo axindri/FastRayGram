@@ -3,6 +3,7 @@ import {
   FileText,
   Key,
   Megaphone,
+  MessageCircle,
   Monitor,
   Palette,
   Receipt,
@@ -82,10 +83,13 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: "/settings",
     label: "Настройки",
-    hint: "Оформление и параметры интерфейса",
+    hint: "Оформление, Telegram и параметры интерфейса",
     Icon: Settings,
     section: "settings",
-    children: [{ path: "/settings/appearance", label: "Оформление", Icon: Palette }],
+    children: [
+      { path: "/settings/appearance", label: "Оформление", Icon: Palette },
+      { path: "/settings/telegram", label: "Telegram", Icon: MessageCircle },
+    ],
   },
 ];
 

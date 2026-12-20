@@ -290,7 +290,7 @@ export async function registerUser(payload: { code: string; username: string; ma
 
 export type TelegramSessionResponse = {
   token: string | null;
-  needs_registration: boolean;
+  needs_cabinet_link: boolean;
 };
 
 export async function createTelegramSession(initData: string): Promise<TelegramSessionResponse> {
@@ -302,16 +302,16 @@ export async function createTelegramSession(initData: string): Promise<TelegramS
   });
 }
 
-export async function registerTelegramUser(payload: {
-  init_data: string;
-  username: string;
-  mark: string;
-}): Promise<string> {
-  return request<string>(`${API_PREFIX}/telegram/register`, {
+export type TelegramLinkResponse = {
+  linked: boolean;
+  telegram_id: number | null;
+  telegram_username: string | null;
+};
+
+export async function linkTelegramById(telegramId: number): Promise<TelegramLinkResponse> {
+  return request<TelegramLinkResponse>(`${API_PREFIX}/telegram/link-by-id`, {
     method: "POST",
-    body: JSON.stringify(payload),
-    silent: true,
-    skipUnauthorized: true,
+    body: JSON.stringify({ telegram_id: telegramId }),
   });
 }
 

@@ -22,6 +22,7 @@ import { BannerPage } from "@/pages/BannerPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
 import { SettingsAppearancePage } from "@/pages/SettingsAppearancePage";
+import { SettingsTelegramPage } from "@/pages/SettingsTelegramPage";
 import { TooManyRequestsPage } from "@/pages/TooManyRequestsPage";
 import { UsersAllPage } from "@/pages/users/AllPage";
 import { UsersCreatePage } from "@/pages/users/CreatePage";
@@ -86,6 +87,7 @@ export function AppRoutes() {
         <Route path="/settings" element={<NavSettingsOutletLayout fallbackTitle="Настройки" />}>
           <Route index element={<Navigate to="/settings/appearance" replace />} />
           <Route path="appearance" element={<SettingsAppearancePage />} />
+          <Route path="telegram" element={<SettingsTelegramPage />} />
         </Route>
         <Route path="/appearance" element={<Navigate to="/settings/appearance" replace />} />
 

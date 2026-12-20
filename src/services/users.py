@@ -195,6 +195,8 @@ class UserService:
             role=user.role,
             sub_url=user.sub_url,
             invoices=[InvoiceResponse.model_validate(invoice) for invoice in invoices],
+            telegram_id=user.telegram_id,
+            telegram_username=user.telegram_username,
         )
 
     async def delete(self, db: AsyncSession, id: int) -> int:
