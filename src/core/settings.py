@@ -32,7 +32,7 @@ class PaymentSettings(BaseModel):
 
 class AppSettings(BaseModel):
     name: str = Field(default="Fast Ray Gram API")
-    version: str = Field(default="5.0.0")
+    version: str = Field(default="2.1.0")
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000)
     debug: bool = Field(default=False)
