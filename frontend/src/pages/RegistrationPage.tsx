@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
-import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
+import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchAppSettings, fetchRegistrationCodes, updateAppSettings } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
 import { PaginatedList } from "@/components/PaginatedList";
 import { RegistrationCodeCard } from "@/components/RegistrationCodeCard";
@@ -25,6 +27,9 @@ export function RegistrationPage() {
   const [codes, setCodes] = useState<Paginated<RegistrationCode>>(() => emptyPaginated());
   const [codesLoading, setCodesLoading] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [telegramRegistrationEnabled, setTelegramRegistrationEnabled] = useState(true);
+  const [telegramSettingsLoading, setTelegramSettingsLoading] = useState(true);
+  const [telegramSettingsSaving, setTelegramSettingsSaving] = useState(false);
 
   const loadCodes = useCallback(
     async (page: number) => {
@@ -43,6 +48,49 @@ export function RegistrationPage() {
   useEffect(() => {
     void loadCodes(1);
   }, [loadCodes]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      setTelegramSettingsLoading(true);
+      try {
+        const settings = await fetchAppSettings();
+        if (!cancelled) {
+          setTelegramRegistrationEnabled(settings.telegram_registration_enabled);
+        }
+      } catch {
+      } finally {
+        if (!cancelled) {
+          setTelegramSettingsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onTelegramRegistrationToggle = async (checked: boolean) => {
+    if (checked === telegramRegistrationEnabled) {
+      return;
+    }
+
+    const previous = telegramRegistrationEnabled;
+    setTelegramRegistrationEnabled(checked);
+    setTelegramSettingsSaving(true);
+
+    try {
+      const settings = await updateAppSettings({ telegram_registration_enabled: checked });
+      setTelegramRegistrationEnabled(settings.telegram_registration_enabled);
+      toast.success(settings.telegram_registration_enabled ? "Регистрация через Telegram включена" : "Регистрация через Telegram выключена");
+    } catch {
+      setTelegramRegistrationEnabled(previous);
+    } finally {
+      setTelegramSettingsSaving(false);
+    }
+  };
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -106,6 +154,29 @@ export function RegistrationPage() {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
+          <SectionCard
+            title="Регистрация через Telegram"
+            hint="Если выключить, новые пользователи не смогут создать аккаунт через Mini App. Уже привязанные аккаунты смогут войти."
+            extra={
+              <Field orientation="horizontal" data-disabled={telegramSettingsLoading || telegramSettingsSaving}>
+                <FieldLabel htmlFor="telegram-registration" className="font-normal">
+                  {telegramRegistrationEnabled ? "Вкл" : "Выкл"}
+                </FieldLabel>
+                <Switch
+                  id="telegram-registration"
+                  checked={telegramRegistrationEnabled}
+                  disabled={telegramSettingsLoading || telegramSettingsSaving}
+                  aria-label="Регистрация через Telegram"
+                  onCheckedChange={(checked) => void onTelegramRegistrationToggle(checked)}
+                />
+              </Field>
+            }
+          >
+            <FieldDescription>
+              Состояние сохраняется в базе и действует после перезапуска приложения.
+            </FieldDescription>
+          </SectionCard>
+
           <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю">
             <form className="flex flex-col gap-4" onSubmit={onCreate}>
               <div className="flex flex-col gap-2">

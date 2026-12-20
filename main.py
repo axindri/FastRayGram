@@ -19,7 +19,8 @@ from src.core.handlers import register_exception_handlers
 from src.core.logger import logger
 from src.core.settings import settings
 from src.models import Base
-from src.services.db import engine
+from src.services.app_settings import AppSettingsService
+from src.services.db import SessionLocal, engine
 
 
 @asynccontextmanager
@@ -42,6 +43,8 @@ async def lifespan(app: FastAPI):
                 "ON users (telegram_id) WHERE telegram_id IS NOT NULL"
             )
         )
+    async with SessionLocal() as db:
+        await AppSettingsService().get(db)
     yield
     await engine.dispose()
 

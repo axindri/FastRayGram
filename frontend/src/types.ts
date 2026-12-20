@@ -197,6 +197,10 @@ export type HostingServers = {
   decimal_places: number;
 };
 
+export type AppSettings = {
+  telegram_registration_enabled: boolean;
+};
+
 export type RegistrationCode = {
   id: number;
   code: string;

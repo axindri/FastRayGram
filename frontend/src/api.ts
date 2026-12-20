@@ -4,6 +4,7 @@ import type {
   AdminUser,
   AdminBanner,
   AppBanner,
+  AppSettings,
   AppConfig,
   CreateUserPayload,
   Finances,
@@ -312,6 +313,17 @@ export async function linkTelegramById(telegramId: number): Promise<TelegramLink
   return request<TelegramLinkResponse>(`${API_PREFIX}/telegram/link-by-id`, {
     method: "POST",
     body: JSON.stringify({ telegram_id: telegramId }),
+  });
+}
+
+export async function fetchAppSettings(): Promise<AppSettings> {
+  return request<AppSettings>(`${API_PREFIX}/admin/app-settings`);
+}
+
+export async function updateAppSettings(payload: AppSettings): Promise<AppSettings> {
+  return request<AppSettings>(`${API_PREFIX}/admin/app-settings`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
   });
 }
 

@@ -17,6 +17,7 @@ from src.schemas.fields import USERNAME_MAX_LENGTH
 from src.schemas.telegram import TelegramLinkResponse, TelegramRegisterRequest, TelegramSessionResponse
 from src.schemas.users import CreateUserRequest
 from src.models.users import User
+from src.services.app_settings import AppSettingsService, get_app_settings_service
 from src.services.users import UserService, get_user_service
 
 logger = get_logger()
@@ -29,9 +30,13 @@ class TelegramIdentity:
     telegram_first_name: str | None
 
 
+TELEGRAM_REGISTRATION_DISABLED = "Регистрация через Telegram отключена"
+
+
 @dataclass
 class TelegramAuthService:
     user_service: UserService
+    app_settings_service: AppSettingsService
 
     def verify_init_data(self, init_data: str) -> TelegramIdentity:
         bot_token = settings.telegram.bot_token.strip()
@@ -109,10 +114,12 @@ class TelegramAuthService:
             logger.debug(f"Reissued JWT for Telegram user {linked_user.id}")
             return TelegramSessionResponse(token=token)
 
+        await self._ensure_telegram_registration_enabled(db)
         token = await self._create_from_telegram(db, identity)
         return TelegramSessionResponse(token=token)
 
     async def register(self, db: AsyncSession, payload: TelegramRegisterRequest) -> str:
+        await self._ensure_telegram_registration_enabled(db)
         identity = self.verify_init_data(payload.init_data)
         existing = await self.user_service.get_by_telegram_id(db, identity.telegram_id)
         if existing is not None:
@@ -167,6 +174,11 @@ class TelegramAuthService:
 
         logger.debug(f"Linked Telegram {telegram_id} to user {user.id} by id")
         return TelegramLinkResponse(linked=True, telegram_id=telegram_id, telegram_username=None)
+
+    async def _ensure_telegram_registration_enabled(self, db: AsyncSession) -> None:
+        if await self.app_settings_service.is_telegram_registration_enabled(db):
+            return
+        raise HTTPException(status_code=403, detail=TELEGRAM_REGISTRATION_DISABLED)
 
     async def _create_from_telegram(self, db: AsyncSession, identity: TelegramIdentity) -> str:
         username = await self._allocate_username(db, identity)
@@ -247,5 +259,6 @@ class TelegramAuthService:
 
 def get_telegram_auth_service(
     user_service: UserService = Depends(get_user_service),
+    app_settings_service: AppSettingsService = Depends(get_app_settings_service),
 ) -> TelegramAuthService:
-    return TelegramAuthService(user_service=user_service)
+    return TelegramAuthService(user_service=user_service, app_settings_service=app_settings_service)
