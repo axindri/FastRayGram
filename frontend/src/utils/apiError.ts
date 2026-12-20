@@ -45,7 +45,11 @@ export function formatFetchErrorDescription(error: unknown): string {
   return [method, path, status, detail].filter((part): part is string => Boolean(part)).join(" · ");
 }
 
-export function toastFetchError(error: unknown): void {
+export function toastFetchError(error: unknown, silent = false): void {
+  if (silent) {
+    return;
+  }
+
   const source = readFetchError(error);
   const id = source?.method && source?.path ? `fetch:${source.method}:${source.path}` : undefined;
 
@@ -55,11 +59,14 @@ export function toastFetchError(error: unknown): void {
   });
 }
 
-export function toastFetchFailure(method: string, path: string, status: number, detail: string | null): void {
-  toastFetchError({
-    status,
-    method,
-    path,
-    detail,
-  });
+export function toastFetchFailure(method: string, path: string, status: number, detail: string | null, silent = false): void {
+  toastFetchError(
+    {
+      status,
+      method,
+      path,
+      detail,
+    },
+    silent,
+  );
 }

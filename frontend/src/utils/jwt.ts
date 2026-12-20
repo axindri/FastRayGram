@@ -16,14 +16,18 @@ function pluralRu(value: number, one: string, few: string, many: string): string
   return many;
 }
 
-function parseJwtPayload(token: string): { exp?: unknown; iat?: unknown } | null {
+function parseJwtPayload(token: string): { exp?: unknown; iat?: unknown; role?: unknown } | null {
   try {
     const payload = token.split(".")[1];
     if (!payload) {
       return null;
     }
 
-    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown; iat?: unknown };
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as {
+      exp?: unknown;
+      iat?: unknown;
+      role?: unknown;
+    };
   } catch {
     return null;
   }
@@ -45,6 +49,15 @@ export function parseJwtIat(token: string): Date | null {
   }
 
   return new Date(json.iat * 1000);
+}
+
+export function parseJwtRole(token: string): string | null {
+  const json = parseJwtPayload(token);
+  if (!json || typeof json.role !== "string" || !json.role) {
+    return null;
+  }
+
+  return json.role;
 }
 
 export function isJwtToken(token: string): boolean {

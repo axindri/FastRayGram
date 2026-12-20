@@ -24,7 +24,11 @@ function expiryBadgeClassName(color: "success" | "error" | "default") {
     return BADGE_STYLES.success;
   }
 
-  return undefined;
+  if (color === "error") {
+    return BADGE_STYLES.error;
+  }
+
+  return BADGE_STYLES.muted;
 }
 
 export function UserAccountMenu() {
@@ -96,7 +100,7 @@ export function UserAccountMenu() {
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm leading-none font-medium">Ссылка для входа</p>
                   {canRefreshToken && tokenExpiryLabel ? (
-                    <Badge variant={tokenExpiryColor === "error" ? "destructive" : "outline"} className={cn("w-fit shrink-0", expiryBadgeClassName(tokenExpiryColor))}>
+                    <Badge variant="outline" className={cn("w-fit shrink-0", expiryBadgeClassName(tokenExpiryColor))}>
                       {tokenExpiryColor === "success" ? `Активна ${tokenExpiryLabel}` : tokenExpiryLabel}
                     </Badge>
                   ) : null}

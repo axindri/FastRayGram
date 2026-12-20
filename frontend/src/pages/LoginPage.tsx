@@ -1,6 +1,6 @@
 import { AlertCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [token, setToken] = useState("");
   const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState(() => (location.state as { error?: string } | null)?.error ?? "");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {

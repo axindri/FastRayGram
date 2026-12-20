@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-BannerColor = Literal["danger", "warning", "info", "success", "accent"]
+BannerColor = Literal["danger", "warning", "info", "accent"]
 BANNER_TITLE_MAX_LENGTH = 80
 BANNER_BODY_MAX_LENGTH = 1000
 BANNER_TITLE_TOO_LONG = "Title must not exceed 80 characters"

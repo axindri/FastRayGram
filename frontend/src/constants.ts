@@ -5,8 +5,7 @@ export type NavSection = "main" | "admin" | "settings";
 export const APP_VERSION = "v5.0.0";
 export const TOKEN_KEY = "authToken";
 export const TOKEN_AUTO_RENEW_KEY = "tokenAutoRenew";
-export const TOKEN_ISSUED_AT_KEY = "tokenIssuedAt";
-export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
+export const TOKEN_AUTO_RENEW_MS = 24 * 60 * 60 * 1000;
 export const API_PREFIX = "/api";
 export const THEME_STORAGE_KEY = "theme";
 export const SEASONAL_STORAGE_KEY = "seasonal";
@@ -15,6 +14,14 @@ export const RATE_LIMIT_RETRY_MS = 60_000;
 export const TOO_MANY_REQUESTS_PATH = "/too-many-requests";
 export const RATE_LIMIT_RETURN_KEY = "rateLimitReturnPath";
 export const INVOICES_PAGE_LIMIT = 3;
+
+// Auto-hide durations for the app-wide top banner. Infinity keeps it until the user closes it.
+export const BANNER_DURATION_MS = {
+  info: 5_000,
+  accent: 35_000,
+  warning: Number.POSITIVE_INFINITY,
+  danger: Number.POSITIVE_INFINITY,
+} as const;
 
 export const MARK_MAX_LENGTH = 64;
 export const MARK_HINT = `До ${MARK_MAX_LENGTH} символов`;

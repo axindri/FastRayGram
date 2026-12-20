@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/api";
-import { BANNER_BADGE_VARIANTS, BANNER_COLOR_OPTIONS, BANNER_STYLES } from "@/components/BannerBadge";
+import { BANNER_COLOR_OPTIONS } from "@/components/BannerBadge";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,26 +12,24 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { BANNER_DURATION_MS } from "@/constants";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 import { useBanner } from "@/providers/banner-provider";
 import type { AdminBanner, BannerColor } from "@/types";
 const BANNER_COLOR_LABELS: Record<BannerColor, string> = {
-  danger: "Красный",
-  warning: "Жёлтый",
-  info: "Серый",
-  success: "Зелёный",
-  accent: "Синий",
-};
-
-const BANNER_COLOR_DESCRIPTIONS: Record<BannerColor, string> = {
-  danger: "ошибка, сервис недоступен",
+  danger: "ошибка",
   warning: "предупреждение",
-  info: "обычная информация",
-  success: "успех, стабильно",
-  accent: "публичное уведомление",
+  info: "обычное",
+  accent: "публичное",
 };
 
 function bannerColorOptionLabel(color: BannerColor) {
-  return `${BANNER_COLOR_LABELS[color]} — ${BANNER_COLOR_DESCRIPTIONS[color]}`;
+  const durationMs = BANNER_DURATION_MS[color];
+  if (!Number.isFinite(durationMs)) {
+    return BANNER_COLOR_LABELS[color];
+  }
+
+  return `${BANNER_COLOR_LABELS[color]} (${durationMs / 1000} сек)`;
 }
 
 type FormState = {
@@ -44,14 +42,18 @@ const BANNER_TITLE_MAX_LENGTH = 80;
 const BANNER_BODY_MAX_LENGTH = 1000;
 const emptyForm: FormState = { title: "", body: "", color: "danger" };
 
+const BANNER_COLOR_BADGE_STYLES: Record<BannerColor, string> = {
+  danger: BADGE_STYLES.error,
+  warning: BADGE_STYLES.warning,
+  info: BADGE_STYLES.muted,
+  accent: BADGE_STYLES.info,
+};
+
 function ColorOption({ color }: { color: BannerColor }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Badge variant={BANNER_BADGE_VARIANTS[color]} className={BANNER_STYLES[color]}>
-        {BANNER_COLOR_LABELS[color]}
-      </Badge>
-      <span className="truncate text-sm text-foreground">— {BANNER_COLOR_DESCRIPTIONS[color]}</span>
-    </span>
+    <Badge variant="outline" className={BANNER_COLOR_BADGE_STYLES[color]}>
+      {bannerColorOptionLabel(color)}
+    </Badge>
   );
 }
 
@@ -185,7 +187,7 @@ export function BannerPage() {
               onValueChange={(value) => setForm((prev) => ({ ...prev, color: value as BannerColor }))}
               disabled={loading}
             >
-              <SelectTrigger id="banner-color" className="h-auto min-h-9 w-full py-1.5" aria-label="Цвет">
+              <SelectTrigger id="banner-color" className="w-full" aria-label="Цвет">
                 <SelectValue>
                   <ColorOption color={form.color} />
                 </SelectValue>

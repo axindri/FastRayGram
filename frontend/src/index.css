@@ -156,3 +156,18 @@
   max-width: 1080px;
   margin-inline: auto;
 }
+
+@keyframes banner-hide-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+[data-slot="banner-progress"] {
+  animation-name: banner-hide-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}

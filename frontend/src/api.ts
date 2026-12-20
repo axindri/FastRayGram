@@ -83,21 +83,31 @@ function getValidationMessage(detail: unknown): string | null {
   return messages.length > 0 ? messages.join(". ") : null;
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const method = (options.method ?? "GET").toUpperCase();
+export type ApiRequestOptions = RequestInit & {
+  silent?: boolean;
+};
+
+async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { silent = false, ...fetchOptions } = options;
+  const method = (fetchOptions.method ?? "GET").toUpperCase();
+  if (!path.endsWith("/user/refresh-token")) {
+    const { autoRenewTokenIfNeeded } = await import("@/utils/tokenAutoRenew");
+    await autoRenewTokenIfNeeded();
+  }
+
   let response: Response;
   try {
     response = await fetch(path, {
-      ...options,
+      ...fetchOptions,
       headers: {
         ...authHeaders(),
-        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...options.headers,
+        ...(fetchOptions.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...fetchOptions.headers,
       },
     });
   } catch {
     const error = new ApiError(null, 0, method, path);
-    toastFetchError(error);
+    toastFetchError(error, silent);
     throw error;
   }
 
@@ -109,7 +119,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       data = JSON.parse(text);
     } catch {
       const error = new ApiError(null, response.status, method, path);
-      toastFetchError(error);
+      toastFetchError(error, silent);
       throw error;
     }
   }
@@ -119,7 +129,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     const detail = (data as { detail?: unknown } | null)?.detail;
     const message = getValidationMessage(detail);
     const error = new ApiError(message, 429, method, path);
-    toastFetchError(error);
+    toastFetchError(error, silent);
     throw error;
   }
 
@@ -133,7 +143,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     }
 
     const error = new ApiError(message, response.status, method, path);
-    toastFetchError(error);
+    toastFetchError(error, silent);
     throw error;
   }
 
@@ -148,8 +158,8 @@ export function canRenewSubscription(expiryDatetime?: string): boolean {
   return Boolean(parseUtcDate(expiryDatetime));
 }
 
-export async function fetchMe(): Promise<UserProfile> {
-  return request<UserProfile>(`${API_PREFIX}/user/me`);
+export async function fetchMe(options?: Pick<ApiRequestOptions, "silent">): Promise<UserProfile> {
+  return request<UserProfile>(`${API_PREFIX}/user/me`, options);
 }
 
 export async function refreshMyToken(): Promise<string> {

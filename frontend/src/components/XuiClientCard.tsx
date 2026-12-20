@@ -89,10 +89,10 @@ function statusBadgeClassName(color: "success" | "error" | "default" | "unlimite
   }
 
   if (color === "error") {
-    return "";
+    return BADGE_STYLES.error;
   }
 
-  return "bg-secondary text-secondary-foreground";
+  return BADGE_STYLES.muted;
 }
 
 function SubscriptionStatusBadge({
@@ -107,7 +107,7 @@ function SubscriptionStatusBadge({
   const [open, setOpen] = useState(false);
   const hint = showExpiryHint ? formatExpiryHint(expiryDatetime) : null;
   const badge = (
-    <Badge variant={status.color === "error" ? "destructive" : "outline"} className={cn("gap-1", status.color !== "error" && statusBadgeClassName(status.color), hint && "cursor-pointer")}>
+    <Badge variant="outline" className={cn("gap-1", statusBadgeClassName(status.color), hint && "cursor-pointer")}>
       {status.showInfinity ? <InfinityIcon className="size-3.5" /> : null}
       {status.label}
     </Badge>

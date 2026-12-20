@@ -38,8 +38,8 @@ function serviceStatusBadge(status: string) {
   if (normalized === "error") {
     return {
       label: SERVICE_STATUS_LABELS.error,
-      variant: "destructive" as const,
-      className: undefined,
+      variant: "outline" as const,
+      className: BADGE_STYLES.error,
     };
   }
 
@@ -58,7 +58,7 @@ function serverStatusBadge(status: string) {
   }
 
   if (normalized === "deleted" || normalized === "expired" || normalized === "suspended") {
-    return { label: SERVER_STATUS_LABELS[normalized] ?? status, className: undefined, variant: "destructive" as const };
+    return { label: SERVER_STATUS_LABELS[normalized] ?? status, className: BADGE_STYLES.error, variant: "outline" as const };
   }
 
   return {

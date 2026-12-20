@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { clearAuthToken, fetchMe, setUnauthorizedHandler } from "@/api";
 import { TOKEN_KEY } from "@/constants";
 import type { UserProfile } from "@/types";
-import { autoRenewTokenIfNeeded, rememberTokenIssuedAt } from "@/utils/tokenAutoRenew";
+import { autoRenewTokenIfNeeded } from "@/utils/tokenAutoRenew";
 
 function parseAuthTokenFromUrl(): string {
   return new URLSearchParams(window.location.search).get("authToken")?.trim() || "";
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
-      navigate("/login", { replace: true, state: { error: "Сессия истекла, войдите заново" } });
+      navigate("/login", { replace: true });
     });
 
     return () => setUnauthorizedHandler(null);
@@ -57,18 +57,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           localStorage.setItem(TOKEN_KEY, urlToken);
-          rememberTokenIssuedAt(urlToken);
-          let profile = await fetchMe();
+          let profile = await fetchMe({ silent: true });
           const renewedToken = await autoRenewTokenIfNeeded(profile.role);
           if (renewedToken) {
-            profile = await fetchMe();
+            profile = await fetchMe({ silent: true });
           }
           if (!cancelled) {
             setUser(profile);
           }
         } catch {
           if (!cancelled) {
-            navigate("/login", { replace: true, state: { error: "Неверный токен" } });
+            navigate("/login", { replace: true });
           }
         } finally {
           if (!cancelled) {
@@ -85,10 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        let profile = await fetchMe();
+        let profile = await fetchMe({ silent: true });
         const renewedToken = await autoRenewTokenIfNeeded(profile.role);
         if (renewedToken) {
-          profile = await fetchMe();
+          profile = await fetchMe({ silent: true });
         }
         if (!cancelled) {
           setUser(profile);
@@ -111,8 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (token: string) => {
     const nextToken = token.trim();
     localStorage.setItem(TOKEN_KEY, nextToken);
-    rememberTokenIssuedAt(nextToken);
-    const profile = await fetchMe();
+    const profile = await fetchMe({ silent: true });
     setUser(profile);
     return profile;
   }, []);

@@ -1,4 +1,5 @@
 import { INVOICE_STATUS_LABELS, STATUS_META_KEYS, type UserRole } from "@/constants";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 
 export type { UserRole } from "@/constants";
 
@@ -75,39 +76,23 @@ export type Paginated<T> = {
 
 export function invoiceStatusBadge(status: string): {
   label: string;
-  variant: "outline" | "destructive" | "secondary";
-  className?: string;
+  variant: "outline";
+  className: string;
 } {
   const normalized = String(status || "").toLowerCase();
   const label = INVOICE_STATUS_LABELS[normalized] || status || "—";
 
   switch (normalized) {
     case "pending":
-      return {
-        label,
-        variant: "outline",
-        className: "border-amber-600/25 bg-amber-600/10 text-amber-800 dark:text-amber-400",
-      };
+      return { label, variant: "outline", className: BADGE_STYLES.warning };
     case "processing":
-      return {
-        label,
-        variant: "outline",
-        className: "border-blue-600/25 bg-blue-600/10 text-blue-700 dark:text-blue-400",
-      };
+      return { label, variant: "outline", className: BADGE_STYLES.info };
     case "paid":
-      return {
-        label,
-        variant: "outline",
-        className: "border-green-600/25 bg-green-600/10 text-green-700 dark:text-green-400",
-      };
+      return { label, variant: "outline", className: BADGE_STYLES.success };
     case "cancelled":
-      return {
-        label,
-        variant: "outline",
-        className: "border-border bg-muted text-muted-foreground",
-      };
+      return { label, variant: "outline", className: BADGE_STYLES.muted };
     default:
-      return { label, variant: "secondary" };
+      return { label, variant: "outline", className: BADGE_STYLES.muted };
   }
 }
 
@@ -232,7 +217,7 @@ export type UserNotification = {
   updated_at: string;
 };
 
-export type BannerColor = "danger" | "warning" | "info" | "success" | "accent";
+export type BannerColor = "danger" | "warning" | "info" | "accent";
 
 export type AppBanner = {
   id: number;
