@@ -45,7 +45,7 @@ export function TelegramAuthPage() {
           navigate("/profile", { replace: true });
           return;
         }
-        setNeedsCabinetLink(session.needs_cabinet_link);
+        setNeedsCabinetLink(!session.token);
       } catch (sessionError) {
         if (!cancelled) {
           setError(getApiErrorMessage(sessionError, "Не удалось войти через Telegram"));
@@ -85,10 +85,9 @@ export function TelegramAuthPage() {
           ) : needsCabinetLink ? (
             <Alert>
               <AlertCircle />
-              <AlertTitle>Сначала привяжите Telegram ID</AlertTitle>
+              <AlertTitle>Не удалось войти через Telegram</AlertTitle>
               <AlertDescription>
-                Этот Telegram ещё не найден в кабинете. Войдите в веб-кабинет, откройте Настройки → Telegram и сохраните
-                числовой ID. После этого снова откройте бота.
+                Mini App не получил сессию. Откройте бота ещё раз.
               </AlertDescription>
             </Alert>
           ) : (

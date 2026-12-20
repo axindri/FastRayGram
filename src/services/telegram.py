@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import re
 import time
 from dataclasses import dataclass
 from urllib.parse import parse_qsl
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import Role
 from src.core.logger import get_logger
 from src.core.settings import settings
+from src.schemas.fields import USERNAME_MAX_LENGTH
 from src.schemas.telegram import TelegramLinkResponse, TelegramRegisterRequest, TelegramSessionResponse
 from src.schemas.users import CreateUserRequest
 from src.models.users import User
@@ -24,6 +26,7 @@ logger = get_logger()
 class TelegramIdentity:
     telegram_id: int
     telegram_username: str | None
+    telegram_first_name: str | None
 
 
 @dataclass
@@ -67,7 +70,13 @@ class TelegramAuthService:
 
         username = user_data.get("username")
         telegram_username = username.strip() if isinstance(username, str) and username.strip() else None
-        return TelegramIdentity(telegram_id=telegram_id, telegram_username=telegram_username)
+        first_name = user_data.get("first_name")
+        telegram_first_name = first_name.strip() if isinstance(first_name, str) and first_name.strip() else None
+        return TelegramIdentity(
+            telegram_id=telegram_id,
+            telegram_username=telegram_username,
+            telegram_first_name=telegram_first_name,
+        )
 
     async def create_session(
         self,
@@ -92,16 +101,16 @@ class TelegramAuthService:
                 and current_token
                 and current_user.id == linked_user.id
             ):
-                await self._refresh_telegram_username(db, linked_user, identity.telegram_username)
+                await self._refresh_linked_profile(db, linked_user, identity)
                 return TelegramSessionResponse(token=current_token)
 
             token = await self.user_service.issue_current_token(linked_user)
-            await self._refresh_telegram_username(db, linked_user, identity.telegram_username)
+            await self._refresh_linked_profile(db, linked_user, identity)
             logger.debug(f"Reissued JWT for Telegram user {linked_user.id}")
             return TelegramSessionResponse(token=token)
 
-        # Binding now happens only after the cabinet stores telegram_id via link-by-id.
-        return TelegramSessionResponse(needs_cabinet_link=True)
+        token = await self._create_from_telegram(db, identity)
+        return TelegramSessionResponse(token=token)
 
     async def register(self, db: AsyncSession, payload: TelegramRegisterRequest) -> str:
         identity = self.verify_init_data(payload.init_data)
@@ -159,13 +168,81 @@ class TelegramAuthService:
         logger.debug(f"Linked Telegram {telegram_id} to user {user.id} by id")
         return TelegramLinkResponse(linked=True, telegram_id=telegram_id, telegram_username=None)
 
-    async def _refresh_telegram_username(
-        self, db: AsyncSession, user: User, telegram_username: str | None
-    ) -> None:
-        if user.telegram_username == telegram_username:
-            return
-        user.telegram_username = telegram_username
-        await db.commit()
+    async def _create_from_telegram(self, db: AsyncSession, identity: TelegramIdentity) -> str:
+        username = await self._allocate_username(db, identity)
+        existing_user = await self.user_service.get_by_username(db, username)
+        if existing_user is not None:
+            raise HTTPException(status_code=400, detail="Username already taken")
+
+        mark = (identity.telegram_username or identity.telegram_first_name or username)[:64]
+        try:
+            # Same create path as RegistrationService.register: UserService.create writes DB and XUI together.
+            token = await self.user_service.create(
+                db,
+                CreateUserRequest(
+                    username=username,
+                    role=Role.USER,
+                    mark=mark,
+                    flow=settings.app.default_flow,
+                    expiry_time_days=settings.app.registration_expiry_time_days,
+                    limit_ips=settings.app.default_limit_ips,
+                ),
+                telegram_id=identity.telegram_id,
+                telegram_username=identity.telegram_username,
+            )
+        except IntegrityError:
+            await db.rollback()
+            existing = await self.user_service.get_by_telegram_id(db, identity.telegram_id)
+            if existing is None:
+                raise HTTPException(status_code=409, detail="Telegram account is already registered")
+            await self._refresh_linked_profile(db, existing, identity)
+            return await self.user_service.issue_current_token(existing)
+
+        user = await self.user_service.get_by_username(db, username)
+        if user is None:
+            logger.error(f"User {username} was not created after Telegram registration")
+            raise HTTPException(status_code=500, detail="Failed to create user")
+
+        logger.debug(f"Created Telegram user {identity.telegram_id} as {username}")
+        return token
+
+    async def _allocate_username(self, db: AsyncSession, identity: TelegramIdentity) -> str:
+        base = self._username_from_telegram(identity)
+        candidate = base
+        suffix = 0
+        while await self.user_service.get_by_username(db, candidate) is not None:
+            suffix += 1
+            suffix_text = str(identity.telegram_id if suffix == 1 else suffix)
+            candidate = f"{base[: USERNAME_MAX_LENGTH - len(suffix_text)]}{suffix_text}"
+        return candidate
+
+    def _username_from_telegram(self, identity: TelegramIdentity) -> str:
+        # Cabinet username allows only English letters and digits.
+        for raw in (identity.telegram_username, identity.telegram_first_name):
+            if not raw:
+                continue
+            cleaned = re.sub(r"[^a-zA-Z0-9]", "", raw)[:USERNAME_MAX_LENGTH]
+            if cleaned:
+                return cleaned
+        return f"tg{identity.telegram_id}"[:USERNAME_MAX_LENGTH]
+
+    async def _refresh_linked_profile(self, db: AsyncSession, user: User, identity: TelegramIdentity) -> None:
+        changed = False
+        previous_telegram_username = user.telegram_username or ""
+        if user.telegram_username != identity.telegram_username:
+            user.telegram_username = identity.telegram_username
+            changed = True
+
+        # Keep cabinet username stable: it is the XUI client email.
+        expected_mark = identity.telegram_username or identity.telegram_first_name
+        if expected_mark and user.mark != expected_mark[:64]:
+            # Refresh contact mark only when it still looks Telegram-derived.
+            if user.mark in {"", previous_telegram_username, identity.telegram_first_name or ""}:
+                user.mark = expected_mark[:64]
+                changed = True
+
+        if changed:
+            await db.commit()
 
 
 def get_telegram_auth_service(
