@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ApiError, deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
+import { deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
 import { Input } from "@/components/ui/input";
 import { LookupActionForm } from "@/components/LookupActionForm";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { XuiClientCard } from "@/components/XuiClientCard";
 import { useAppConfig } from "@/hooks/useAppConfig";
-import { getApiErrorMessage } from "@/utils/apiError";
-
 export function UsersXuiPage() {
   const { config } = useAppConfig();
   const defaultExpiryDays = config?.default_expiry_time_days ?? 30;
@@ -38,12 +36,9 @@ export function UsersXuiPage() {
     try {
       await reloadClient(username);
       setSearchAttempted(true);
-    } catch (error) {
+    } catch {
       setClient(null);
       setSearchAttempted(true);
-      if (!(error instanceof ApiError && (error.status === 404 || error.status === 400))) {
-        toast.error(getApiErrorMessage(error, "Не удалось получить подписку"));
-      }
     } finally {
       setGetLoading(false);
     }
@@ -56,8 +51,7 @@ export function UsersXuiPage() {
       await deleteXuiClient(username);
       setClient(null);
       toast.success("Клиент удалён");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось удалить клиента"));
+    } catch {
     } finally {
       setActionLoading(false);
     }
@@ -71,7 +65,6 @@ export function UsersXuiPage() {
       await reloadClient(username);
       toast.success("Клиент обновлён");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось обновить клиента"));
       throw error;
     } finally {
       setActionLoading(false);
@@ -85,8 +78,7 @@ export function UsersXuiPage() {
       await resetXuiClientTraffic(username);
       await reloadClient(username);
       toast.success("Трафик сброшен");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось сбросить трафик"));
+    } catch {
     } finally {
       setActionLoading(false);
     }

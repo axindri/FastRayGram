@@ -1,10 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
-from httpx import HTTPError
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.deps import get_current_user, get_db, require_roles
 from src.core.enums import Role
-from src.core.logger import logger
 from src.schemas.hosting import (
     FinancesResponse,
     HostingServersResponse,
@@ -25,11 +23,7 @@ async def get_finances(hosting_service: HostingService = Depends(get_hosting_ser
 
 @router.get("/services", dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])
 async def get_services(hosting_service: HostingService = Depends(get_hosting_service)) -> HostingServersResponse:
-    try:
-        return await hosting_service.get_services()
-    except HTTPError as error:
-        logger.error(f"Hosting services request failed: {error}")
-        raise HTTPException(status_code=503, detail="Hosting API unavailable") from error
+    return await hosting_service.get_services()
 
 
 @router.get("/payments", dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])

@@ -53,7 +53,6 @@ export async function copyToClipboard(text: string, source?: CopySource | null):
       await navigator.clipboard.writeText(text);
       return { method: "clipboard" };
     } catch {
-      // Fall through to legacy paths.
     }
   }
 
@@ -62,7 +61,6 @@ export async function copyToClipboard(text: string, source?: CopySource | null):
       copyFromSource(source);
       return { method: "execCommand" };
     } catch {
-      // Fall through.
     }
   }
 
@@ -70,7 +68,6 @@ export async function copyToClipboard(text: string, source?: CopySource | null):
     copyWithTempInput(text);
     return { method: "execCommand" };
   } catch {
-    // Fall through to share on mobile HTTP.
   }
 
   try {

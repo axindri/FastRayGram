@@ -232,6 +232,21 @@ export type UserNotification = {
   updated_at: string;
 };
 
+export type BannerColor = "danger" | "warning" | "info" | "success" | "accent";
+
+export type AppBanner = {
+  id: number;
+  title: string;
+  body: string;
+  color: BannerColor;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminBanner = AppBanner & {
+  is_active: boolean;
+};
+
 export type UserNotificationGroup = {
   user_id: number;
   username: string;

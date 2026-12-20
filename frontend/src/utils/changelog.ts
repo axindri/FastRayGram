@@ -1,3 +1,5 @@
+import { toastFetchFailure } from "@/utils/apiError";
+
 export type FeedItem = {
   id: string;
   date: string;
@@ -39,7 +41,6 @@ export function setFeedLastReadId(storageKey: string, id: string): void {
   }
 }
 
-/** Newest-first feed. Unread = items newer than lastReadId. Clicking an item marks it and older as read. */
 export function isFeedItemUnread(items: FeedItem[], itemId: string, lastReadId: string | null): boolean {
   if (!lastReadId) {
     return true;
@@ -59,12 +60,36 @@ export function countUnreadFeed(items: FeedItem[], lastReadId: string | null): n
 }
 
 export async function fetchChangelog(): Promise<ChangelogItem[]> {
-  const response = await fetch(`${CHANGELOG_URL}?t=${Date.now()}`, { cache: "no-store" });
+  const path = `${CHANGELOG_URL}?t=${Date.now()}`;
+  let response: Response;
+  try {
+    response = await fetch(path, { cache: "no-store" });
+  } catch {
+    toastFetchFailure("GET", CHANGELOG_URL, 0, null);
+    throw new Error("Failed to fetch");
+  }
+
   if (!response.ok) {
+    let detail: string | null = null;
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload.detail === "string" && payload.detail.trim()) {
+        detail = payload.detail;
+      }
+    } catch {
+      detail = null;
+    }
+    toastFetchFailure("GET", CHANGELOG_URL, response.status, detail);
     throw new Error(`Failed to load changelog: ${response.status}`);
   }
 
-  const data = (await response.json()) as unknown;
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    toastFetchFailure("GET", CHANGELOG_URL, response.status, null);
+    throw new Error("Неверный ответ сервера");
+  }
   if (!Array.isArray(data)) {
     return [];
   }

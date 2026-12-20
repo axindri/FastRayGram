@@ -16,6 +16,7 @@ import { PaymentsAllPage } from "@/pages/payments/AllPage";
 import { PaymentsPaidPage } from "@/pages/payments/PaidPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { BannerPage } from "@/pages/BannerPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
 import { SettingsAppearancePage } from "@/pages/SettingsAppearancePage";
@@ -97,14 +98,11 @@ export function AppRoutes() {
             }
           />
 
-          <Route
-            path="/notifications"
-            element={
-              <NavAdminSectionLayout fallbackTitle="Уведомления">
-                <NotificationsPage />
-              </NavAdminSectionLayout>
-            }
-          />
+          <Route path="/notifications" element={<NavAdminOutletLayout fallbackTitle="Уведомления" />}>
+            <Route index element={<Navigate to="/notifications/personal" replace />} />
+            <Route path="personal" element={<NotificationsPage />} />
+            <Route path="banner" element={<BannerPage />} />
+          </Route>
         </Route>
       </Route>
 

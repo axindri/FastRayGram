@@ -125,7 +125,7 @@ export function AppSidebar() {
   }, [user]);
 
   return (
-    <Sidebar className="border-r border-border bg-background">
+    <Sidebar className="top-[var(--app-banner-height,0px)] bottom-auto h-[calc(100svh-var(--app-banner-height,0px))] border-r border-border bg-background">
       <SidebarHeader className="border-b border-border p-2">
         <div className="flex items-center gap-1">
           <SidebarMenu className="min-w-0 flex-1">

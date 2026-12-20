@@ -6,6 +6,7 @@ from fastapi_cache.backends.inmemory import InMemoryBackend
 from sqlalchemy import text
 
 from src.api.admin import router as admin_router
+from src.api.banners import router as banners_router
 from src.api.hosting import router as hosting_router
 from src.api.register import router as register_router
 from src.api.root import router as root_router
@@ -46,6 +47,7 @@ register_exception_handlers(app)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(register_router)
+api_router.include_router(banners_router)
 api_router.include_router(root_router)
 api_router.include_router(admin_router)
 api_router.include_router(user_router)

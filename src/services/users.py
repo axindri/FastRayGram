@@ -49,7 +49,8 @@ class UserService:
         )
         xui_client = await self.xui_service.get_client_by_email(user.username)
         if xui_client is None:
-            raise HTTPException(status_code=400, detail="Failed to create XUI client")
+            logger.error(f"XUI client was not created for {user.username}")
+            raise HTTPException(status_code=503, detail="Failed to create XUI client")
 
         db_user = User(
             username=user.username,

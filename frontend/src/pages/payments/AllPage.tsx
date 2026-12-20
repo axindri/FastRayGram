@@ -8,7 +8,6 @@ import { SearchInputGroup } from "@/components/SearchInputGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PAYMENT_SEARCH_FIELD_LABELS, USERNAME_MAX_LENGTH, type PaymentSearchField } from "@/constants";
 import type { AdminInvoice, Paginated } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { emptyPaginated } from "@/utils/pagination";
 
 export function PaymentsAllPage() {
@@ -28,8 +27,7 @@ export function PaymentsAllPage() {
 
       try {
         setAllInvoices(await fetchInvoices(page, allInvoices.limit, Object.keys(query).length ? query : undefined));
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, "Не удалось загрузить счета к оплате"));
+      } catch {
       } finally {
         setAllLoading(false);
       }
@@ -76,8 +74,7 @@ export function PaymentsAllPage() {
       const invoice = await cancelInvoice(id);
       toast.success(`Счет #${invoice.invoice_id} отменён`);
       await loadAllInvoices(allInvoices.page);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось отменить счет к оплате"));
+    } catch {
     } finally {
       setCancelLoadingId(null);
     }

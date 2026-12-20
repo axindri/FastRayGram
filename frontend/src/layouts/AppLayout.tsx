@@ -1,9 +1,9 @@
 import { PanelLeft } from "lucide-react";
 import { Outlet } from "react-router-dom";
 
+import { TopPageBanners } from "@/components/AppBanners";
 import { AppSidebar } from "@/components/app-sidebar";
 import { HelpFab } from "@/components/HelpFab";
-import { ServiceStatusBanner } from "@/components/ServiceStatusBanner";
 import { UpdatesBell } from "@/components/UpdatesBell";
 import { UserAccountMenu } from "@/components/UserAccountMenu";
 import { AppConfigProvider } from "@/hooks/useAppConfig";
@@ -30,6 +30,7 @@ export function AppLayout() {
   return (
     <AppConfigProvider>
       <ServiceStatusProvider>
+        <TopPageBanners />
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset>
@@ -45,7 +46,6 @@ export function AppLayout() {
 
             <div className="flex flex-1 flex-col px-4 pt-6 pb-24 lg:px-8">
               <div className="app-main-inner flex w-full flex-col gap-6">
-                <ServiceStatusBanner />
                 <Outlet />
               </div>
             </div>

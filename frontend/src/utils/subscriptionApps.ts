@@ -168,7 +168,6 @@ export function buildSubscriptionApps(subUrl: string, name = "FastRayGram"): Rec
   const flclash = withIcon("FlClash", `flclash://install-config?url=${encSub}`);
   const nekoray = withIcon("NekoRay", `sn://subscription?url=${encSub}&name=${profileName}`);
 
-  // Apple platforms share the same App Store clients.
   const apple = [
     withIcon("Shadowrocket", `shadowrocket://add/sub://${toBase64(rocketSource)}?remark=${profileName}`),
     v2box,
@@ -189,7 +188,6 @@ export function buildSubscriptionApps(subUrl: string, name = "FastRayGram"): Rec
     hiddify,
   ];
 
-  // Desktop clients with Windows / Linux builds + deep links.
   const windows = [incy, v2raytun, happ, hiddify, clashVerge, flclash, nekoray];
   const linux = [incy, v2raytun, hiddify, clashVerge, flclash, nekoray];
 

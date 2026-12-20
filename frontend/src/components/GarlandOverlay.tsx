@@ -20,12 +20,17 @@ export function GarlandOverlay() {
         frame = requestAnimationFrame(pullToTop);
         return;
       }
-      // Roofline geometry starts 12px below the edge; shift it up so the wire sits nearer the top.
-      svg.style.transform = "translateY(-8px)";
+      // Keep the wire under the top banners and near the top edge when banners are absent.
+      const bannerHeight = getComputedStyle(document.documentElement).getPropertyValue("--app-banner-height").trim() || "0px";
+      svg.style.zIndex = "25";
+      svg.style.transform = `translateY(calc(${bannerHeight} - 8px))`;
     };
     pullToTop();
+    const observer = new MutationObserver(pullToTop);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       const svg = document.querySelector<SVGSVGElement>("body > svg[data-string]");
       if (svg) {
         svg.style.transform = "";

@@ -1,12 +1,14 @@
 from dataclasses import dataclass
 
-from httpx import AsyncClient
+from fastapi import HTTPException
+from httpx import AsyncClient, HTTPError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.enums import InvoiceStatus, ServiceStatus
 from src.core.logger import logger
 from src.core.settings import settings
+from src.core.upstream import raise_upstream_error
 from src.schemas.hosting import (
     FinancesResponse,
     HostingServerResponse,
@@ -34,23 +36,44 @@ class HostingService:
         }
 
     async def get_status(self) -> ServiceStatus:
-        url = f"{self.base_url}/accounts/me"
-        response = await AsyncClient(timeout=self.timeout).get(url, headers=self.auth_header)
-        response.raise_for_status()
-        return ServiceStatus.OK
+        try:
+            url = f"{self.base_url}/accounts/me"
+            response = await AsyncClient(timeout=self.timeout).get(url, headers=self.auth_header)
+            response.raise_for_status()
+            return ServiceStatus.OK
+        except Exception as error:
+            logger.error(f"Error getting Hosting status: {error}")
+            return ServiceStatus.ERROR
 
     async def get_finances(self) -> FinancesResponse:
-        url = f"{self.base_url}/accounts/me"
+        try:
+            url = f"{self.base_url}/accounts/me"
 
-        response = await AsyncClient(timeout=self.timeout).get(url, headers=self.auth_header)
-        response.raise_for_status()
-        data = response.json()
-        return FinancesResponse(
-            balance=data["balance"] / (10**settings.app.decimal_places),
-            currency=data["currency"],
-        )
+            response = await AsyncClient(timeout=self.timeout).get(url, headers=self.auth_header)
+            response.raise_for_status()
+            data = response.json()
+            return FinancesResponse(
+                balance=data["balance"] / (10**settings.app.decimal_places),
+                currency=data["currency"],
+            )
+        except HTTPError as error:
+            logger.error(f"Hosting finances request failed: {error}")
+            raise_upstream_error("hosting service", "Hosting API unavailable", error)
+        except (KeyError, TypeError, ValueError) as error:
+            logger.error(f"Hosting finances response is invalid: {error}")
+            raise HTTPException(status_code=503, detail="Hosting API unavailable") from error
 
     async def get_services(self) -> HostingServersResponse:
+        try:
+            return await self._load_services()
+        except HTTPError as error:
+            logger.error(f"Hosting services request failed: {error}")
+            raise_upstream_error("hosting service", "Hosting API unavailable", error)
+        except (KeyError, TypeError, ValueError) as error:
+            logger.error(f"Hosting services response is invalid: {error}")
+            raise HTTPException(status_code=503, detail="Hosting API unavailable") from error
+
+    async def _load_services(self) -> HostingServersResponse:
         headers = {
             **self.auth_header,
             "Accept": "application/json",
@@ -125,25 +148,32 @@ class HostingService:
         )
 
     async def get_payments(self) -> list[PaymentResponse]:
-        url = f"{self.base_url}/billing/transactions"
-        params = {"sort": "id DESC", "limit": 30, "offset": 0, "filter": '[["status","performed"]]'}
-        headers = {
-            **self.auth_header,
-            "Accept": "application/json",
-        }
-        response = await AsyncClient(timeout=self.timeout).get(url, params=params, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-        return [
-            PaymentResponse(
-                invoice_id=item["invoiceId"],
-                amount=item["amount"],
-                status=item["status"],
-                created_at=item["createdAt"],
-                updated_at=item["performedAt"],
-            )
-            for item in data.get("items") or []
-        ]
+        try:
+            url = f"{self.base_url}/billing/transactions"
+            params = {"sort": "id DESC", "limit": 30, "offset": 0, "filter": '[["status","performed"]]'}
+            headers = {
+                **self.auth_header,
+                "Accept": "application/json",
+            }
+            response = await AsyncClient(timeout=self.timeout).get(url, params=params, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+            return [
+                PaymentResponse(
+                    invoice_id=item["invoiceId"],
+                    amount=item["amount"],
+                    status=item["status"],
+                    created_at=item["createdAt"],
+                    updated_at=item["performedAt"],
+                )
+                for item in data.get("items") or []
+            ]
+        except HTTPError as error:
+            logger.error(f"Hosting payments request failed: {error}")
+            raise_upstream_error("hosting service", "Hosting API unavailable", error)
+        except (KeyError, TypeError, ValueError) as error:
+            logger.error(f"Hosting payments response is invalid: {error}")
+            raise HTTPException(status_code=503, detail="Hosting API unavailable") from error
 
     async def _get_pending_db_invoice(self, db: AsyncSession, user_id: int) -> Invoice | None:
         db_invoice = await db.execute(
@@ -159,27 +189,34 @@ class HostingService:
             logger.debug(f"Found pending invoice {db_invoice.id} for user {user_id}")
             return InvoiceResponse.model_validate(db_invoice)
 
-        url = f"{self.base_url}/billing/invoices"
-        headers = {
-            **self.auth_header,
-            "Accept": "application/json",
-        }
-        response = await AsyncClient(timeout=self.timeout).post(
-            url,
-            headers=headers,
-            json=request.model_dump(),
-        )
-        response.raise_for_status()
-        data = response.json()
+        try:
+            url = f"{self.base_url}/billing/invoices"
+            headers = {
+                **self.auth_header,
+                "Accept": "application/json",
+            }
+            response = await AsyncClient(timeout=self.timeout).post(
+                url,
+                headers=headers,
+                json=request.model_dump(),
+            )
+            response.raise_for_status()
+            data = response.json()
 
-        invoice = Invoice(
-            invoice_id=int(data["id"]),
-            user_id=user_id,
-            payment_uuid=data["externalId"],
-            confirmation_url=data["payload"]["url"],
-            amount=int(data["amount"]),
-            status=InvoiceStatus.PENDING,
-        )
+            invoice = Invoice(
+                invoice_id=int(data["id"]),
+                user_id=user_id,
+                payment_uuid=data["externalId"],
+                confirmation_url=data["payload"]["url"],
+                amount=int(data["amount"]),
+                status=InvoiceStatus.PENDING,
+            )
+        except HTTPError as error:
+            logger.error(f"Hosting invoice request failed: {error}")
+            raise_upstream_error("hosting service", "Hosting API unavailable", error)
+        except (KeyError, TypeError, ValueError) as error:
+            logger.error(f"Hosting invoice response is invalid: {error}")
+            raise HTTPException(status_code=503, detail="Hosting API unavailable") from error
 
         db.add(invoice)
         await db.commit()

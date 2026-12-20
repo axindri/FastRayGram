@@ -12,3 +12,10 @@ def invoice_renewal_days(amount: int) -> int:
     if days < 1:
         raise ValueError("Amount is too small for renewal")
     return days
+
+
+def renewal_days_or_default(amount: int) -> int:
+    try:
+        return invoice_renewal_days(amount)
+    except ValueError:
+        return settings.app.default_expiry_time_days

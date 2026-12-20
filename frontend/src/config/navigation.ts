@@ -63,10 +63,14 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: "/notifications",
     label: "Уведомления",
-    hint: "Сообщения пользователям",
+    hint: "Сообщения пользователям и баннер",
     Icon: Bell,
     section: "admin",
     adminOnly: true,
+    children: [
+      { path: "/notifications/personal", label: "Персональные" },
+      { path: "/notifications/banner", label: "Баннер" },
+    ],
   },
   {
     path: "/settings",

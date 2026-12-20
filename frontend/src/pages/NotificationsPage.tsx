@@ -1,4 +1,4 @@
-import { ChevronRight, Loader2, Pencil } from "lucide-react";
+import { ChevronRight, Pencil } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -16,20 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import type { Paginated, UserNotification, UserNotificationGroup } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { formatDate } from "@/utils/datetime";
 import { emptyPaginated } from "@/utils/pagination";
-
-const textareaClassName = cn(
-  "flex min-h-24 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30",
-  "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-  "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-);
 
 type RecipientMode = "user" | "all";
 
@@ -45,6 +39,8 @@ type EditFormState = {
   body: string;
 };
 
+const NOTIFICATION_TITLE_MAX_LENGTH = 80;
+const NOTIFICATION_BODY_MAX_LENGTH = 200;
 const emptyForm: FormState = { recipient: "user", username: "", title: "", body: "" };
 
 function pluralRu(value: number, one: string, few: string, many: string): string {
@@ -74,6 +70,14 @@ function sortNotificationsNewestFirst(items: UserNotification[]): UserNotificati
   });
 }
 
+function CharacterCount({ value, max }: { value: number; max: number }) {
+  return (
+    <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+      {value} / {max}
+    </span>
+  );
+}
+
 export function NotificationsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [createLoading, setCreateLoading] = useState(false);
@@ -89,8 +93,7 @@ export function NotificationsPage() {
       setLoading(true);
       try {
         setItems(await fetchAdminNotifications(page, items.limit));
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, "Не удалось загрузить уведомления"));
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -127,8 +130,7 @@ export function NotificationsPage() {
       }
       setExpandedIds(new Set());
       await loadItems(1);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось создать уведомление"));
+    } catch {
     } finally {
       setCreateLoading(false);
     }
@@ -158,8 +160,7 @@ export function NotificationsPage() {
       toast.success("Уведомление обновлено");
       setEditing(null);
       await loadItems(items.page);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось обновить уведомление"));
+    } catch {
     } finally {
       setEditLoading(false);
     }
@@ -180,56 +181,65 @@ export function NotificationsPage() {
   return (
     <div className="flex w-full flex-col gap-4">
       <SectionCard title="Создать уведомление" hint="Отправьте сообщение одному пользователю или всем сразу">
-        <form className="flex flex-col gap-4" onSubmit={onCreate}>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="notification-recipient">Получатель</Label>
-            <Select
-              value={form.recipient}
-              onValueChange={(value) => setForm((prev) => ({ ...prev, recipient: value as RecipientMode }))}
-            >
-              <SelectTrigger id="notification-recipient" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="user">Один пользователь</SelectItem>
-                <SelectItem value="all">Все пользователи</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {form.recipient === "user" ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notification-username">Имя пользователя</Label>
-              <UsernameAutocomplete
-                id="notification-username"
-                value={form.username}
-                onChange={(username) => setForm((prev) => ({ ...prev, username }))}
+        <form onSubmit={onCreate}>
+          <FieldGroup className="gap-4">
+            <Field>
+              <FieldLabel htmlFor="notification-recipient">Получатель</FieldLabel>
+              <Select
+                value={form.recipient}
+                onValueChange={(value) => setForm((prev) => ({ ...prev, recipient: value as RecipientMode }))}
+              >
+                <SelectTrigger id="notification-recipient" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="user">Один пользователь</SelectItem>
+                    <SelectItem value="all">Все пользователи</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            {form.recipient === "user" ? (
+              <Field>
+                <FieldLabel htmlFor="notification-username">Имя пользователя</FieldLabel>
+                <UsernameAutocomplete
+                  id="notification-username"
+                  value={form.username}
+                  onChange={(username) => setForm((prev) => ({ ...prev, username }))}
+                />
+              </Field>
+            ) : null}
+            <Field>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="notification-title">Заголовок</FieldLabel>
+                <CharacterCount value={form.title.length} max={NOTIFICATION_TITLE_MAX_LENGTH} />
+              </div>
+              <Input
+                id="notification-title"
+                value={form.title}
+                maxLength={NOTIFICATION_TITLE_MAX_LENGTH}
+                onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
               />
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="notification-title">Заголовок</Label>
-            <Input
-              id="notification-title"
-              value={form.title}
-              maxLength={200}
-              onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="notification-body">Текст</Label>
-            <textarea
-              id="notification-body"
-              className={textareaClassName}
-              value={form.body}
-              maxLength={4000}
-              rows={4}
-              onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
-            />
-          </div>
-          <Button type="submit" disabled={createLoading}>
-            {createLoading ? <Loader2 className="animate-spin" /> : null}
-            Создать
-          </Button>
+              <FieldDescription>Не больше {NOTIFICATION_TITLE_MAX_LENGTH} символов.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="notification-body">Текст</FieldLabel>
+              <Textarea
+                id="notification-body"
+                value={form.body}
+                maxLength={NOTIFICATION_BODY_MAX_LENGTH}
+                rows={4}
+                onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <Button type="submit" disabled={createLoading}>
+                {createLoading ? <Spinner data-icon="inline-start" /> : null}
+                Создать
+              </Button>
+            </Field>
+          </FieldGroup>
         </form>
       </SectionCard>
 
@@ -265,7 +275,7 @@ export function NotificationsPage() {
                     className="flex w-full cursor-pointer items-center gap-3 px-4 text-left"
                     aria-expanded={open}
                   >
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <CardTitle className="text-base">{group.username || `ID ${group.user_id}`}</CardTitle>
                       <p className="text-sm text-muted-foreground">
                         ID {group.user_id}
@@ -314,41 +324,46 @@ export function NotificationsPage() {
           <DialogHeader>
             <DialogTitle>Изменить уведомление</DialogTitle>
           </DialogHeader>
-          <form className="flex flex-col gap-4" onSubmit={onSaveEdit}>
-            {editing ? (
-              <p className="text-sm text-muted-foreground">
-                Пользователь: <span className="text-foreground">{editing.username}</span>
-              </p>
-            ) : null}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="edit-notification-title">Заголовок</Label>
-              <Input
-                id="edit-notification-title"
-                value={editForm.title}
-                maxLength={200}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="edit-notification-body">Текст</Label>
-              <textarea
-                id="edit-notification-body"
-                className={textareaClassName}
-                value={editForm.body}
-                maxLength={4000}
-                rows={4}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, body: event.target.value }))}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                Отмена
-              </Button>
-              <Button type="submit" disabled={editLoading}>
-                {editLoading ? <Loader2 className="animate-spin" /> : null}
-                Сохранить
-              </Button>
-            </DialogFooter>
+          <form onSubmit={onSaveEdit}>
+            <FieldGroup className="gap-4">
+              {editing ? (
+                <FieldDescription>
+                  Пользователь: <span className="text-foreground">{editing.username}</span>
+                </FieldDescription>
+              ) : null}
+              <Field>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor="edit-notification-title">Заголовок</FieldLabel>
+                  <CharacterCount value={editForm.title.length} max={NOTIFICATION_TITLE_MAX_LENGTH} />
+                </div>
+                <Input
+                  id="edit-notification-title"
+                  value={editForm.title}
+                  maxLength={NOTIFICATION_TITLE_MAX_LENGTH}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
+                />
+                <FieldDescription>Не больше {NOTIFICATION_TITLE_MAX_LENGTH} символов.</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-notification-body">Текст</FieldLabel>
+                <Textarea
+                  id="edit-notification-body"
+                  value={editForm.body}
+                  maxLength={NOTIFICATION_BODY_MAX_LENGTH}
+                  rows={4}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, body: event.target.value }))}
+                />
+              </Field>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                  Отмена
+                </Button>
+                <Button type="submit" disabled={editLoading}>
+                  {editLoading ? <Spinner data-icon="inline-start" /> : null}
+                  Сохранить
+                </Button>
+              </DialogFooter>
+            </FieldGroup>
           </form>
         </DialogContent>
       </Dialog>

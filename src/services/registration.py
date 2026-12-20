@@ -128,6 +128,7 @@ class RegistrationService:
 
         user = await self.user_service.get_by_username(db, username)
         if user is None:
+            logger.error(f"User {username} was not created after registration")
             raise HTTPException(status_code=500, detail="Failed to create user")
 
         logger.debug(f"User {user.id} registered with code {registration_code.code}")

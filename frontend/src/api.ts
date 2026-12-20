@@ -2,6 +2,8 @@ import type {
   AdminInvoice,
   AdminLinks,
   AdminUser,
+  AdminBanner,
+  AppBanner,
   AppConfig,
   CreateUserPayload,
   Finances,
@@ -25,14 +27,22 @@ import {
   TOKEN_KEY,
 } from "@/constants";
 import { isUnlimitedExpiry, parseUtcDate } from "@/utils/datetime";
+import { toastFetchError } from "@/utils/apiError";
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly method: string;
+  readonly path: string;
+  readonly detail: string | null;
 
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(detail: string | null, status: number, method: string, path: string) {
+    const text = detail?.trim() || null;
+    super(text ?? "Fetch unavailable");
     this.name = "ApiError";
     this.status = status;
+    this.method = method;
+    this.path = path;
+    this.detail = text;
   }
 }
 
@@ -56,42 +66,76 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+function getValidationMessage(detail: unknown): string | null {
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (!Array.isArray(detail)) {
+    return null;
+  }
+  const messages = detail
+    .map((item) => {
+      if (!item || typeof item !== "object" || !("msg" in item) || typeof item.msg !== "string") {
+        return null;
+      }
+      return item.msg;
+    })
+    .filter((item): item is string => Boolean(item));
+  return messages.length > 0 ? messages.join(". ") : null;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      ...authHeaders(),
-      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
+  const method = (options.method ?? "GET").toUpperCase();
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        ...authHeaders(),
+        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    const error = new ApiError(null, 0, method, path);
+    toastFetchError(error);
+    throw error;
+  }
 
   const text = await response.text();
   let data: unknown = null;
-
-  if (response.status === 429) {
-    rateLimitHandler?.();
-    throw new ApiError("Слишком много запросов", 429);
-  }
 
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
-      throw new ApiError("Неверный ответ сервера", response.status);
+      const error = new ApiError(null, response.status, method, path);
+      toastFetchError(error);
+      throw error;
     }
+  }
+
+  if (response.status === 429) {
+    rateLimitHandler?.();
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    const message = getValidationMessage(detail);
+    const error = new ApiError(message, 429, method, path);
+    toastFetchError(error);
+    throw error;
   }
 
   if (!response.ok) {
     const detail = (data as { detail?: unknown } | null)?.detail;
-    const message = typeof detail === "string" ? detail : response.statusText;
+    const message = getValidationMessage(detail);
 
     if (response.status === 401) {
       clearAuthToken();
       unauthorizedHandler?.();
     }
 
-    throw new ApiError(message, response.status);
+    const error = new ApiError(message, response.status, method, path);
+    toastFetchError(error);
+    throw error;
   }
 
   return data as T;
@@ -302,6 +346,44 @@ export function fetchConfig(options: FetchConfigOptions = {}): Promise<AppConfig
     });
 
   return configInflight;
+}
+
+export async function fetchBanner(): Promise<AppBanner | null> {
+  return request<AppBanner | null>(`${API_PREFIX}/banner`);
+}
+
+export async function fetchAdminBanner(): Promise<AdminBanner | null> {
+  return request<AdminBanner | null>(`${API_PREFIX}/admin/banner`);
+}
+
+export async function createBanner(payload: {
+  title: string;
+  body: string;
+  color: AppBanner["color"];
+  is_active?: boolean;
+}): Promise<AdminBanner> {
+  return request<AdminBanner>(`${API_PREFIX}/admin/banner`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateBanner(
+  id: number,
+  payload: { title?: string; body?: string; color?: AppBanner["color"]; is_active?: boolean },
+): Promise<AdminBanner> {
+  return request<AdminBanner>(`${API_PREFIX}/admin/banner/${id}`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function activateBanner(id: number): Promise<AdminBanner> {
+  return request<AdminBanner>(`${API_PREFIX}/admin/banner/${id}/activate`, { method: "POST" });
+}
+
+export async function deactivateBanner(id: number): Promise<AdminBanner> {
+  return request<AdminBanner>(`${API_PREFIX}/admin/banner/${id}/deactivate`, { method: "POST" });
 }
 
 export async function fetchMyNotifications(): Promise<UserNotification[]> {

@@ -1,14 +1,10 @@
 import { FileSearch, Loader2, Receipt } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
-
 import { checkInvoices } from "@/api";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Button } from "@/components/ui/button";
 import type { Invoice } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
-
 export function PaymentsPaidPage() {
   const [checkedInvoices, setCheckedInvoices] = useState<Invoice[] | null>(null);
   const [checkLoading, setCheckLoading] = useState(false);
@@ -18,8 +14,7 @@ export function PaymentsPaidPage() {
 
     try {
       setCheckedInvoices(await checkInvoices());
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось проверить счета к оплате"));
+    } catch {
     } finally {
       setCheckLoading(false);
     }

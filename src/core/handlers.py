@@ -17,7 +17,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
-async def http_exception_handler(request: Request, exc: httpx.ConnectTimeout) -> JSONResponse:
+async def connect_timeout_handler(request: Request, exc: httpx.ConnectTimeout) -> JSONResponse:
     logger.exception(
         "HTTP exception on %s %s: %s",
         request.method,
@@ -26,10 +26,10 @@ async def http_exception_handler(request: Request, exc: httpx.ConnectTimeout) ->
     )
     return JSONResponse(
         status_code=503,
-        content={"detail": "Service Unavailable"},
+        content={"detail": "Service temporarily unavailable"},
     )
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(Exception, unhandled_exception_handler)
-    app.add_exception_handler(httpx.ConnectTimeout, http_exception_handler)
+    app.add_exception_handler(httpx.ConnectTimeout, connect_timeout_handler)

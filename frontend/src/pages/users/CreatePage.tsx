@@ -13,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FLOW_NONE, FLOW_OPTIONS, MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH } from "@/constants";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import type { UserRole } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { getAssignableRoleOptions, validateCreateUser, type CreateUserFieldErrors, type CreateUserForm } from "@/utils/username";
 
 export function UsersCreatePage() {
@@ -66,8 +65,7 @@ export function UsersCreatePage() {
       });
       setAuthLink(buildAuthLink(token));
       toast.success("Пользователь создан");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось создать пользователя"));
+    } catch {
     } finally {
       setLoading(false);
     }

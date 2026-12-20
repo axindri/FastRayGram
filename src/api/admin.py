@@ -3,9 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.deps import get_current_user, require_roles
 from src.core.enums import Role
-from src.core.payments import invoice_renewal_days
+from src.core.payments import renewal_days_or_default
 from src.core.settings import settings
 from src.schemas.admin import AdminInvoiceResponse
+from src.schemas.banners import AdminBannerResponse, CreateBannerRequest, UpdateBannerRequest
 from src.schemas.common import PaginatedResponse, build_paginated_response
 from src.schemas.fields import USERNAME_MAX_LENGTH
 from src.schemas.hosting import InvoiceResponse
@@ -32,6 +33,7 @@ from src.schemas.users import (
 from src.schemas.xui import UpdateClientRequest
 from src.models.users import User
 from src.services.admin import AdminService, get_admin_service
+from src.services.banners import BannerService, get_banner_service
 from src.services.db import get_db
 from src.services.hosting import HostingService, get_hosting_service
 from src.services.notifications import NotificationService, get_notification_service
@@ -172,10 +174,7 @@ async def check_invoices(
         user = await user_service.get_by_id(db, invoice.user_id)
         if user is None:
             continue
-        try:
-            renewal_days = invoice_renewal_days(invoice.amount)
-        except ValueError:
-            renewal_days = settings.app.default_expiry_time_days
+        renewal_days = renewal_days_or_default(invoice.amount)
         await xui_service.update_client_by_email(
             user.username,
             UpdateClientRequest(expiry_time_days=renewal_days, enable=True),
@@ -191,6 +190,51 @@ async def cancel_invoice(
     admin_service: AdminService = Depends(get_admin_service),
 ) -> InvoiceResponse:
     return await admin_service.cancel_invoice(db, id)
+
+
+@router.get("/banner")
+async def read_current_banner(
+    db: AsyncSession = Depends(get_db),
+    banner_service: BannerService = Depends(get_banner_service),
+) -> AdminBannerResponse | None:
+    return await banner_service.get_current(db)
+
+
+@router.post("/banner")
+async def create_banner(
+    payload: CreateBannerRequest,
+    db: AsyncSession = Depends(get_db),
+    banner_service: BannerService = Depends(get_banner_service),
+) -> AdminBannerResponse:
+    return await banner_service.create(db, payload)
+
+
+@router.post("/banner/{id}")
+async def update_banner(
+    id: int,
+    payload: UpdateBannerRequest,
+    db: AsyncSession = Depends(get_db),
+    banner_service: BannerService = Depends(get_banner_service),
+) -> AdminBannerResponse:
+    return await banner_service.update(db, id, payload)
+
+
+@router.post("/banner/{id}/activate")
+async def activate_banner(
+    id: int,
+    db: AsyncSession = Depends(get_db),
+    banner_service: BannerService = Depends(get_banner_service),
+) -> AdminBannerResponse:
+    return await banner_service.activate(db, id)
+
+
+@router.post("/banner/{id}/deactivate")
+async def deactivate_banner(
+    id: int,
+    db: AsyncSession = Depends(get_db),
+    banner_service: BannerService = Depends(get_banner_service),
+) -> AdminBannerResponse:
+    return await banner_service.deactivate(db, id)
 
 
 @router.get("/notifications")

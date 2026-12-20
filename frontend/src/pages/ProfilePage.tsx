@@ -21,7 +21,6 @@ import { XuiClientCard } from "@/components/XuiClientCard";
 import { filterNavItems, flattenNavLinks } from "@/config/navigation";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { useServiceStatus } from "@/hooks/useServiceStatus";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { formatMoneyMinor } from "@/utils/format";
 import { isInvoiceActive, type AppConfig, type UserRole } from "@/types";
 
@@ -139,7 +138,6 @@ export function ProfilePage() {
         setXuiClient(null);
       }
     } catch {
-      toast.error("Не удалось обновить профиль");
     } finally {
       setProfileLoading(false);
     }
@@ -199,8 +197,7 @@ export function ProfilePage() {
       window.open(invoice.confirmation_url, "_blank", "noopener,noreferrer");
       await refreshUser();
       toast.success("Счёт создан, открыта страница оплаты");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось создать платёж"));
+    } catch {
     } finally {
       setPaymentLoading(false);
     }

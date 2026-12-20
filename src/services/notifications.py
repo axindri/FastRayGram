@@ -5,6 +5,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.schemas.notifications import (
+    NOTIFICATION_BODY_MAX_LENGTH,
+    NOTIFICATION_BODY_TOO_LONG,
+    NOTIFICATION_TITLE_MAX_LENGTH,
+    NOTIFICATION_TITLE_TOO_LONG,
     CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
@@ -85,6 +89,7 @@ class NotificationService:
     ) -> NotificationResponse | CreateBroadcastNotificationsResponse:
         title = payload.title.strip()
         body = payload.body.strip()
+        self._ensure_lengths(title, body)
 
         if payload.all_users:
             result = await db.execute(select(User.id))
@@ -119,13 +124,23 @@ class NotificationService:
         username = await self._username_for(db, notification.user_id)
 
         if payload.title is not None:
-            notification.title = payload.title.strip()
+            title = payload.title.strip()
+            self._ensure_lengths(title, None)
+            notification.title = title
         if payload.body is not None:
-            notification.body = payload.body.strip()
+            body = payload.body.strip()
+            self._ensure_lengths(None, body)
+            notification.body = body
 
         await db.commit()
         await db.refresh(notification)
         return self._to_response(notification, username)
+
+    def _ensure_lengths(self, title: str | None, body: str | None) -> None:
+        if title is not None and len(title) > NOTIFICATION_TITLE_MAX_LENGTH:
+            raise HTTPException(status_code=422, detail=NOTIFICATION_TITLE_TOO_LONG)
+        if body is not None and len(body) > NOTIFICATION_BODY_MAX_LENGTH:
+            raise HTTPException(status_code=422, detail=NOTIFICATION_BODY_TOO_LONG)
 
     def _to_response(self, notification: Notification, username: str) -> NotificationResponse:
         return NotificationResponse(

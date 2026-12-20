@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 
 import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
 import { useAuth } from "@/auth";
+import { AppBanners } from "@/components/AppBanners";
 import { HintTooltip } from "@/components/HintTooltip";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -145,6 +146,9 @@ export function RegisterPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center px-4 pb-8 pt-16">
+      <div className="mb-6 w-full max-w-md">
+        <AppBanners />
+      </div>
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Регистрация</h1>
         <p className="text-sm text-muted-foreground">Создание аккаунта по коду приглашения</p>

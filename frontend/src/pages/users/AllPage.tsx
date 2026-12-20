@@ -12,7 +12,6 @@ import { UserStatsSummary } from "@/components/UserStatsSummary";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH, USER_SEARCH_FIELD_LABELS, type UserSearchField } from "@/constants";
 import type { AdminUser, Paginated, UserRole, UserStats } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { emptyPaginated } from "@/utils/pagination";
 import { getAssignableRoleOptions } from "@/utils/username";
 
@@ -41,8 +40,7 @@ export function UsersAllPage() {
 
     try {
       setStats(await fetchUserStats());
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось загрузить статистику пользователей"));
+    } catch {
     } finally {
       setStatsLoading(false);
     }
@@ -55,8 +53,7 @@ export function UsersAllPage() {
 
       try {
         setUsers(await fetchUsers(page, users.limit, Object.keys(query).length ? query : undefined));
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, "Не удалось загрузить пользователей"));
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -119,8 +116,7 @@ export function UsersAllPage() {
       await deleteUser(id);
       toast.success("Пользователь удалён");
       await refreshPage(users.page);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось удалить пользователя"));
+    } catch {
     } finally {
       setActionUserId(null);
     }
@@ -134,7 +130,6 @@ export function UsersAllPage() {
       toast.success("Ссылка для входа обновлена");
       return link;
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось получить ссылку"));
       throw error;
     } finally {
       setActionUserId(null);
@@ -153,7 +148,6 @@ export function UsersAllPage() {
         authLink: buildAuthLink(result.token),
       };
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось обновить роль"));
       throw error;
     } finally {
       setActionUserId(null);
@@ -168,7 +162,6 @@ export function UsersAllPage() {
       toast.success("Заметка обновлена");
       await loadUsers(users.page);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось обновить заметку"));
       throw error;
     } finally {
       setActionUserId(null);

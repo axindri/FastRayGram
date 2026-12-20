@@ -21,7 +21,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { cn } from "@/lib/utils";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { displayName } from "@/utils/format";
 import { formatJwtExpiryRemaining, isJwtToken, jwtExpiryTagColor } from "@/utils/jwt";
 
@@ -62,8 +61,7 @@ export function UserAccountMenu() {
       await login(token);
       setAuthToken(token);
       toast.success("Ссылка обновлена — старая больше не действует");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось обновить ссылку"));
+    } catch {
     } finally {
       setTokenRefreshLoading(false);
       setConfirmRefresh(false);

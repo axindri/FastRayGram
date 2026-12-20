@@ -8,7 +8,6 @@ export function PaymentSuccessPage() {
 
   useEffect(() => {
     void refreshUser().catch(() => {
-      // Result page still shows success; profile can be refreshed manually.
     });
   }, [refreshUser]);
 

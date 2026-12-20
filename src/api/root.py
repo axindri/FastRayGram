@@ -3,7 +3,6 @@ from fastapi import APIRouter, Depends
 from src.core.cache import app_cache
 from src.core.deps import require_roles
 from src.core.enums import Role, ServiceStatus
-from src.core.logger import get_logger
 from src.core.settings import settings
 from src.services.hosting import HostingService, get_hosting_service
 from src.services.xui import XuiService, get_xui_service
@@ -13,8 +12,6 @@ router = APIRouter(
     dependencies=[Depends(require_roles(Role.USER, Role.ADMIN, Role.SUPERUSER))],
 )
 
-logger = get_logger()
-
 
 @router.get("/status")
 @app_cache()
@@ -22,19 +19,8 @@ async def read_v2_status(
     xui_service: XuiService = Depends(get_xui_service),
     hosting_service: HostingService = Depends(get_hosting_service),
 ) -> dict:
-    try:
-        xui_version = await xui_service.get_version()
-        xui_status = ServiceStatus.OK
-    except Exception as e:
-        logger.error(f"Error getting XUI version: {e}")
-        xui_version = "0.0.0"
-        xui_status = ServiceStatus.ERROR
-
-    try:
-        hosting_status = await hosting_service.get_status()
-    except Exception as e:
-        logger.error(f"Error getting Hosting status: {e}")
-        hosting_status = ServiceStatus.ERROR
+    xui_version, xui_status = await xui_service.get_panel_status()
+    hosting_status = await hosting_service.get_status()
 
     return {
         "API": {

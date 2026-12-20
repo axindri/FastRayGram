@@ -13,7 +13,6 @@ const MOSCOW_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
   second: "2-digit",
 });
 
-/** Parse backend UTC datetime string into a Date (instant in time). */
 export function parseUtcDate(value?: string | null): Date | null {
   if (!value) {
     return null;
@@ -37,7 +36,6 @@ export function isUnlimitedExpiry(value?: string | null): boolean {
   return Boolean(date && date.getTime() === 0);
 }
 
-/** Format backend UTC datetime for display in Moscow time. */
 export function formatDate(value?: string | null): string {
   if (isUnlimitedExpiry(value)) {
     return "безлимит";

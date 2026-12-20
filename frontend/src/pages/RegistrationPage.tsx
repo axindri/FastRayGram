@@ -11,7 +11,6 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { PaginatedList } from "@/components/PaginatedList";
 import { RegistrationCodeCard } from "@/components/RegistrationCodeCard";
 import { SectionCard } from "@/components/SectionCard";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { emptyPaginated } from "@/utils/pagination";
 import type { Paginated, RegistrationCode } from "@/types";
 
@@ -33,8 +32,7 @@ export function RegistrationPage() {
 
       try {
         setCodes(await fetchRegistrationCodes(page, codes.limit));
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, "Не удалось загрузить коды регистрации"));
+      } catch {
       } finally {
         setCodesLoading(false);
       }
@@ -74,8 +72,7 @@ export function RegistrationPage() {
       setCreatedLink(buildRegistrationLink(code.code));
       toast.success("Код регистрации создан");
       await loadCodes(1);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось создать код регистрации"));
+    } catch {
     } finally {
       setCreateLoading(false);
     }
@@ -88,8 +85,7 @@ export function RegistrationPage() {
       await extendRegistrationCode(id, extendDays);
       toast.success(`Срок действия кода продлён на ${extendDays} дн.`);
       await loadCodes(codes.page);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось продлить код"));
+    } catch {
     } finally {
       setActionId(null);
     }
@@ -102,8 +98,7 @@ export function RegistrationPage() {
       await disableRegistrationCode(id);
       toast.success("Код отключён");
       await loadCodes(codes.page);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Не удалось отключить код"));
+    } catch {
     } finally {
       setActionId(null);
     }

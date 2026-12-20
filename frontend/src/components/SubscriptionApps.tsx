@@ -59,7 +59,6 @@ function PlatformIcon({ platform }: { platform: AppPlatform }) {
     );
   }
 
-  // Classic Tux penguin silhouette
   return (
     <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
       <path d="M12 1.8c-2.4 0-4.3 2.1-4.3 4.8 0 1.5.6 2.8 1.6 3.6-.8.4-1.5 1.1-1.9 2-.6 1.4-.5 3 0 4.4.4 1.1 1.1 2 2 2.6v1.4c0 1 .8 1.8 1.8 1.8h.4v1.1c0 .7.5 1.2 1.2 1.2h.4c.7 0 1.2-.5 1.2-1.2V20h.4c1 0 1.8-.8 1.8-1.8v-1.4c.9-.6 1.6-1.5 2-2.6.5-1.4.6-3 0-4.4-.4-.9-1.1-1.6-1.9-2 1-.8 1.6-2.1 1.6-3.6 0-2.7-1.9-4.8-4.3-4.8zm-1.7 4.2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm3.4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />

@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 
 import { fetchAdminLinks, fetchFinances, fetchHostingServers, fetchStatus } from "@/api";
 import { SectionCard } from "@/components/SectionCard";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { formatDate, parseUtcDate } from "@/utils/datetime";
 import { formatMoney, formatMoneyMinor } from "@/utils/format";
 import { BADGE_STYLES } from "@/lib/badge-styles";
@@ -274,33 +273,47 @@ export function MonitoringPage() {
     setLoading(true);
     setHostingError(null);
 
+    let nextStatus: StatusResponse | null = null;
+    let hostingFetchFailed = false;
+
     await Promise.all([
       fetchStatus()
-        .then(setStatus)
-        .catch((error) => {
+        .then((status) => {
+          nextStatus = status;
+          setStatus(status);
+        })
+        .catch(() => {
           setStatus(null);
-          toast.error(getApiErrorMessage(error, "Не удалось загрузить статус сервисов"));
         }),
       fetchAdminLinks()
         .then(setLinks)
-        .catch((error) => {
+        .catch(() => {
           setLinks(null);
-          toast.error(getApiErrorMessage(error, "Не удалось загрузить ссылки на панели"));
         }),
-      Promise.all([fetchFinances(), fetchHostingServers()])
-        .then(([nextFinances, nextServers]) => {
-          setFinances(nextFinances);
-          setServers(nextServers);
+      Promise.allSettled([fetchFinances(), fetchHostingServers()]).then(([financesResult, serversResult]) => {
+        const financesFailed = financesResult.status === "rejected";
+        const serversFailed = serversResult.status === "rejected";
+
+        if (!financesFailed && !serversFailed) {
+          setFinances(financesResult.value);
+          setServers(serversResult.value);
           setHostingError(null);
-        })
-        .catch((error) => {
-          setFinances(null);
-          setServers(null);
-          const message = getApiErrorMessage(error, "Не удалось загрузить финансы хостинга");
-          setHostingError(message);
-          toast.error(message);
-        }),
+          return;
+        }
+
+        hostingFetchFailed = true;
+        setFinances(null);
+        setServers(null);
+        setHostingError("Не удалось загрузить финансы хостинга");
+      }),
     ]);
+
+    if (!hostingFetchFailed && nextStatus) {
+      const hosting = getServiceStatus(nextStatus, "Hosting API");
+      if (hosting && hosting.status !== "ok") {
+        toast.error("Не удалось загрузить финансы хостинга");
+      }
+    }
 
     setLoading(false);
   }, []);
@@ -359,7 +372,7 @@ export function MonitoringPage() {
         <EntityInfo status={xuiStatus} href={links?.xui_panel_url} />
       </SectionCard>
 
-      <SectionCard title="Хостинг">
+      <SectionCard title="hosting">
         <div className="flex flex-col gap-4">
           <EntityInfo
             status={hostingStatus}
@@ -394,10 +407,6 @@ export function MonitoringPage() {
                 <p className="text-sm text-muted-foreground">Серверов пока нет</p>
               )}
             </>
-          ) : null}
-
-          {!showHostingData && !loading && (hostingError || (status && !hostingOk)) ? (
-            <p className="text-sm text-destructive">{hostingError ?? "Не удалось загрузить финансы хостинга"}</p>
           ) : null}
 
           {!showHostingData && loading ? (

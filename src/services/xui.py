@@ -1,12 +1,15 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from fastapi import HTTPException
-from httpx import AsyncClient
+from httpx import AsyncClient, HTTPError
 
+from src.core.enums import ServiceStatus
 from src.core.logger import logger
 from src.core.settings import settings
+from src.core.upstream import raise_upstream_error
 from src.schemas.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
 
 
@@ -16,25 +19,43 @@ class XuiService:
     api_key: str
     timeout: int
 
-    async def get_version(self) -> str:
-        headers = {
+    @property
+    def auth_header(self) -> dict[str, str]:
+        return {
             "Authorization": f"Bearer {self.api_key}",
         }
-        response = await AsyncClient(timeout=2).get(f"{self.url}/panel/api/server/status", headers=headers)
-        response.raise_for_status()
-        data = response.json()
+
+    async def _request(self, method: str, path: str, *, timeout: int | None = None, **kwargs: Any) -> Any:
+        try:
+            response = await AsyncClient(timeout=timeout or self.timeout).request(
+                method,
+                f"{self.url}{path}",
+                headers=self.auth_header,
+                **kwargs,
+            )
+            response.raise_for_status()
+            return response.json()
+        except HTTPError as error:
+            logger.error(f"XUI request failed: {error}")
+            raise_upstream_error("XUI", "XUI API unavailable", error)
+        except (KeyError, TypeError, ValueError) as error:
+            logger.error(f"XUI response is invalid: {error}")
+            raise HTTPException(status_code=503, detail="XUI API unavailable") from error
+
+    async def get_version(self) -> str:
+        data = await self._request("GET", "/panel/api/server/status", timeout=2)
         logger.debug(f"XUI status data: {data}")
         return data["obj"]["panelVersion"]
 
+    async def get_panel_status(self) -> tuple[str, ServiceStatus]:
+        try:
+            return await self.get_version(), ServiceStatus.OK
+        except Exception as error:
+            logger.error(f"Error getting XUI version: {error}")
+            return "0.0.0", ServiceStatus.ERROR
+
     async def get_inbounds_ids(self) -> list[int]:
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).get(
-            f"{self.url}/panel/api/inbounds/list/slim", headers=headers
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._request("GET", "/panel/api/inbounds/list/slim")
         return [int(item["id"]) for item in data["obj"] if item["enable"] is True]
 
     async def add_client_to_inbounds(self, client: CreateClientRequest, inbounds_ids: list[int] | None = None) -> str:
@@ -52,32 +73,21 @@ class XuiService:
         if client.flow:
             client_payload["flow"] = client.flow
 
-        data = {
-            "client": client_payload,
-            "inboundIds": inbounds_ids,
-        }
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).post(
-            f"{self.url}/panel/api/clients/add", headers=headers, json=data
+        data = await self._request(
+            "POST",
+            "/panel/api/clients/add",
+            json={
+                "client": client_payload,
+                "inboundIds": inbounds_ids,
+            },
         )
-        response.raise_for_status()
-        data = response.json()
         if data["success"] is False:
             logger.error(f"XUI Error while adding client: {data['msg'].replace('\n', '')}")
-            raise HTTPException(status_code=400, detail="Something went wrong")
+            raise HTTPException(status_code=503, detail="XUI API unavailable")
         return str(data["success"])
 
     async def get_client_by_email(self, email: str) -> ClientResponse | None:
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).get(
-            f"{self.url}/panel/api/clients/get/{email}", headers=headers
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._request("GET", f"/panel/api/clients/get/{email}")
         if data["success"] is False:
             return None
         inbound_ids = [int(item) for item in data["obj"]["inboundIds"]]
@@ -119,47 +129,24 @@ class XuiService:
             "flow": current.flow,
         }
 
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).post(
-            f"{self.url}/panel/api/clients/update/{email}",
-            headers=headers,
-            json=payload,
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._request("POST", f"/panel/api/clients/update/{email}", json=payload)
         if data["success"] is False:
             logger.error(f"XUI Error while updating client: {data['msg'].replace('\n', '')}")
-            raise HTTPException(status_code=400, detail="Something went wrong")
+            raise HTTPException(status_code=503, detail="XUI API unavailable")
         return str(data["success"])
 
     async def reset_client_traffic_by_email(self, email: str) -> None:
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).post(
-            f"{self.url}/panel/api/clients/resetTraffic/{email}", headers=headers
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._request("POST", f"/panel/api/clients/resetTraffic/{email}")
         if data["success"] is False:
             logger.error(f"XUI Error while resetting client traffic: {data['msg'].replace('\n', '')}")
-            raise HTTPException(status_code=400, detail="Something went wrong")
+            raise HTTPException(status_code=503, detail="XUI API unavailable")
         return str(data["success"])
 
     async def delete_client_by_email(self, email: str) -> None:
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-        response = await AsyncClient(timeout=self.timeout).post(
-            f"{self.url}/panel/api/clients/del/{email}?keepTraffic=1", headers=headers
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._request("POST", f"/panel/api/clients/del/{email}?keepTraffic=1")
         if data["success"] is False:
             logger.error(f"XUI Error while deleting client: {data['msg'].replace('\n', '')}")
-            raise HTTPException(status_code=400, detail="Something went wrong")
+            raise HTTPException(status_code=503, detail="XUI API unavailable")
         return str(data["success"])
 
 
