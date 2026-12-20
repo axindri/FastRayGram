@@ -12,7 +12,7 @@ services:
       dockerfile: docker/Dockerfile.frontend.standalone
     container_name: frg-frontend-standalone
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      - "${FRONTEND_BIND:-0.0.0.0}:${FRONTEND_PORT:-80}:80"
     env_file:
       - .env
     environment:

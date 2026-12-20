@@ -3,6 +3,13 @@
 #   http://10.0.0.12:8080
 #   https://cabinet.example.com
 
+# Trust private reverse proxies so HTTPS terminators can pass the real client IP.
+set_real_ip_from 10.0.0.0/8;
+set_real_ip_from 172.16.0.0/12;
+set_real_ip_from 192.168.0.0/16;
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
 # Rate limit key = TCP peer IP of the request to this nginx ($binary_remote_addr).
 limit_req_zone $binary_remote_addr zone=frg_api_rps:10m rate=20r/s;
 limit_req_zone $binary_remote_addr zone=frg_api_rpm:10m rate=300r/m;
@@ -10,6 +17,12 @@ limit_req_zone $binary_remote_addr zone=frg_api_rpm:10m rate=300r/m;
 map $http_accept $frg_rate_limit_html {
     default 0;
     "~*text/html" 1;
+}
+
+map $http_x_forwarded_proto $frg_forwarded_proto {
+    default $scheme;
+    https https;
+    http http;
 }
 
 server {
@@ -35,7 +48,7 @@ server {
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $frg_forwarded_proto;
         proxy_set_header Connection "";
     }
 
@@ -56,7 +69,7 @@ server {
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $frg_forwarded_proto;
     }
 
     location ~ ^/(docs|redoc) {
@@ -66,7 +79,7 @@ server {
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $frg_forwarded_proto;
     }
 
     location /assets/ {

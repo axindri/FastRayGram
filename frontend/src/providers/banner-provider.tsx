@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { fetchBanner } from "@/api";
+import { useAuth } from "@/auth";
 import type { AppBanner } from "@/types";
 
 type BannerContextValue = {
@@ -11,19 +12,29 @@ type BannerContextValue = {
 const BannerContext = createContext<BannerContextValue | null>(null);
 
 export function BannerProvider({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
   const [banner, setBanner] = useState<AppBanner | null>(null);
 
   const refreshBanner = useCallback(async () => {
+    if (!user) {
+      setBanner(null);
+      return;
+    }
+
     try {
       setBanner(await fetchBanner());
     } catch {
       setBanner(null);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
+    if (loading) {
+      return;
+    }
+
     void refreshBanner();
-  }, [refreshBanner]);
+  }, [loading, refreshBanner]);
 
   return <BannerContext.Provider value={{ banner, refreshBanner }}>{children}</BannerContext.Provider>;
 }

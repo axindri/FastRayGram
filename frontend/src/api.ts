@@ -353,7 +353,7 @@ export function fetchConfig(options: FetchConfigOptions = {}): Promise<AppConfig
 }
 
 export async function fetchBanner(): Promise<AppBanner | null> {
-  return request<AppBanner | null>(`${API_PREFIX}/banner`);
+  return request<AppBanner | null>(`${API_PREFIX}/banner`, { silent: true });
 }
 
 export async function fetchAdminBanner(): Promise<AdminBanner | null> {

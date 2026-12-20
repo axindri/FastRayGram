@@ -1,11 +1,16 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.deps import require_roles
+from src.core.enums import Role
 from src.schemas.banners import BannerResponse
 from src.services.banners import BannerService, get_banner_service
 from src.services.db import get_db
 
-router = APIRouter(tags=["banner"])
+router = APIRouter(
+    tags=["banner"],
+    dependencies=[Depends(require_roles(Role.USER, Role.ADMIN, Role.SUPERUSER))],
+)
 
 
 @router.get("/banner")
