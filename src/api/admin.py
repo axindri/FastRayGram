@@ -5,23 +5,23 @@ from src.core.deps import get_current_user, require_roles
 from src.core.enums import Role
 from src.core.payments import invoice_renewal_days
 from src.core.settings import settings
-from src.models.admin import AdminInvoiceResponse
-from src.models.common import PaginatedResponse, build_paginated_response
-from src.models.fields import USERNAME_MAX_LENGTH
-from src.models.hosting import InvoiceResponse
-from src.models.notifications import (
+from src.schemas.admin import AdminInvoiceResponse
+from src.schemas.common import PaginatedResponse, build_paginated_response
+from src.schemas.fields import USERNAME_MAX_LENGTH
+from src.schemas.hosting import InvoiceResponse
+from src.schemas.notifications import (
     CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
     UpdateNotificationRequest,
     UserNotificationsGroupResponse,
 )
-from src.models.registration import (
+from src.schemas.registration import (
     CreateRegistrationCodeRequest,
     ExtendRegistrationCodeRequest,
     RegistrationCodeResponse,
 )
-from src.models.users import (
+from src.schemas.users import (
     AdminUserResponse,
     CreateUserRequest,
     UpdateUserMarkRequest,
@@ -29,8 +29,8 @@ from src.models.users import (
     UpdateUserRoleResponse,
     UserStatsResponse,
 )
-from src.models.xui import UpdateClientRequest
-from src.schemas.users import User
+from src.schemas.xui import UpdateClientRequest
+from src.models.users import User
 from src.services.admin import AdminService, get_admin_service
 from src.services.db import get_db
 from src.services.hosting import HostingService, get_hosting_service

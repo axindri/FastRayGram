@@ -5,14 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.deps import get_current_user, get_db, require_roles
 from src.core.enums import Role
 from src.core.logger import logger
-from src.models.hosting import (
+from src.schemas.hosting import (
     FinancesResponse,
     HostingServersResponse,
     InvoiceResponse,
     NewInvoiceRequest,
     PaymentResponse,
 )
-from src.schemas.users import User
+from src.models.users import User
 from src.services.hosting import HostingService, get_hosting_service
 
 router = APIRouter(prefix="/hosting", tags=["hosting"])

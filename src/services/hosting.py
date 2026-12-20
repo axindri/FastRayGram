@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import InvoiceStatus, ServiceStatus
 from src.core.logger import logger
 from src.core.settings import settings
-from src.models.hosting import (
+from src.schemas.hosting import (
     FinancesResponse,
     HostingServerResponse,
     HostingServersResponse,
@@ -15,7 +15,7 @@ from src.models.hosting import (
     NewInvoiceRequest,
     PaymentResponse,
 )
-from src.schemas.invoices import Invoice
+from src.models.invoices import Invoice
 from src.services.admin import AdminService, get_admin_service
 
 

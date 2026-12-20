@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from src.core.settings import settings
-from src.models.fields import RequiredMark, Username
+from src.schemas.fields import RequiredMark, Username
 
 
 class CreateRegistrationCodeRequest(BaseModel):

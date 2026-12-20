@@ -7,6 +7,7 @@ export const APP_VERSION = "v5.0.0";
 export const TOKEN_KEY = "authToken";
 export const API_PREFIX = "/api";
 export const THEME_STORAGE_KEY = "theme";
+export const SEASONAL_STORAGE_KEY = "seasonal";
 
 // Timing & limits
 export const STATUS_POLL_MS = 60_000;

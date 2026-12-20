@@ -8,10 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.enums import InvoiceStatus
 from src.core.logger import logger
-from src.models.admin import AdminInvoiceResponse
-from src.models.hosting import InvoiceResponse
-from src.schemas.invoices import Invoice
-from src.schemas.users import User
+from src.schemas.admin import AdminInvoiceResponse
+from src.schemas.hosting import InvoiceResponse
+from src.models.invoices import Invoice
+from src.models.users import User
 
 
 @dataclass

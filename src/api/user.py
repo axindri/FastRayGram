@@ -3,10 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.deps import get_current_user
 from src.core.enums import Role
-from src.models.notifications import NotificationResponse
-from src.models.users import UserProfileResponse
-from src.models.xui import ClientResponse
-from src.schemas.users import User
+from src.schemas.notifications import NotificationResponse
+from src.schemas.users import UserProfileResponse
+from src.schemas.xui import ClientResponse
+from src.models.users import User
 from src.services.db import get_db
 from src.services.notifications import NotificationService, get_notification_service
 from src.services.users import UserService, get_user_service

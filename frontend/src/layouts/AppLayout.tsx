@@ -43,7 +43,7 @@ export function AppLayout() {
               </div>
             </header>
 
-            <div className="flex flex-1 flex-col px-4 py-6 lg:px-8">
+            <div className="flex flex-1 flex-col px-4 pt-6 pb-24 lg:px-8">
               <div className="app-main-inner flex w-full flex-col gap-6">
                 <ServiceStatusBanner />
                 <Outlet />

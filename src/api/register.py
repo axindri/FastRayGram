@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.registration import RegisterRequest, RegisterValidationResponse
+from src.schemas.registration import RegisterRequest, RegisterValidationResponse
 from src.services.db import get_db
 from src.services.registration import RegistrationService, get_registration_service
 

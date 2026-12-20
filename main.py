@@ -16,7 +16,7 @@ from src.core.enums import ServiceStatus
 from src.core.handlers import register_exception_handlers
 from src.core.logger import logger
 from src.core.settings import settings
-from src.schemas import Base
+from src.models import Base
 from src.services.db import engine
 
 

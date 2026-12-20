@@ -1,66 +1,19 @@
-from pydantic import BaseModel, Field
+from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.enums import Role
-from src.core.settings import settings
-from src.models.fields import OptionalMark, Username
-from src.models.hosting import InvoiceResponse
+from src.models.base import Base
 
 
-class CreateUserRequest(BaseModel):
-    username: Username
-    role: Role = Field(default=Role.USER)
-    mark: OptionalMark = ""
-    flow: str = Field(default=settings.app.default_flow)
-    limit_ips: int = Field(default=settings.app.default_limit_ips)
-    total_gb: float = Field(default=0)
-    enable: bool = Field(default=True)
-    expiry_time_days: int = Field(default=settings.app.default_expiry_time_days)
+class User(Base):
+    __tablename__ = "users"
 
-
-class UserProfileResponse(BaseModel):
-    id: int
-    username: str
-    role: Role = Field(default=Role.USER)
-    sub_url: str = Field(default="")
-    invoices: list[InvoiceResponse]
-
-
-class AdminUserResponse(BaseModel):
-    id: int
-    username: str
-    role: Role = Field(default=Role.USER)
-    mark: str = Field(default="")
-    sub_url: str = Field(default="")
-    registration_code: str | None = None
-
-    class Config:
-        from_attributes = True
-
-
-class UserStatsResponse(BaseModel):
-    total: int
-    users: int
-    admins: int
-
-
-class UpdateUserRoleRequest(BaseModel):
-    role: Role
-
-
-class UpdateUserMarkRequest(BaseModel):
-    mark: OptionalMark = ""
-
-
-class UpdateUserRoleResponse(BaseModel):
-    user: AdminUserResponse
-    token: str
-
-
-class UserResponse(BaseModel):
-    id: int
-    username: str
-    role: Role = Field(default=Role.USER)
-    sub_url: str = Field(default="")
-
-    class Config:
-        from_attributes = True
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String, unique=True, index=True)
+    role: Mapped[str] = mapped_column(String, default=Role.USER)
+    token_position: Mapped[int] = mapped_column(Integer, default=0)
+    sub_url: Mapped[str] = mapped_column(String, default="")
+    mark: Mapped[str] = mapped_column(String, default="")
+    registration_code_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("registration_codes.id", ondelete="SET NULL"), nullable=True
+    )

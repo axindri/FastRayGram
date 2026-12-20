@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import Role
 from src.core.logger import get_logger
 from src.core.settings import settings
-from src.schemas.users import User
+from src.models.users import User
 from src.services.db import get_db
 from src.services.jwt import JwtService, get_jwt_service
 from src.services.users import UserService, get_user_service

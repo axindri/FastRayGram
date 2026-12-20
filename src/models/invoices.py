@@ -2,7 +2,7 @@ from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.enums import InvoiceStatus
-from src.schemas.base import Base
+from src.models.base import Base
 
 
 class Invoice(Base):

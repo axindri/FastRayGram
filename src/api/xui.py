@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from src.core.deps import require_roles
 from src.core.enums import Role
-from src.models.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
+from src.schemas.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
 from src.services.xui import XuiService, get_xui_service
 
 router = APIRouter(prefix="/xui", tags=["xui"], dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])

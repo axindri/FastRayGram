@@ -4,15 +4,15 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.notifications import (
+from src.schemas.notifications import (
     CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
     UpdateNotificationRequest,
     UserNotificationsGroupResponse,
 )
-from src.schemas.notifications import Notification
-from src.schemas.users import User
+from src.models.notifications import Notification
+from src.models.users import User
 
 
 @dataclass

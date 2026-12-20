@@ -107,6 +107,26 @@
   }
 }
 
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Snow sits above cards and below interactive controls. */
+#root :is(a, button, input, select, textarea, [role="button"], [role="slider"], [role="link"]) {
+  z-index: 30;
+}
+
+/* Keep fixed, absolute, and sticky controls in their intended place. */
+#root :is(a, button, input, select, textarea, [role="button"], [role="slider"], [role="link"]):not(.fixed):not(.absolute):not(.sticky) {
+  position: relative;
+}
+
+/* Help stays fixed above snow and the generic control layer. */
+#root a.fixed[aria-label="Помощь"] {
+  z-index: 50;
+}
+
 .app-main-inner {
   width: 100%;
   max-width: 1080px;

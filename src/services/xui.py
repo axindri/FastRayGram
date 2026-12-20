@@ -7,7 +7,7 @@ from httpx import AsyncClient
 
 from src.core.logger import logger
 from src.core.settings import settings
-from src.models.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
+from src.schemas.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
 
 
 @dataclass

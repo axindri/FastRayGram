@@ -9,18 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import InvoiceStatus, Role
 from src.core.logger import get_logger
 from src.core.settings import settings
-from src.models.hosting import InvoiceResponse
-from src.models.users import (
+from src.schemas.hosting import InvoiceResponse
+from src.schemas.users import (
     AdminUserResponse,
     CreateUserRequest,
     UpdateUserRoleResponse,
     UserProfileResponse,
     UserStatsResponse,
 )
-from src.models.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
-from src.schemas.invoices import Invoice
-from src.schemas.registration_codes import RegistrationCode
-from src.schemas.users import User
+from src.schemas.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
+from src.models.invoices import Invoice
+from src.models.registration_codes import RegistrationCode
+from src.models.users import User
 from src.services.jwt import JwtService, get_jwt_service
 from src.services.xui import XuiService, get_xui_service
 

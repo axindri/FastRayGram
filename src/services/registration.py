@@ -10,16 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import Role
 from src.core.logger import get_logger
 from src.core.settings import settings
-from src.models.registration import (
+from src.schemas.registration import (
     CreateRegistrationCodeRequest,
     ExtendRegistrationCodeRequest,
     RegisterRequest,
     RegisterValidationResponse,
     RegistrationCodeResponse,
 )
-from src.models.users import CreateUserRequest
-from src.schemas.registration_codes import RegistrationCode
-from src.schemas.users import User
+from src.schemas.users import CreateUserRequest
+from src.models.registration_codes import RegistrationCode
+from src.models.users import User
 from src.services.users import UserService, get_user_service
 
 logger = get_logger()
