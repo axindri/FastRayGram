@@ -5,6 +5,7 @@ import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken
 import { useAuth } from "@/auth";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
+import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
@@ -183,6 +184,30 @@ export function UsersAllPage() {
         placeholder="Поиск"
         maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
         loading={loading}
+        input={
+          <UsernameAutocomplete
+            key={searchField}
+            id="users-search"
+            value={searchValue}
+            field={searchField}
+            role={roleSearch}
+            showRole
+            placeholder="Поиск"
+            maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
+            className="rounded-r-none sm:rounded-none"
+            onChange={(next) => {
+              setSearchValue(next);
+              if (!next && searchField !== "role") {
+                onSearch("");
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                searchField === "role" ? onSearch("") : onSearch(event.currentTarget.value);
+              }
+            }}
+          />
+        }
         leading={
           <Select
             value={searchField}

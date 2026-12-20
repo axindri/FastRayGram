@@ -10,9 +10,11 @@ from src.models.common import PaginatedResponse, build_paginated_response
 from src.models.fields import USERNAME_MAX_LENGTH
 from src.models.hosting import InvoiceResponse
 from src.models.notifications import (
+    CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
     UpdateNotificationRequest,
+    UserNotificationsGroupResponse,
 )
 from src.models.registration import (
     CreateRegistrationCodeRequest,
@@ -46,7 +48,6 @@ async def admin_links() -> dict[str, str]:
         "swagger_url": "/docs",
         "xui_panel_url": settings.xui.url,
         "servers_url": settings.hosting.servers_url,
-        "services_status_url": settings.app.monitoring_service_url,
     }
 
 
@@ -198,7 +199,7 @@ async def list_notifications(
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     notification_service: NotificationService = Depends(get_notification_service),
-) -> PaginatedResponse[NotificationResponse]:
+) -> PaginatedResponse[UserNotificationsGroupResponse]:
     items, total, page = await notification_service.list_all(db, page=page, limit=limit)
     return build_paginated_response(items, total, page, limit)
 
@@ -208,7 +209,7 @@ async def create_notification(
     payload: CreateNotificationRequest,
     db: AsyncSession = Depends(get_db),
     notification_service: NotificationService = Depends(get_notification_service),
-) -> NotificationResponse:
+) -> NotificationResponse | CreateBroadcastNotificationsResponse:
     return await notification_service.create(db, payload)
 
 

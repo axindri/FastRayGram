@@ -101,7 +101,7 @@ function CardTitleContent({ access, email }: { access: AccessLevel; email: strin
 function SubUrlBlock({ access, subUrl, email }: { access: AccessLevel; subUrl: string; email: string }) {
   if (access === "user") {
     return (
-      <div className="flex w-full flex-col gap-3">
+      <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-semibold text-foreground">Ссылка подписки</p>
@@ -190,7 +190,7 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
   };
 
   return (
-    <Card className={cn("flex h-full flex-col", className)}>
+    <Card className={cn("flex h-full min-w-0 max-w-full flex-col", className)}>
       <CardHeader>
         <CardTitle>
           <CardTitleContent access={access} email={client.email} />
@@ -287,7 +287,7 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
           </div>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0 max-w-full">
         {editing ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">

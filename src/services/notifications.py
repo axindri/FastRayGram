@@ -5,9 +5,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.notifications import (
+    CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
     UpdateNotificationRequest,
+    UserNotificationsGroupResponse,
 )
 from src.schemas.notifications import Notification
 from src.schemas.users import User
@@ -23,68 +25,89 @@ class NotificationService:
             .order_by(Notification.id.desc())
         )
         rows = result.all()
-        return [
-            NotificationResponse(
-                id=notification.id,
-                user_id=notification.user_id,
-                username=username,
-                title=notification.title,
-                body=notification.body,
-                created_at=notification.created_at,
-                updated_at=notification.updated_at,
-            )
-            for notification, username in rows
-        ]
+        return [self._to_response(notification, username) for notification, username in rows]
 
     async def list_all(
         self,
         db: AsyncSession,
         page: int = 1,
         limit: int = 20,
-    ) -> tuple[list[NotificationResponse], int, int]:
-        total = await db.scalar(select(func.count()).select_from(Notification)) or 0
+    ) -> tuple[list[UserNotificationsGroupResponse], int, int]:
+        grouped_users = (
+            select(
+                Notification.user_id.label("user_id"),
+                func.max(Notification.created_at).label("latest_created_at"),
+                func.max(Notification.id).label("latest_id"),
+            )
+            .group_by(Notification.user_id)
+            .subquery()
+        )
+        total = await db.scalar(select(func.count()).select_from(grouped_users)) or 0
         offset = (max(1, page) - 1) * limit
 
-        result = await db.execute(
-            select(Notification, User.username)
-            .join(User, User.id == Notification.user_id)
-            .order_by(Notification.id.desc())
+        user_result = await db.execute(
+            select(grouped_users.c.user_id, User.username, grouped_users.c.latest_created_at)
+            .join(User, User.id == grouped_users.c.user_id)
+            .order_by(grouped_users.c.latest_created_at.desc(), grouped_users.c.latest_id.desc())
             .offset(offset)
             .limit(limit)
         )
-        items = [
-            NotificationResponse(
-                id=notification.id,
-                user_id=notification.user_id,
-                username=username,
-                title=notification.title,
-                body=notification.body,
-                created_at=notification.created_at,
-                updated_at=notification.updated_at,
+        user_rows = user_result.all()
+        user_ids = [row.user_id for row in user_rows]
+        if not user_ids:
+            return [], total, page
+
+        notifications_result = await db.execute(
+            select(Notification, User.username)
+            .join(User, User.id == Notification.user_id)
+            .where(Notification.user_id.in_(user_ids))
+            .order_by(Notification.created_at.desc(), Notification.id.desc())
+        )
+        notifications_by_user: dict[int, list[NotificationResponse]] = {user_id: [] for user_id in user_ids}
+        for notification, username in notifications_result.all():
+            notifications_by_user[notification.user_id].append(
+                self._to_response(notification, username)
             )
-            for notification, username in result.all()
+
+        items = [
+            UserNotificationsGroupResponse(
+                user_id=row.user_id,
+                username=row.username,
+                latest_created_at=row.latest_created_at,
+                notifications=notifications_by_user[row.user_id],
+            )
+            for row in user_rows
         ]
         return items, total, page
 
-    async def create(self, db: AsyncSession, payload: CreateNotificationRequest) -> NotificationResponse:
-        user = await self._get_user_by_username(db, payload.username)
+    async def create(
+        self, db: AsyncSession, payload: CreateNotificationRequest
+    ) -> NotificationResponse | CreateBroadcastNotificationsResponse:
+        title = payload.title.strip()
+        body = payload.body.strip()
+
+        if payload.all_users:
+            result = await db.execute(select(User.id))
+            user_ids = list(result.scalars().all())
+            if not user_ids:
+                raise HTTPException(status_code=400, detail="No users found")
+
+            db.add_all(
+                [Notification(user_id=user_id, title=title, body=body) for user_id in user_ids]
+            )
+            await db.commit()
+            return CreateBroadcastNotificationsResponse(created=len(user_ids))
+
+        user = await self._get_user_by_username(db, payload.username or "")
         notification = Notification(
             user_id=user.id,
-            title=payload.title.strip(),
-            body=payload.body.strip(),
+            title=title,
+            body=body,
         )
         db.add(notification)
         await db.commit()
         await db.refresh(notification)
-        return NotificationResponse(
-            id=notification.id,
-            user_id=notification.user_id,
-            username=user.username,
-            title=notification.title,
-            body=notification.body,
-            created_at=notification.created_at,
-            updated_at=notification.updated_at,
-        )
+        return self._to_response(notification, user.username)
 
     async def update(
         self,
@@ -102,6 +125,9 @@ class NotificationService:
 
         await db.commit()
         await db.refresh(notification)
+        return self._to_response(notification, username)
+
+    def _to_response(self, notification: Notification, username: str) -> NotificationResponse:
         return NotificationResponse(
             id=notification.id,
             user_id=notification.user_id,

@@ -5,6 +5,7 @@ import type {
   AppConfig,
   CreateUserPayload,
   Finances,
+  HostingServers,
   Invoice,
   Paginated,
   RegisterValidation,
@@ -12,6 +13,7 @@ import type {
   StatusResponse,
   UpdateUserRoleResponse,
   UserNotification,
+  UserNotificationGroup,
   UserProfile,
   UserStats,
   XuiClient,
@@ -133,6 +135,10 @@ export async function fetchStatus(): Promise<StatusResponse> {
 
 export async function fetchFinances(): Promise<Finances> {
   return request<Finances>(`${API_PREFIX}/hosting/finances`);
+}
+
+export async function fetchHostingServers(): Promise<HostingServers> {
+  return request<HostingServers>(`${API_PREFIX}/hosting/services`);
 }
 
 export async function fetchAdminLinks(): Promise<AdminLinks> {
@@ -302,16 +308,17 @@ export async function fetchMyNotifications(): Promise<UserNotification[]> {
   return request<UserNotification[]>(`${API_PREFIX}/user/notifications`);
 }
 
-export async function fetchAdminNotifications(page = 1, limit = 20): Promise<Paginated<UserNotification>> {
-  return request<Paginated<UserNotification>>(`${API_PREFIX}/admin/notifications?page=${page}&limit=${limit}`);
+export async function fetchAdminNotifications(page = 1, limit = 20): Promise<Paginated<UserNotificationGroup>> {
+  return request<Paginated<UserNotificationGroup>>(`${API_PREFIX}/admin/notifications?page=${page}&limit=${limit}`);
 }
 
 export async function createNotification(payload: {
-  username: string;
+  username?: string;
+  all_users?: boolean;
   title: string;
   body: string;
-}): Promise<UserNotification> {
-  return request<UserNotification>(`${API_PREFIX}/admin/notifications`, {
+}): Promise<UserNotification | { created: number }> {
+  return request<UserNotification | { created: number }>(`${API_PREFIX}/admin/notifications`, {
     method: "POST",
     body: JSON.stringify(payload),
   });

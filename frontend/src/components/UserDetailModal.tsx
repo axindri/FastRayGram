@@ -89,12 +89,12 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader />
+      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100%-2rem)] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-2xl">
+        <DialogHeader className="min-w-0" />
 
         {user ? (
-          <div className="flex w-full flex-col gap-4">
-            <Card>
+          <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
+            <Card className="min-w-0 max-w-full">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <UserAvatar username={user.username} />
@@ -114,18 +114,18 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
             </Card>
 
             {xuiLoading ? (
-              <Card>
+              <Card className="min-w-0 max-w-full">
                 <CardContent className="flex items-center justify-center py-8">
                   <Loader2 className="size-8 animate-spin text-muted-foreground" />
                 </CardContent>
               </Card>
             ) : xuiClient ? (
-              <XuiClientCard client={xuiClient} access="user" />
+              <XuiClientCard client={xuiClient} access="user" className="min-w-0 max-w-full" />
             ) : (
               <SubscriptionNotFound />
             )}
 
-            <Card>
+            <Card className="min-w-0 max-w-full">
               <CardHeader>
                 <CardTitle>
                   <CardTitleWithIcon icon={FileText}>Счета</CardTitleWithIcon>

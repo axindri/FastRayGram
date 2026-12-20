@@ -7,7 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.enums import InvoiceStatus, ServiceStatus
 from src.core.logger import logger
 from src.core.settings import settings
-from src.models.hosting import FinancesResponse, InvoiceResponse, NewInvoiceRequest, PaymentResponse
+from src.models.hosting import (
+    FinancesResponse,
+    HostingServerResponse,
+    HostingServersResponse,
+    InvoiceResponse,
+    NewInvoiceRequest,
+    PaymentResponse,
+)
 from src.schemas.invoices import Invoice
 from src.services.admin import AdminService, get_admin_service
 
@@ -41,6 +48,80 @@ class HostingService:
         return FinancesResponse(
             balance=data["balance"] / (10**settings.app.decimal_places),
             currency=data["currency"],
+        )
+
+    async def get_services(self) -> HostingServersResponse:
+        headers = {
+            **self.auth_header,
+            "Accept": "application/json",
+        }
+
+        async with AsyncClient(timeout=self.timeout) as client:
+            account_response = await client.get(f"{self.base_url}/accounts/me", headers=headers)
+            account_response.raise_for_status()
+            account = account_response.json()
+
+            items: list[dict] = []
+            offset = 0
+            limit = 50
+            total = 0
+
+            while True:
+                response = await client.get(
+                    f"{self.base_url}/services",
+                    params={"offset": offset, "limit": limit},
+                    headers=headers,
+                )
+                response.raise_for_status()
+                data = response.json()
+                page_items = data.get("items") or []
+                total = int(data.get("total") or len(page_items))
+                items.extend(page_items)
+
+                if not page_items or len(items) >= total:
+                    break
+                offset += limit
+
+        servers = []
+        for item in items:
+            product = item.get("product") or {}
+            raw_prices = product.get("prices") or {}
+            prices = {
+                str(term): int(amount)
+                for term, amount in raw_prices.items()
+                if isinstance(amount, (int, float))
+            }
+            payment_term = str(item.get("paymentTerm") or "")
+            price = item.get("price")
+            if price is None:
+                price = prices.get(payment_term, 0)
+            auto_prolong = item.get("autoProlong")
+            if auto_prolong is None:
+                auto_prolong = item.get("auto_prolong", item.get("autoRenew", False))
+
+            servers.append(
+                HostingServerResponse(
+                    id=int(item["id"]),
+                    name=str(item.get("name") or item.get("productName") or f"#{item['id']}"),
+                    ip=str(item.get("ip") or ""),
+                    status=str(item.get("status") or ""),
+                    payment_term=payment_term,
+                    auto_prolong=bool(auto_prolong),
+                    product_name=str(item.get("productName") or product.get("name") or ""),
+                    location_code=str(item.get("locationCode") or ""),
+                    type_slug=str(item.get("typeSlug") or product.get("typeSlug") or ""),
+                    price=int(price or 0),
+                    prices=prices,
+                    created_at=item.get("createdAt"),
+                    expires_at=item.get("expiresAt"),
+                )
+            )
+
+        return HostingServersResponse(
+            items=servers,
+            total=total,
+            currency=str(account.get("currency") or settings.payment.currency),
+            decimal_places=settings.app.decimal_places,
         )
 
     async def get_payments(self) -> list[PaymentResponse]:

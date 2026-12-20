@@ -31,12 +31,12 @@ export function CopyableInput({ value, label, highlight = false, buttonVariant =
     );
 
   const input = (
-    <div className="flex w-full">
+    <div className="flex w-full min-w-0 max-w-full">
       <Input
         ref={inputRef}
         value={value}
         readOnly
-        className={cn("rounded-r-none text-foreground", highlight && "font-semibold")}
+        className={cn("min-w-0 rounded-r-none text-foreground", highlight && "font-semibold")}
         onFocus={(event) => event.currentTarget.select()}
       />
       <div className="-ml-px shrink-0">{copyButton}</div>
@@ -48,7 +48,7 @@ export function CopyableInput({ value, label, highlight = false, buttonVariant =
   }
 
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-1">
       <span className="text-sm text-muted-foreground">{label}</span>
       {input}
     </div>

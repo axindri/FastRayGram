@@ -32,7 +32,7 @@ class PaymentSettings(BaseModel):
 
 class AppSettings(BaseModel):
     name: str = Field(default="Fast Ray Gram API")
-    version: str = Field(default="2.1.0")
+    version: str = Field(default="5.0.0")
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000)
     debug: bool = Field(default=False)
@@ -50,7 +50,6 @@ class AppSettings(BaseModel):
     default_limit_ips: int = Field(default=5)
     default_flow: str = Field(default="xtls-rprx-vision")
 
-    monitoring_service_url: str = Field(default="http://localhost:8000/status/")
     boosty_url: str = Field(default="http://localhost")
     github_url: str = Field(default="https://github.com/axindri/FastRayGram")
     help_url: str = Field(default="")

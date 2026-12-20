@@ -110,7 +110,7 @@ function AppIcon({ app }: { app: SubscriptionApp }) {
 function AppRow({ app }: { app: SubscriptionApp }) {
   return (
     <div
-      className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 shadow-sm"
+      className="flex min-w-0 max-w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5 shadow-sm"
       style={{ borderColor: app.color }}
     >
       <AppIcon app={app} />
@@ -143,7 +143,7 @@ function AppRow({ app }: { app: SubscriptionApp }) {
           </PopoverContent>
         </Popover>
       </div>
-      <Button asChild size="sm" style={{ backgroundColor: app.color, color: "#fff" }}>
+      <Button asChild size="sm" className="shrink-0" style={{ backgroundColor: app.color, color: "#fff" }}>
         <a href={app.url}>Добавить</a>
       </Button>
     </div>
@@ -155,9 +155,9 @@ export function SubscriptionApps({ subUrl, name = "FastRayGram", className }: Su
   const [platform, setPlatform] = useState<AppPlatform>(() => detectAppPlatform());
 
   return (
-    <div className={cn("flex w-full flex-col gap-3", className)}>
-      <Tabs value={platform} onValueChange={(value) => setPlatform(value as AppPlatform)}>
-        <TabsList variant="line" className="w-full max-w-full justify-start">
+    <div className={cn("flex w-full min-w-0 max-w-full flex-col gap-3", className)}>
+      <Tabs value={platform} onValueChange={(value) => setPlatform(value as AppPlatform)} className="min-w-0 max-w-full">
+        <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto">
           {(Object.keys(PLATFORM_LABELS) as AppPlatform[]).map((key) => (
             <TabsTrigger key={key} value={key} className="shrink-0 gap-1.5">
               <PlatformIcon platform={key} />
@@ -166,7 +166,7 @@ export function SubscriptionApps({ subUrl, name = "FastRayGram", className }: Su
           ))}
         </TabsList>
       </Tabs>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid min-w-0 max-w-full gap-2 sm:grid-cols-2">
         {apps[platform].map((app) => (
           <AppRow key={`${platform}-${app.name}`} app={app} />
         ))}

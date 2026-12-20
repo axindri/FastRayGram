@@ -42,7 +42,6 @@ export function getUnavailableServiceNames(status: StatusResponse): string[] {
 
 export type AdminLinks = {
   swagger_url: string;
-  services_status_url: string;
   xui_panel_url: string;
   servers_url: string;
 };
@@ -188,6 +187,29 @@ export type Finances = {
   decimal_places: number;
 };
 
+export type HostingServer = {
+  id: number;
+  name: string;
+  ip: string;
+  status: string;
+  payment_term: string;
+  auto_prolong: boolean;
+  product_name: string;
+  location_code: string;
+  type_slug: string;
+  price: number;
+  prices: Record<string, number>;
+  created_at: string | null;
+  expires_at: string | null;
+};
+
+export type HostingServers = {
+  items: HostingServer[];
+  total: number;
+  currency: string;
+  decimal_places: number;
+};
+
 export type RegistrationCode = {
   id: number;
   code: string;
@@ -208,6 +230,13 @@ export type UserNotification = {
   body: string;
   created_at: string;
   updated_at: string;
+};
+
+export type UserNotificationGroup = {
+  user_id: number;
+  username: string;
+  latest_created_at: string;
+  notifications: UserNotification[];
 };
 
 export type RegisterValidation = {
