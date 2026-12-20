@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { useAuth } from "@/auth";
-import { AppBanners } from "@/components/AppBanners";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function LoginPage() {
@@ -45,9 +44,6 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center px-4 pb-8 pt-16">
-      <div className="mb-6 w-full max-w-sm">
-        <AppBanners />
-      </div>
       <div className="mb-8 flex flex-col items-center gap-3 text-center">
         <img src="/frg_dark.png" alt="" aria-hidden className="h-12 dark:hidden" />
         <img src="/frg_light_on_dark.png" alt="" aria-hidden className="hidden h-12 dark:block" />
