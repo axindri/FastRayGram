@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { TOO_MANY_REQUESTS_PATH } from "@/constants";
+import { TELEGRAM_AUTH_PATH, TOO_MANY_REQUESTS_PATH } from "@/constants";
+import { isTelegramMiniApp } from "@/utils/telegram";
 
 import { useAuth } from "@/auth";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -16,6 +17,7 @@ import { PaymentsAllPage } from "@/pages/payments/AllPage";
 import { PaymentsPaidPage } from "@/pages/payments/PaidPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { TelegramAuthPage } from "@/pages/TelegramAuthPage";
 import { BannerPage } from "@/pages/BannerPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
@@ -33,7 +35,7 @@ function ProtectedLayout() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={isTelegramMiniApp() ? TELEGRAM_AUTH_PATH : "/login"} replace />;
   }
 
   return <AppLayout />;
@@ -49,8 +51,34 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path={TOO_MANY_REQUESTS_PATH} element={<TooManyRequestsPage />} />
-      <Route path="/login" element={user ? <Navigate to="/profile" replace /> : <LoginPage />} />
-      <Route path="/register" element={user ? <Navigate to="/profile" replace /> : <RegisterPage />} />
+      <Route
+        path="/login"
+        element={
+          user ? (
+            <Navigate to="/profile" replace />
+          ) : isTelegramMiniApp() ? (
+            <Navigate to={TELEGRAM_AUTH_PATH} replace />
+          ) : (
+            <LoginPage />
+          )
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          user ? (
+            <Navigate to="/profile" replace />
+          ) : isTelegramMiniApp() ? (
+            <Navigate to={TELEGRAM_AUTH_PATH} replace />
+          ) : (
+            <RegisterPage />
+          )
+        }
+      />
+      <Route
+        path={TELEGRAM_AUTH_PATH}
+        element={user ? <Navigate to="/profile" replace /> : <TelegramAuthPage />}
+      />
 
       <Route element={<ProtectedLayout />}>
         <Route path="/profile" element={<ProfilePage />} />

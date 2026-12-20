@@ -13,6 +13,7 @@ from src.services.jwt import JwtService, get_jwt_service
 from src.services.users import UserService, get_user_service
 
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 logger = get_logger()
 
@@ -52,9 +53,25 @@ async def get_current_user(
 
         logger.debug(f"Logged in with: {db_user}")
         return db_user
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error getting current user from JWT: {e}")
         raise HTTPException(status_code=401, detail="Invalid token")
+
+
+async def get_optional_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(optional_security)],
+    jwt_service: JwtService = Depends(get_jwt_service),
+    user_service: UserService = Depends(get_user_service),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if credentials is None:
+        return None
+    try:
+        return await get_current_user(credentials, jwt_service, user_service, db)
+    except HTTPException:
+        return None
 
 
 def require_roles(*roles: Role):

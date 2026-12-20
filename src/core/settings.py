@@ -82,6 +82,11 @@ class HostingSettings(BaseModel):
     servers_url: str = Field(default="https://my.aeza.net/services")
 
 
+class TelegramSettings(BaseModel):
+    bot_token: str = Field(default="")
+    init_data_max_age_seconds: int = Field(default=86400, ge=60)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -96,6 +101,7 @@ class Settings(BaseSettings):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings, alias="DB")
     xui: XuiPanelSettings = Field(default_factory=XuiPanelSettings, alias="XUI")
     hosting: HostingSettings = Field(default_factory=HostingSettings, alias="HOSTING")
+    telegram: TelegramSettings = Field(default_factory=TelegramSettings, alias="TELEGRAM")
 
 
 @lru_cache

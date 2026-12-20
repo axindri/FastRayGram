@@ -12,6 +12,7 @@ export const SEASONAL_STORAGE_KEY = "seasonal";
 export const STATUS_POLL_MS = 60_000;
 export const RATE_LIMIT_RETRY_MS = 60_000;
 export const TOO_MANY_REQUESTS_PATH = "/too-many-requests";
+export const TELEGRAM_AUTH_PATH = "/tg-auth";
 export const RATE_LIMIT_RETURN_KEY = "rateLimitReturnPath";
 export const INVOICES_PAGE_LIMIT = 3;
 

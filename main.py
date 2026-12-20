@@ -10,6 +10,7 @@ from src.api.banners import router as banners_router
 from src.api.hosting import router as hosting_router
 from src.api.register import router as register_router
 from src.api.root import router as root_router
+from src.api.telegram import router as telegram_router
 from src.api.user import router as user_router
 from src.api.xui import router as xui_router
 from src.core.cache import request_key_builder
@@ -33,6 +34,14 @@ async def lifespan(app: FastAPI):
         await conn.execute(
             text("ALTER TABLE registration_codes ADD COLUMN IF NOT EXISTS enable BOOLEAN NOT NULL DEFAULT TRUE")
         )
+        await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT"))
+        await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username VARCHAR"))
+        await conn.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_telegram_id "
+                "ON users (telegram_id) WHERE telegram_id IS NOT NULL"
+            )
+        )
     yield
     await engine.dispose()
 
@@ -47,6 +56,7 @@ register_exception_handlers(app)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(register_router)
+api_router.include_router(telegram_router)
 api_router.include_router(banners_router)
 api_router.include_router(root_router)
 api_router.include_router(admin_router)

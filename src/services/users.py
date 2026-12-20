@@ -33,7 +33,13 @@ class UserService:
     xui_service: XuiService
 
     async def create(
-        self, db: AsyncSession, user: CreateUserRequest, *, registration_code_id: int | None = None
+        self,
+        db: AsyncSession,
+        user: CreateUserRequest,
+        *,
+        registration_code_id: int | None = None,
+        telegram_id: int | None = None,
+        telegram_username: str | None = None,
     ) -> str:
         token_position = 0
         await self.xui_service.add_client_to_inbounds(
@@ -59,6 +65,8 @@ class UserService:
             sub_url=xui_client.sub_url,
             token_position=token_position,
             registration_code_id=registration_code_id,
+            telegram_id=telegram_id,
+            telegram_username=telegram_username,
         )
         db.add(db_user)
         await db.flush()
@@ -81,6 +89,10 @@ class UserService:
 
     async def get_by_username(self, db: AsyncSession, username: str) -> User | None:
         result = await db.execute(select(User).where(User.username == username))
+        return result.scalar_one_or_none()
+
+    async def get_by_telegram_id(self, db: AsyncSession, telegram_id: int) -> User | None:
+        result = await db.execute(select(User).where(User.telegram_id == telegram_id))
         return result.scalar_one_or_none()
 
     async def _registration_codes_by_ids(self, db: AsyncSession, code_ids: list[int]) -> dict[int, str]:
@@ -217,6 +229,9 @@ class UserService:
         logger.debug(f"Refresh token for user {user.id} with: {jwt_data}")
         jwt_token = await self.jwt_service.encode(jwt_data)
         return jwt_token
+
+    async def issue_current_token(self, user: User) -> str:
+        return await self._encode_user_token(user)
 
     async def _encode_user_token(self, user: User) -> str:
         issued_at = datetime.now()

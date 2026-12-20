@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy import BigInteger, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.enums import Role
@@ -17,3 +17,5 @@ class User(Base):
     registration_code_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("registration_codes.id", ondelete="SET NULL"), nullable=True
     )
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True, index=True)
+    telegram_username: Mapped[str | None] = mapped_column(String, nullable=True)

@@ -85,10 +85,11 @@ function getValidationMessage(detail: unknown): string | null {
 
 export type ApiRequestOptions = RequestInit & {
   silent?: boolean;
+  skipUnauthorized?: boolean;
 };
 
 async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { silent = false, ...fetchOptions } = options;
+  const { silent = false, skipUnauthorized = false, ...fetchOptions } = options;
   const method = (fetchOptions.method ?? "GET").toUpperCase();
   if (!path.endsWith("/user/refresh-token")) {
     const { autoRenewTokenIfNeeded } = await import("@/utils/tokenAutoRenew");
@@ -137,7 +138,7 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
     const detail = (data as { detail?: unknown } | null)?.detail;
     const message = getValidationMessage(detail);
 
-    if (response.status === 401) {
+    if (response.status === 401 && !skipUnauthorized) {
       clearAuthToken();
       unauthorizedHandler?.();
     }
@@ -284,6 +285,33 @@ export async function registerUser(payload: { code: string; username: string; ma
   return request<string>(`${API_PREFIX}/register`, {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export type TelegramSessionResponse = {
+  token: string | null;
+  needs_registration: boolean;
+};
+
+export async function createTelegramSession(initData: string): Promise<TelegramSessionResponse> {
+  return request<TelegramSessionResponse>(`${API_PREFIX}/telegram/session`, {
+    method: "POST",
+    body: JSON.stringify({ init_data: initData }),
+    silent: true,
+    skipUnauthorized: true,
+  });
+}
+
+export async function registerTelegramUser(payload: {
+  init_data: string;
+  username: string;
+  mark: string;
+}): Promise<string> {
+  return request<string>(`${API_PREFIX}/telegram/register`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    silent: true,
+    skipUnauthorized: true,
   });
 }
 

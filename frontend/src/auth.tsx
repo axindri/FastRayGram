@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useNavigate } from "react-router-dom";
 
 import { clearAuthToken, fetchMe, setUnauthorizedHandler } from "@/api";
-import { TOKEN_KEY } from "@/constants";
+import { TELEGRAM_AUTH_PATH, TOKEN_KEY } from "@/constants";
 import type { UserProfile } from "@/types";
+import { initTelegramWebApp, isTelegramMiniApp } from "@/utils/telegram";
 import { autoRenewTokenIfNeeded } from "@/utils/tokenAutoRenew";
 
 function parseAuthTokenFromUrl(): string {
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
-      navigate("/login", { replace: true });
+      navigate(isTelegramMiniApp() ? TELEGRAM_AUTH_PATH : "/login", { replace: true });
     });
 
     return () => setUnauthorizedHandler(null);
@@ -49,6 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function bootstrap() {
+      initTelegramWebApp();
+
+      if (isTelegramMiniApp()) {
+        // Mini App auth is handled on /tg-auth so initData can reissue the JWT.
+        if (!cancelled) {
+          setLoading(false);
+        }
+        return;
+      }
+
       const urlToken = parseAuthTokenFromUrl();
 
       if (urlToken) {
