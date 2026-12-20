@@ -14,7 +14,7 @@ type ProfileResultPageProps = {
 
 export function ProfileResultPage({ status, title, subTitle }: ProfileResultPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-lg justify-center px-4 py-16">
+    <div className="mx-auto flex w-full max-w-lg justify-center py-8">
       <Card className={cn("w-full text-center", PROFILE_RESULT_STATUS_CARD_CLASS[status])}>
         <CardHeader className="items-center">
           <CardTitle className="text-balance text-xl leading-snug">{title}</CardTitle>

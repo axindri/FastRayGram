@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
@@ -50,7 +50,7 @@ function MobileSidebarClose() {
       aria-label="Закрыть меню"
       onClick={() => setOpenMobile(false)}
     >
-      <ChevronLeft className="size-5" />
+      <ChevronRight className="size-5" />
     </Button>
   );
 }
@@ -126,7 +126,7 @@ export function AppSidebar() {
   }, [user]);
 
   return (
-    <Sidebar className="top-[var(--app-banner-height,0px)] bottom-auto h-[calc(100svh-var(--app-banner-height,0px))] border-r border-border bg-background">
+    <Sidebar mobileSide="right" className="top-[var(--app-banner-height,0px)] bottom-auto h-[calc(100svh-var(--app-banner-height,0px))] border-border bg-background md:border-r">
       <SidebarHeader className="border-b border-border p-2">
         <div className="flex items-center gap-1">
           <SidebarMenu className="min-w-0 flex-1">

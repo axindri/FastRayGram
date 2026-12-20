@@ -3,7 +3,7 @@ import { SectionCard } from "@/components/SectionCard";
 
 export function SettingsAppearancePage() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <SectionCard title="Тема" hint="Выберите светлую, тёмную или системную тему. Настройка сохраняется в браузере.">
         <ThemeModePicker />
       </SectionCard>

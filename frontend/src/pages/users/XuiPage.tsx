@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LookupActionForm } from "@/components/LookupActionForm";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
@@ -85,49 +86,47 @@ export function UsersXuiPage() {
   };
 
   return (
-    <LookupActionForm
-      label="Username"
-      name="email"
-      input={
-        <Input
-          id="email"
-          placeholder="Alex"
-          value={email}
-          aria-invalid={Boolean(emailError)}
-          onChange={(event) => setEmail(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void onFetch();
-            }
-          }}
-        />
-      }
-      loading={getLoading}
-      onGet={() => void onFetch()}
-      rules={[{ required: true, message: "Введите имя пользователя" }]}
-      result={
-        <>
-          {emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
-          {client ? (
-            <div className="mt-4">
-              <XuiClientCard
-                client={client}
-                access="user"
-                defaultExpiryDays={defaultExpiryDays}
-                actionLoading={actionLoading}
-                onUpdate={onUpdate}
-                onResetTraffic={onResetTraffic}
-                onDelete={onDelete}
+    <div className="flex w-full min-w-0 flex-col gap-6">
+      <Card>
+        <CardContent>
+          <LookupActionForm
+            label="Username"
+            name="email"
+            input={
+              <Input
+                id="email"
+                placeholder="Alex"
+                value={email}
+                aria-invalid={Boolean(emailError)}
+                onChange={(event) => setEmail(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void onFetch();
+                  }
+                }}
               />
-            </div>
-          ) : searchAttempted && !getLoading ? (
-            <div className="mt-4">
-              <SubscriptionNotFound embedded />
-            </div>
-          ) : null}
-        </>
-      }
-    />
+            }
+            loading={getLoading}
+            onGet={() => void onFetch()}
+            rules={[{ required: true, message: "Введите имя пользователя" }]}
+            result={emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
+          />
+        </CardContent>
+      </Card>
+      {client ? (
+        <XuiClientCard
+          client={client}
+          access="user"
+          defaultExpiryDays={defaultExpiryDays}
+          actionLoading={actionLoading}
+          onUpdate={onUpdate}
+          onResetTraffic={onResetTraffic}
+          onDelete={onDelete}
+        />
+      ) : searchAttempted && !getLoading ? (
+        <SubscriptionNotFound embedded />
+      ) : null}
+    </div>
   );
 }

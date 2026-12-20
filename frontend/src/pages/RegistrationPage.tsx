@@ -105,7 +105,7 @@ export function RegistrationPage() {
   };
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-6">
           <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю">
             <form className="flex flex-col gap-4" onSubmit={onCreate}>
               <div className="flex flex-col gap-2">

@@ -51,7 +51,7 @@ function ProfileGuideCard({ client }: { client: XuiClient }) {
 
 export function ProfileSubscriptionSection({ client }: { client: XuiClient }) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} includeExpiryDate={false} showExpiryHint />
       <ProfileGuideCard client={client} />
     </div>

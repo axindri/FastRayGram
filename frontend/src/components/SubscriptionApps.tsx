@@ -1,3 +1,4 @@
+import { IconBrandAndroid, IconBrandLinux } from "@tabler/icons-react";
 import { HelpCircle, LayoutGrid, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -39,11 +40,8 @@ function PlatformIcon({ platform }: { platform: AppPlatform }) {
   }
 
   if (platform === "android") {
-    return (
-      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-        <path d="M17.6 9.48l1.84-3.18a.5.5 0 0 0-.86-.5l-1.87 3.24A8.9 8.9 0 0 0 12 8c-1.64 0-3.16.44-4.71 1.04L5.42 5.8a.5.5 0 1 0-.86.5l1.84 3.18C4.2 10.9 3 13.06 3 15.5v.5c0 .55.45 1 1 1h1v2.5a1.5 1.5 0 0 0 3 0V17h8v2.5a1.5 1.5 0 0 0 3 0V17h1c.55 0 1-.45 1-1v-.5c0-2.44-1.2-4.6-3.4-6.02zM8.5 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
-      </svg>
-    );
+    // Lucide has no brand marks; Tabler outline matches Lucide stroke width 2.
+    return <IconBrandAndroid className={className} stroke={2} aria-hidden />;
   }
 
   if (platform === "ios" || platform === "macos") {
@@ -62,14 +60,8 @@ function PlatformIcon({ platform }: { platform: AppPlatform }) {
     );
   }
 
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 1.8c-2.4 0-4.3 2.1-4.3 4.8 0 1.5.6 2.8 1.6 3.6-.8.4-1.5 1.1-1.9 2-.6 1.4-.5 3 0 4.4.4 1.1 1.1 2 2 2.6v1.4c0 1 .8 1.8 1.8 1.8h.4v1.1c0 .7.5 1.2 1.2 1.2h.4c.7 0 1.2-.5 1.2-1.2V20h.4c1 0 1.8-.8 1.8-1.8v-1.4c.9-.6 1.6-1.5 2-2.6.5-1.4.6-3 0-4.4-.4-.9-1.1-1.6-1.9-2 1-.8 1.6-2.1 1.6-3.6 0-2.7-1.9-4.8-4.3-4.8zm-1.7 4.2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm3.4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
-      <path d="M8.8 14.6c.4 0 .8.2 1 .6.4.8 1.1 1.3 2.2 1.3s1.8-.5 2.2-1.3c.2-.4.6-.6 1-.6.5 0 .9.3 1 .7.1.3 0 .6-.2.8-.7 1.3-2.2 2.1-4 2.1s-3.3-.8-4-2.1c-.2-.2-.3-.5-.2-.8.1-.4.5-.7 1-.7z" />
-      <path d="M6.6 13.5c-.9.3-1.6 1-1.9 1.9-.2.5.1 1.1.6 1.3.5.2 1.1-.1 1.3-.6.2-.4.5-.7.9-.8.4-.1.7-.5.6-1-.1-.4-.5-.8-1-.8-.2 0-.3 0-.5 0zm10.8 0c-.2 0-.3 0-.5 0-.5 0-.9.4-1 .8-.1.5.2.9.6 1 .4.1.7.4.9.8.2.5.8.8 1.3.6.5-.2.8-.8.6-1.3-.3-.9-1-1.6-1.9-1.9z" />
-      <ellipse cx="12" cy="11.2" rx="1.1" ry=".7" />
-    </svg>
-  );
+  // Lucide has no brand marks; Tabler outline matches Lucide stroke width 2.
+  return <IconBrandLinux className={className} stroke={2} aria-hidden />;
 }
 
 function AppIcon({ app }: { app: SubscriptionApp }) {

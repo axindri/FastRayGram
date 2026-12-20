@@ -95,12 +95,26 @@ function statusBadgeClassName(color: "success" | "error" | "default" | "unlimite
   return "bg-secondary text-secondary-foreground";
 }
 
-function ExpiryDateHint({ expiryDatetime }: { expiryDatetime: string }) {
+function SubscriptionStatusBadge({
+  status,
+  expiryDatetime,
+  showExpiryHint,
+}: {
+  status: ReturnType<typeof subscriptionStatus>;
+  expiryDatetime: string;
+  showExpiryHint: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const hint = formatExpiryHint(expiryDatetime);
+  const hint = showExpiryHint ? formatExpiryHint(expiryDatetime) : null;
+  const badge = (
+    <Badge variant={status.color === "error" ? "destructive" : "outline"} className={cn("gap-1", status.color !== "error" && statusBadgeClassName(status.color), hint && "cursor-pointer")}>
+      {status.showInfinity ? <InfinityIcon className="size-3.5" /> : null}
+      {status.label}
+    </Badge>
+  );
 
   if (!hint) {
-    return null;
+    return badge;
   }
 
   return (
@@ -108,12 +122,12 @@ function ExpiryDateHint({ expiryDatetime }: { expiryDatetime: string }) {
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          aria-label="Точный срок подписки"
+          className="inline-flex rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          aria-label={`${status.label}. Точный срок подписки`}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
-          <HelpCircle className="size-3.5" />
+          {badge}
         </button>
       </TooltipTrigger>
       <TooltipContent side="top">{hint}</TooltipContent>
@@ -231,11 +245,7 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
         {isAdmin && expiryRemaining ? <CardDescription>Осталось: {expiryRemaining}</CardDescription> : null}
         <CardAction>
           <div className="flex flex-wrap items-center gap-1">
-            <Badge variant={status.color === "error" ? "destructive" : "outline"} className={cn("gap-1", status.color !== "error" && statusBadgeClassName(status.color))}>
-              {status.showInfinity ? <InfinityIcon className="size-3.5" /> : null}
-              {status.label}
-            </Badge>
-            {showExpiryHint ? <ExpiryDateHint expiryDatetime={client.expiry_datetime} /> : null}
+            <SubscriptionStatusBadge status={status} expiryDatetime={client.expiry_datetime} showExpiryHint={showExpiryHint} />
             {showActions ? (
               <>
                 <DropdownMenu>

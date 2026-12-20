@@ -151,7 +151,6 @@ export function RegisterPage() {
       </div>
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Регистрация</h1>
-        <p className="text-sm text-muted-foreground">Создание аккаунта по коду приглашения</p>
       </div>
 
       <Card className="w-full max-w-md">

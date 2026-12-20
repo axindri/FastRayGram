@@ -49,7 +49,7 @@ export function TopPageBanners() {
   }
 
   return (
-    <div ref={ref} className="fixed inset-x-0 top-0 z-[70] flex w-full flex-col gap-1.5 bg-background px-2 py-1.5">
+    <div ref={ref} className="fixed inset-x-0 top-0 z-[70] flex w-full flex-col gap-1.5 bg-transparent px-2 py-1.5">
       <ServiceStatusBanner />
       <AppBanners />
     </div>

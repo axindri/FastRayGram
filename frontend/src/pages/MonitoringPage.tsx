@@ -177,9 +177,9 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
   const meta = [server.product_name, server.type_slug].filter(Boolean).join(" · ");
 
   return (
-    <Card className="gap-3 py-3">
-      <CardHeader className="gap-1 px-4">
-        <CardTitle className="text-base">{server.name}</CardTitle>
+    <Card>
+      <CardHeader>
+        <CardTitle>{server.name}</CardTitle>
         {meta ? <CardDescription>{meta}</CardDescription> : null}
         <CardAction>
           <Badge variant={badge.variant} className={cn(badge.className)}>
@@ -187,7 +187,7 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
           </Badge>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 px-4">
+      <CardContent className="flex flex-col gap-3">
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           {server.ip ? (
             <div className="min-w-0">
@@ -291,7 +291,7 @@ export function MonitoringPage() {
   const nextCharge = showHostingData ? getNextCharge(servers) : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <SectionCard
         title="Статусы"
         extra={

@@ -76,7 +76,7 @@ export function UserAccountMenu() {
             aria-label="Меню пользователя"
           >
             <UserAvatar username={user.username} size="lg" className="size-10" />
-            <span className="truncate">{name}</span>
+            <span className="hidden truncate text-muted-foreground md:inline">{name}</span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" collisionPadding={12} className="w-[calc(100vw-1.5rem)] sm:w-96">
