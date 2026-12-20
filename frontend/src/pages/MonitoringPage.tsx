@@ -11,6 +11,7 @@ import { fetchAdminLinks, fetchFinances, fetchHostingServers, fetchStatus } from
 import { SectionCard } from "@/components/SectionCard";
 import { formatDate, parseUtcDate } from "@/utils/datetime";
 import { formatMoney, formatMoneyMinor } from "@/utils/format";
+import { countryFlagEmoji } from "@/utils/location";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { SERVICE_STATUS_LABELS } from "@/constants";
 import { getStatusServices, type AdminLinks, type Finances, type HostingServer, type HostingServers, type ServiceStatusItem, type StatusResponse } from "@/types";
@@ -175,6 +176,8 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
   const badge = serverStatusBadge(server.status);
   const monthPrice = server.prices.month ?? server.price;
   const meta = [server.product_name, server.type_slug].filter(Boolean).join(" · ");
+  const locationCode = server.location_code.trim().toUpperCase();
+  const locationFlag = countryFlagEmoji(server.location_code);
 
   return (
     <Card>
@@ -195,10 +198,13 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
               <dd className="truncate font-medium text-foreground">{server.ip}</dd>
             </div>
           ) : null}
-          {server.location_code ? (
+          {locationCode ? (
             <div className="min-w-0">
               <dt className="text-muted-foreground">Локация</dt>
-              <dd className="font-medium text-foreground">{server.location_code.toUpperCase()}</dd>
+              <dd className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                {locationFlag ? <span aria-hidden>{locationFlag}</span> : null}
+                {locationCode}
+              </dd>
             </div>
           ) : null}
           <div className="min-w-0">
