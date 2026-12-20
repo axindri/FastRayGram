@@ -19,7 +19,7 @@ function Tabs({ className, orientation = "horizontal", ...props }: React.Compone
 }
 
 const tabsListVariants = cva(
-  "group/tabs-list inline-flex h-auto w-full max-w-full items-center justify-start gap-1 overflow-x-auto rounded-lg p-[3px] text-muted-foreground [-ms-overflow-style:none] [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:min-h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col group-data-[orientation=vertical]/tabs:overflow-visible [&::-webkit-scrollbar]:hidden data-[variant=line]:rounded-none",
+  "group/tabs-list inline-flex h-auto w-full max-w-full items-center justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-lg p-[3px] text-muted-foreground [-ms-overflow-style:none] [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:min-h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col group-data-[orientation=vertical]/tabs:overflow-visible [&::-webkit-scrollbar]:hidden data-[variant=line]:rounded-none",
   {
     variants: {
       variant: {

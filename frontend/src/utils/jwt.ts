@@ -16,22 +16,35 @@ function pluralRu(value: number, one: string, few: string, many: string): string
   return many;
 }
 
-export function parseJwtExp(token: string): Date | null {
+function parseJwtPayload(token: string): { exp?: unknown; iat?: unknown } | null {
   try {
     const payload = token.split(".")[1];
     if (!payload) {
       return null;
     }
 
-    const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown };
-    if (typeof json.exp !== "number") {
-      return null;
-    }
-
-    return new Date(json.exp * 1000);
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown; iat?: unknown };
   } catch {
     return null;
   }
+}
+
+export function parseJwtExp(token: string): Date | null {
+  const json = parseJwtPayload(token);
+  if (!json || typeof json.exp !== "number") {
+    return null;
+  }
+
+  return new Date(json.exp * 1000);
+}
+
+export function parseJwtIat(token: string): Date | null {
+  const json = parseJwtPayload(token);
+  if (!json || typeof json.iat !== "number") {
+    return null;
+  }
+
+  return new Date(json.iat * 1000);
 }
 
 export function isJwtToken(token: string): boolean {

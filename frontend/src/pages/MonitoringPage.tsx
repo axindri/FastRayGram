@@ -13,15 +13,7 @@ import { formatDate, parseUtcDate } from "@/utils/datetime";
 import { formatMoney, formatMoneyMinor } from "@/utils/format";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { SERVICE_STATUS_LABELS } from "@/constants";
-import {
-  getStatusServices,
-  type AdminLinks,
-  type Finances,
-  type HostingServer,
-  type HostingServers,
-  type ServiceStatusItem,
-  type StatusResponse,
-} from "@/types";
+import { getStatusServices, type AdminLinks, type Finances, type HostingServer, type HostingServers, type ServiceStatusItem, type StatusResponse } from "@/types";
 
 const SERVER_STATUS_LABELS: Record<string, string> = {
   active: "Активен",
@@ -131,19 +123,7 @@ function getNextCharge(servers: HostingServers | null): { at: string; amount: nu
   };
 }
 
-function EntityInfo({
-  status,
-  href,
-  balance,
-  nextCharge,
-  nextChargeAmount,
-}: {
-  status: ServiceStatusItem | null;
-  href?: string;
-  balance?: string;
-  nextCharge?: string;
-  nextChargeAmount?: string;
-}) {
+function EntityInfo({ status, href, balance, nextCharge, nextChargeAmount }: { status: ServiceStatusItem | null; href?: string; balance?: string; nextCharge?: string; nextChargeAmount?: string }) {
   const badge = status ? serviceStatusBadge(status.status) : null;
   const version = status?.status === "ok" ? status.version : undefined;
   const link = href ? resolveHref(href) : undefined;
@@ -181,12 +161,7 @@ function EntityInfo({
       ) : null}
       {link ? (
         <EntityInfoRow label="Ссылка">
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex max-w-full items-start gap-1 break-all text-left text-primary hover:underline"
-          >
+          <a href={link} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-start gap-1 break-all text-left text-primary hover:underline">
             <ExternalLink className="mt-0.5 size-3.5 shrink-0" />
             {link}
           </a>
@@ -196,15 +171,7 @@ function EntityInfo({
   );
 }
 
-function HostingServerCard({
-  server,
-  currency,
-  decimalPlaces,
-}: {
-  server: HostingServer;
-  currency: string;
-  decimalPlaces: number;
-}) {
+function HostingServerCard({ server, currency, decimalPlaces }: { server: HostingServer; currency: string; decimalPlaces: number }) {
   const badge = serverStatusBadge(server.status);
   const monthPrice = server.prices.month ?? server.price;
   const meta = [server.product_name, server.type_slug].filter(Boolean).join(" · ");
@@ -246,13 +213,7 @@ function HostingServerCard({
 
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Автопродление</span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "pointer-events-none w-fit",
-              server.auto_prolong ? BADGE_STYLES.success : BADGE_STYLES.muted,
-            )}
-          >
+          <Badge variant="outline" className={cn("pointer-events-none w-fit", server.auto_prolong ? BADGE_STYLES.success : BADGE_STYLES.muted)}>
             {server.auto_prolong ? "Включено" : "Выключено"}
           </Badge>
         </div>
@@ -372,22 +333,14 @@ export function MonitoringPage() {
         <EntityInfo status={xuiStatus} href={links?.xui_panel_url} />
       </SectionCard>
 
-      <SectionCard title="hosting">
+      <SectionCard title="Hosting">
         <div className="flex flex-col gap-4">
           <EntityInfo
             status={hostingStatus}
             href={links?.servers_url}
-            balance={
-              showHostingData && finances
-                ? formatMoney(finances.balance, finances.currency, finances.decimal_places)
-                : undefined
-            }
+            balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
             nextCharge={nextCharge?.at}
-            nextChargeAmount={
-              nextCharge && servers
-                ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places)
-                : undefined
-            }
+            nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
           />
 
           {showHostingData && finances && servers ? (
@@ -395,12 +348,7 @@ export function MonitoringPage() {
               {servers.items.length ? (
                 <div className="flex flex-col gap-3">
                   {servers.items.map((server) => (
-                    <HostingServerCard
-                      key={server.id}
-                      server={server}
-                      currency={servers.currency}
-                      decimalPlaces={servers.decimal_places}
-                    />
+                    <HostingServerCard key={server.id} server={server} currency={servers.currency} decimalPlaces={servers.decimal_places} />
                   ))}
                 </div>
               ) : (

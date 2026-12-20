@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Ellipsis, HelpCircle, Infinity as InfinityIcon, Loader2, Pencil, RotateCcw, Trash2, Wifi } from "lucide-react";
 
-import { formatDate, formatExpiryRemaining, isUnlimitedExpiry } from "@/utils/datetime";
+import { formatDate, formatExpiryHint, formatExpiryRemaining, isUnlimitedExpiry } from "@/utils/datetime";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { formatLimitIps, formatTraffic } from "@/utils/format";
@@ -39,6 +40,10 @@ type XuiClientCardProps = {
   onUpdate?: (email: string, payload: XuiUpdatePayload) => Promise<void>;
   onResetTraffic?: (email: string) => Promise<void>;
   onDelete?: (email: string) => Promise<void>;
+  includeApps?: boolean;
+  includeSubUrl?: boolean;
+  includeExpiryDate?: boolean;
+  showExpiryHint?: boolean;
 };
 
 function subscriptionStatus(client: XuiClient, access: AccessLevel) {
@@ -90,6 +95,32 @@ function statusBadgeClassName(color: "success" | "error" | "default" | "unlimite
   return "bg-secondary text-secondary-foreground";
 }
 
+function ExpiryDateHint({ expiryDatetime }: { expiryDatetime: string }) {
+  const [open, setOpen] = useState(false);
+  const hint = formatExpiryHint(expiryDatetime);
+
+  if (!hint) {
+    return null;
+  }
+
+  return (
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          aria-label="Точный срок подписки"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <HelpCircle className="size-3.5" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{hint}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function CardTitleContent({ access, email }: { access: AccessLevel; email: string }) {
   if (access === "admin") {
     return <span>{email}</span>;
@@ -98,7 +129,7 @@ function CardTitleContent({ access, email }: { access: AccessLevel; email: strin
   return <CardTitleWithIcon icon={Wifi}>Подписка</CardTitleWithIcon>;
 }
 
-function SubUrlBlock({ access, subUrl, email }: { access: AccessLevel; subUrl: string; email: string }) {
+function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: AccessLevel; subUrl: string; email: string; includeApps?: boolean }) {
   if (access === "user") {
     return (
       <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
@@ -118,28 +149,30 @@ function SubUrlBlock({ access, subUrl, email }: { access: AccessLevel; subUrl: s
           </div>
           <CopyableInput value={subUrl} buttonVariant="icon" />
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
-            <p className="text-sm font-semibold text-foreground">Добавить в приложении</p>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex shrink-0 text-muted-foreground hover:text-foreground"
-                  aria-label="Как добавить в приложение"
-                >
-                  <HelpCircle className="size-3.5" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent side="top" align="start" className="w-72">
-                <p className="text-sm text-popover-foreground">
-                  Если нажать «Добавить», конфиг подписки откроется и добавится в выбранном приложении автоматически.
-                </p>
-              </PopoverContent>
-            </Popover>
+        {includeApps ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-foreground">Добавить в приложении</p>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex shrink-0 text-muted-foreground hover:text-foreground"
+                    aria-label="Как добавить в приложение"
+                  >
+                    <HelpCircle className="size-3.5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent side="top" align="start" className="w-72">
+                  <p className="text-sm text-popover-foreground">
+                    Если нажать «Добавить», конфиг подписки откроется и добавится в выбранном приложении автоматически.
+                  </p>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <SubscriptionApps subUrl={subUrl} name={email} />
           </div>
-          <SubscriptionApps subUrl={subUrl} name={email} />
-        </div>
+        ) : null}
       </div>
     );
   }
@@ -152,7 +185,7 @@ function SubUrlBlock({ access, subUrl, email }: { access: AccessLevel; subUrl: s
   );
 }
 
-export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30, actionLoading = false, className, onUpdate, onResetTraffic, onDelete }: XuiClientCardProps) {
+export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30, actionLoading = false, className, onUpdate, onResetTraffic, onDelete, includeApps = true, includeSubUrl = true, includeExpiryDate = true, showExpiryHint = false }: XuiClientCardProps) {
   const [editing, setEditing] = useState(false);
   const [expiryDays, setExpiryDays] = useState(defaultExpiryDays);
   const [enabled, setEnabled] = useState(client.enable);
@@ -202,6 +235,7 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
               {status.showInfinity ? <InfinityIcon className="size-3.5" /> : null}
               {status.label}
             </Badge>
+            {showExpiryHint ? <ExpiryDateHint expiryDatetime={client.expiry_datetime} /> : null}
             {showActions ? (
               <>
                 <DropdownMenu>
@@ -320,10 +354,12 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
                 <HintTooltip title={LIMIT_IP_HINT} />
               </div>
             ) : null}
-            <p>
-              Действует до: <span className="font-semibold text-foreground">{formatDate(client.expiry_datetime)}</span>
-            </p>
-            {client.sub_url ? <SubUrlBlock access={access} subUrl={client.sub_url} email={client.email} /> : null}
+            {includeExpiryDate ? (
+              <p>
+                Действует до: <span className="font-semibold text-foreground">{formatDate(client.expiry_datetime)}</span>
+              </p>
+            ) : null}
+            {includeSubUrl && client.sub_url ? <SubUrlBlock access={access} subUrl={client.sub_url} email={client.email} includeApps={includeApps} /> : null}
           </div>
         )}
       </CardContent>

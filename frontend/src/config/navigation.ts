@@ -1,11 +1,17 @@
 import {
   Bell,
+  FileText,
   Key,
+  Megaphone,
   Monitor,
+  Palette,
+  Receipt,
   Settings,
   User,
+  UserPlus,
   Users,
   Wallet,
+  Wifi,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,6 +25,7 @@ export { NAV_SECTION_LABELS };
 export type NavChildItem = {
   path: string;
   label: string;
+  Icon: LucideIcon;
 };
 
 export type NavItem = {
@@ -42,8 +49,8 @@ export const NAV_ITEMS: NavItem[] = [
     section: "admin",
     adminOnly: true,
     children: [
-      { path: "/payments/all", label: "Все счета" },
-      { path: "/payments/paid", label: "Оплаченные счета" },
+      { path: "/payments/all", label: "Все счета", Icon: FileText },
+      { path: "/payments/paid", label: "Оплаченные счета", Icon: Receipt },
     ],
   },
   {
@@ -54,9 +61,9 @@ export const NAV_ITEMS: NavItem[] = [
     section: "admin",
     adminOnly: true,
     children: [
-      { path: "/users/create", label: "Создать пользователя" },
-      { path: "/users/all", label: "Все пользователи" },
-      { path: "/users/xui", label: "XUI клиент" },
+      { path: "/users/create", label: "Создать пользователя", Icon: UserPlus },
+      { path: "/users/all", label: "Все пользователи", Icon: Users },
+      { path: "/users/xui", label: "XUI клиент", Icon: Wifi },
     ],
   },
   { path: "/registration", label: "Регистрация", hint: "Коды для новых пользователей", Icon: Key, section: "admin", adminOnly: true },
@@ -68,8 +75,8 @@ export const NAV_ITEMS: NavItem[] = [
     section: "admin",
     adminOnly: true,
     children: [
-      { path: "/notifications/personal", label: "Персональные" },
-      { path: "/notifications/banner", label: "Баннер" },
+      { path: "/notifications/personal", label: "Персональные", Icon: Bell },
+      { path: "/notifications/banner", label: "Баннер", Icon: Megaphone },
     ],
   },
   {
@@ -78,7 +85,7 @@ export const NAV_ITEMS: NavItem[] = [
     hint: "Оформление и параметры интерфейса",
     Icon: Settings,
     section: "settings",
-    children: [{ path: "/settings/appearance", label: "Оформление" }],
+    children: [{ path: "/settings/appearance", label: "Оформление", Icon: Palette }],
   },
 ];
 
@@ -138,7 +145,7 @@ export function flattenNavLinks(items: NavItem[]): FlatNavLink[] {
       path: child.path,
       label: child.label,
       hint: item.hint,
-      Icon: item.Icon,
+      Icon: child.Icon,
       parentLabel: item.label,
     }));
   });

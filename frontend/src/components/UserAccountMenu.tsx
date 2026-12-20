@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Loader2, LogOut, RefreshCw } from "lucide-react";
+import { Loader2, LogOut, RefreshCw, TimerReset } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -7,22 +7,17 @@ import { buildAuthLink, refreshMyToken } from "@/api";
 import { useAuth } from "@/auth";
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { cn } from "@/lib/utils";
 import { displayName } from "@/utils/format";
 import { formatJwtExpiryRemaining, isJwtToken, jwtExpiryTagColor } from "@/utils/jwt";
+import { isTokenAutoRenewEnabled, setTokenAutoRenewEnabled } from "@/utils/tokenAutoRenew";
 
 function expiryBadgeClassName(color: "success" | "error" | "default") {
   if (color === "success") {
@@ -38,6 +33,7 @@ export function UserAccountMenu() {
   const [authToken, setAuthToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
   const [tokenRefreshLoading, setTokenRefreshLoading] = useState(false);
   const [confirmRefresh, setConfirmRefresh] = useState(false);
+  const [autoRenew, setAutoRenew] = useState(() => isTokenAutoRenewEnabled());
 
   const authLink = useMemo(() => (authToken ? buildAuthLink(authToken) : ""), [authToken]);
   const tokenExpiryLabel = useMemo(() => formatJwtExpiryRemaining(authToken), [authToken]);
@@ -83,7 +79,7 @@ export function UserAccountMenu() {
             <span className="truncate">{name}</span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuContent align="end" collisionPadding={12} className="w-[calc(100vw-1.5rem)] sm:w-96">
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-1">
               <p className="text-sm leading-none font-medium">{name}</p>
@@ -97,14 +93,11 @@ export function UserAccountMenu() {
             <>
               <DropdownMenuSeparator />
               <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
                   <p className="text-sm leading-none font-medium">Ссылка для входа</p>
                   {canRefreshToken && tokenExpiryLabel ? (
-                    <Badge
-                      variant={tokenExpiryColor === "error" ? "destructive" : "outline"}
-                      className={cn("w-fit", expiryBadgeClassName(tokenExpiryColor))}
-                    >
-                      Активна {tokenExpiryLabel}
+                    <Badge variant={tokenExpiryColor === "error" ? "destructive" : "outline"} className={cn("w-fit shrink-0", expiryBadgeClassName(tokenExpiryColor))}>
+                      {tokenExpiryColor === "success" ? `Активна ${tokenExpiryLabel}` : tokenExpiryLabel}
                     </Badge>
                   ) : null}
                 </div>
@@ -121,16 +114,37 @@ export function UserAccountMenu() {
                 </div>
               ) : null}
               {canRefreshToken ? (
-                <DropdownMenuItem
-                  disabled={tokenRefreshLoading}
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    setConfirmRefresh(true);
-                  }}
-                >
-                  {tokenRefreshLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                  Обновить
-                </DropdownMenuItem>
+                <>
+                  <div
+                    className="flex items-center justify-between gap-3 px-2 py-1.5"
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                    }}
+                  >
+                    <Label htmlFor="token-auto-renew" className="font-normal">
+                      <TimerReset className="size-4 text-muted-foreground" />
+                      Автопродление
+                    </Label>
+                    <Switch
+                      id="token-auto-renew"
+                      checked={autoRenew}
+                      onCheckedChange={(checked) => {
+                        setTokenAutoRenewEnabled(checked);
+                        setAutoRenew(checked);
+                      }}
+                    />
+                  </div>
+                  <DropdownMenuItem
+                    disabled={tokenRefreshLoading}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setConfirmRefresh(true);
+                    }}
+                  >
+                    {tokenRefreshLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                    Обновить
+                  </DropdownMenuItem>
+                </>
               ) : null}
             </>
           ) : null}

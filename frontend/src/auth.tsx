@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { clearAuthToken, fetchMe, setUnauthorizedHandler } from "@/api";
 import { TOKEN_KEY } from "@/constants";
 import type { UserProfile } from "@/types";
+import { autoRenewTokenIfNeeded, rememberTokenIssuedAt } from "@/utils/tokenAutoRenew";
 
 function parseAuthTokenFromUrl(): string {
   return new URLSearchParams(window.location.search).get("authToken")?.trim() || "";
@@ -56,7 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           localStorage.setItem(TOKEN_KEY, urlToken);
-          const profile = await fetchMe();
+          rememberTokenIssuedAt(urlToken);
+          let profile = await fetchMe();
+          const renewedToken = await autoRenewTokenIfNeeded(profile.role);
+          if (renewedToken) {
+            profile = await fetchMe();
+          }
           if (!cancelled) {
             setUser(profile);
           }
@@ -79,7 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const profile = await fetchMe();
+        let profile = await fetchMe();
+        const renewedToken = await autoRenewTokenIfNeeded(profile.role);
+        if (renewedToken) {
+          profile = await fetchMe();
+        }
         if (!cancelled) {
           setUser(profile);
         }
@@ -99,7 +109,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   const login = useCallback(async (token: string) => {
-    localStorage.setItem(TOKEN_KEY, token.trim());
+    const nextToken = token.trim();
+    localStorage.setItem(TOKEN_KEY, nextToken);
+    rememberTokenIssuedAt(nextToken);
     const profile = await fetchMe();
     setUser(profile);
     return profile;

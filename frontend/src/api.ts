@@ -23,7 +23,6 @@ import type {
 
 import {
   API_PREFIX,
-  RENEWAL_WINDOW_MS,
   TOKEN_KEY,
 } from "@/constants";
 import { isUnlimitedExpiry, parseUtcDate } from "@/utils/datetime";
@@ -146,12 +145,7 @@ export function canRenewSubscription(expiryDatetime?: string): boolean {
     return false;
   }
 
-  const expiry = parseUtcDate(expiryDatetime);
-  if (!expiry) {
-    return false;
-  }
-
-  return expiry.getTime() - Date.now() < RENEWAL_WINDOW_MS;
+  return Boolean(parseUtcDate(expiryDatetime));
 }
 
 export async function fetchMe(): Promise<UserProfile> {

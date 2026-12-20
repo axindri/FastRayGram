@@ -30,7 +30,6 @@ from src.schemas.users import (
     UpdateUserRoleResponse,
     UserStatsResponse,
 )
-from src.schemas.xui import UpdateClientRequest
 from src.models.users import User
 from src.services.admin import AdminService, get_admin_service
 from src.services.banners import BannerService, get_banner_service
@@ -175,10 +174,7 @@ async def check_invoices(
         if user is None:
             continue
         renewal_days = renewal_days_or_default(invoice.amount)
-        await xui_service.update_client_by_email(
-            user.username,
-            UpdateClientRequest(expiry_time_days=renewal_days, enable=True),
-        )
+        await xui_service.extend_client_subscription(user.username, renewal_days)
         await xui_service.reset_client_traffic_by_email(user.username)
     return payed_invoices
 

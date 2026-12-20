@@ -13,6 +13,15 @@ const MOSCOW_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
   second: "2-digit",
 });
 
+const MOSCOW_DATE_TIME_SHORT_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: MOSCOW_TIMEZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
 export function parseUtcDate(value?: string | null): Date | null {
   if (!value) {
     return null;
@@ -43,6 +52,20 @@ export function formatDate(value?: string | null): string {
 
   const date = parseUtcDate(value);
   return date ? MOSCOW_DATE_TIME_FORMATTER.format(date) : "—";
+}
+
+/** Exact subscription end for the profile badge hint, e.g. "до 20.12.2026 18:45". */
+export function formatExpiryHint(value?: string | null): string | null {
+  if (!value || isUnlimitedExpiry(value)) {
+    return null;
+  }
+
+  const date = parseUtcDate(value);
+  if (!date) {
+    return null;
+  }
+
+  return `до ${MOSCOW_DATE_TIME_SHORT_FORMATTER.format(date).replace(",", "")}`;
 }
 
 function pluralRu(value: number, one: string, few: string, many: string): string {

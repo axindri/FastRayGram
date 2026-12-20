@@ -30,7 +30,6 @@
     "react-router-dom": "^7.18.1",
     "react-snowfall": "^2.4.0",
     "sonner": "^2.0.3",
-    "string-lights-react": "^0.3.1",
     "tailwind-merge": "^3.3.0"
   },
   "devDependencies": {

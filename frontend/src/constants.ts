@@ -4,15 +4,16 @@ export type NavSection = "main" | "admin" | "settings";
 
 export const APP_VERSION = "v5.0.0";
 export const TOKEN_KEY = "authToken";
+export const TOKEN_AUTO_RENEW_KEY = "tokenAutoRenew";
+export const TOKEN_ISSUED_AT_KEY = "tokenIssuedAt";
+export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
 export const API_PREFIX = "/api";
 export const THEME_STORAGE_KEY = "theme";
 export const SEASONAL_STORAGE_KEY = "seasonal";
-
 export const STATUS_POLL_MS = 60_000;
 export const RATE_LIMIT_RETRY_MS = 60_000;
 export const TOO_MANY_REQUESTS_PATH = "/too-many-requests";
 export const RATE_LIMIT_RETURN_KEY = "rateLimitReturnPath";
-export const RENEWAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const INVOICES_PAGE_LIMIT = 3;
 
 export const MARK_MAX_LENGTH = 64;
@@ -100,7 +101,7 @@ export const USER_SEARCH_FIELD_LABELS: Record<UserSearchField, string> = {
 };
 
 export const RENEW_HINT =
-  "Новый счёт можно выставить, когда до конца подписки останется меньше 24 часов (включая уже истёкшую).";
+  "Счёт можно выставить в любой момент. Оплаченные дни добавляются к оставшемуся сроку подписки.";
 
 export const CONTACT_MESSAGE = "По всем вопросам обращайтесь по кнопке «Помощь» в нижней части экрана.";
 

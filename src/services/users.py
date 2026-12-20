@@ -63,10 +63,12 @@ class UserService:
         db.add(db_user)
         await db.flush()
         await db.commit()
+        issued_at = datetime.now()
         jwt_data = {
             "sub": str(db_user.id),
             "role": str(db_user.role),
-            "exp": (datetime.now() + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
+            "iat": issued_at.timestamp(),
+            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": token_position,
         }
         logger.debug(f"Create user with: {jwt_data}")
@@ -204,10 +206,12 @@ class UserService:
         user.token_position = token_position
         await db.flush()
         await db.commit()
+        issued_at = datetime.now()
         jwt_data = {
             "sub": str(user.id),
             "role": str(user.role),
-            "exp": (datetime.now() + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
+            "iat": issued_at.timestamp(),
+            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": token_position,
         }
         logger.debug(f"Refresh token for user {user.id} with: {jwt_data}")
@@ -215,10 +219,12 @@ class UserService:
         return jwt_token
 
     async def _encode_user_token(self, user: User) -> str:
+        issued_at = datetime.now()
         jwt_data = {
             "sub": str(user.id),
             "role": str(user.role),
-            "exp": (datetime.now() + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
+            "iat": issued_at.timestamp(),
+            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": user.token_position,
         }
         logger.debug(f"Issue token for user {user.id} with: {jwt_data}")

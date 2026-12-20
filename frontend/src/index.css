@@ -136,11 +136,6 @@
   padding-top: var(--app-banner-height, 0px);
 }
 
-/* Garland stays under the top banners. */
-body > svg[data-string] {
-  z-index: 25 !important;
-}
-
 /* Snow sits above cards and below interactive controls. */
 #root :is(a, button, input, select, textarea, [role="button"], [role="slider"], [role="link"]) {
   z-index: 30;

@@ -8,6 +8,7 @@ from httpx import AsyncClient, HTTPError
 
 from src.core.enums import ServiceStatus
 from src.core.logger import logger
+from src.core.payments import extended_subscription_expiry
 from src.core.settings import settings
 from src.core.upstream import raise_upstream_error
 from src.schemas.xui import ClientResponse, CreateClientRequest, UpdateClientRequest
@@ -134,6 +135,27 @@ class XuiService:
             logger.error(f"XUI Error while updating client: {data['msg'].replace('\n', '')}")
             raise HTTPException(status_code=503, detail="XUI API unavailable")
         return str(data["success"])
+
+    async def extend_client_subscription(self, email: str, days: int) -> None:
+        current = await self.get_client_by_email(email)
+        if current is None:
+            raise HTTPException(status_code=404, detail="Client not found in XUI")
+
+        expiry = extended_subscription_expiry(current.expiry_datetime, days)
+        payload: dict[str, str | int | bool | float] = {
+            "email": email,
+            "enable": True,
+            "limitIp": current.limit_ips,
+            "comment": current.comment,
+            "expiryTime": int(expiry.timestamp()) * 1000,
+            "totalGB": int(current.total_gb * (1024**3)),
+            "flow": current.flow,
+        }
+
+        data = await self._request("POST", f"/panel/api/clients/update/{email}", json=payload)
+        if data["success"] is False:
+            logger.error(f"XUI Error while extending client: {data['msg'].replace('\n', '')}")
+            raise HTTPException(status_code=503, detail="XUI API unavailable")
 
     async def reset_client_traffic_by_email(self, email: str) -> None:
         data = await self._request("POST", f"/panel/api/clients/resetTraffic/{email}")

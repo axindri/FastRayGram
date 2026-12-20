@@ -15,14 +15,14 @@ import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { HintTooltip } from "@/components/HintTooltip";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
+import { ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
 import { SectionCard } from "@/components/SectionCard";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
-import { XuiClientCard } from "@/components/XuiClientCard";
-import { filterNavItems, flattenNavLinks } from "@/config/navigation";
+import { filterNavItems, type NavItem } from "@/config/navigation";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { useServiceStatus } from "@/hooks/useServiceStatus";
 import { formatMoneyMinor } from "@/utils/format";
-import { isInvoiceActive, type AppConfig, type UserRole } from "@/types";
+import { isAdminRole, isInvoiceActive, type AppConfig, type UserRole } from "@/types";
 
 type PaymentConfig = {
   dayPrice: number;
@@ -64,26 +64,62 @@ function toPaymentConfig(config: AppConfig): PaymentConfig | null {
   return { dayPrice, minDays, maxDays, minAmount, maxAmount, currency, decimalPlaces };
 }
 
-function QuickLinks({ role }: { role: UserRole }) {
-  const sections = useMemo(() => flattenNavLinks(filterNavItems(role, { excludePaths: ["/profile", "/settings"] })), [role]);
+function QuickLinkButton({ path, label, hint, Icon }: { path: string; label: string; hint: string; Icon: NavItem["Icon"] }) {
+  return (
+    <Button variant="outline" className="h-auto justify-start px-4 py-3" asChild>
+      <Link to={path}>
+        <Icon />
+        <span className="flex flex-col items-start gap-0.5 text-left">
+          <span className="font-medium">{label}</span>
+          <span className="text-xs font-normal text-muted-foreground">{hint}</span>
+        </span>
+      </Link>
+    </Button>
+  );
+}
 
-  if (!sections.length) {
+function QuickLinks({ role }: { role: UserRole }) {
+  const links = useMemo(() => {
+    if (!isAdminRole(role)) {
+      return [];
+    }
+
+    return filterNavItems(role).flatMap((item) => {
+      if (item.path === "/notifications") {
+        const personal = item.children?.find((child) => child.path === "/notifications/personal");
+        const banner = item.children?.find((child) => child.path === "/notifications/banner");
+
+        return [
+          { path: item.path, label: item.label, hint: item.hint, Icon: item.Icon },
+          ...(personal ? [{ path: personal.path, label: personal.label, hint: item.hint, Icon: personal.Icon }] : []),
+          ...(banner
+            ? [{ path: banner.path, label: "Персональный баннер", hint: "Баннер над контентом для всех пользователей", Icon: banner.Icon }]
+            : []),
+        ];
+      }
+
+      if (!item.children?.length) {
+        return [{ path: item.path, label: item.label, hint: item.hint, Icon: item.Icon }];
+      }
+
+      return item.children.map((child) => ({
+        path: child.path,
+        label: child.label,
+        hint: item.hint,
+        Icon: child.Icon,
+      }));
+    });
+  }, [role]);
+
+  if (!links.length) {
     return null;
   }
 
   return (
     <SectionCard title="Быстрый переход" hint="Разделы, доступные для вашей роли">
       <div className="grid gap-2 sm:grid-cols-2">
-        {sections.map((item) => (
-          <Button key={item.path} variant="outline" className="h-auto justify-start px-4 py-3" asChild>
-            <Link to={item.path}>
-              <item.Icon />
-              <span className="flex flex-col items-start gap-0.5 text-left">
-                <span className="font-medium">{item.label}</span>
-                <span className="text-xs font-normal text-muted-foreground">{item.hint}</span>
-              </span>
-            </Link>
-          </Button>
+        {links.map((item) => (
+          <QuickLinkButton key={item.path} path={item.path} label={item.label} hint={item.hint} Icon={item.Icon} />
         ))}
       </div>
     </SectionCard>
@@ -214,7 +250,7 @@ export function ProfilePage() {
               </CardContent>
             </Card>
           ) : xuiClient ? (
-            <XuiClientCard client={xuiClient} access="user" />
+            <ProfileSubscriptionSection client={xuiClient} />
           ) : xuiLoaded ? (
             <SubscriptionNotFound />
           ) : null}

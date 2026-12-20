@@ -140,6 +140,18 @@ function uniqueByName(apps: SubscriptionApp[]): SubscriptionApp[] {
   });
 }
 
+/** Preferred clients shown first in the profile guide app list. */
+export const GUIDE_APP_PRIORITY = ["Incy", "Happ", "V2RayTun"] as const;
+
+export function sortGuideSubscriptionApps(apps: SubscriptionApp[]): SubscriptionApp[] {
+  const priority = GUIDE_APP_PRIORITY as readonly string[];
+  return [...apps].sort((left, right) => {
+    const leftRank = priority.indexOf(left.name);
+    const rightRank = priority.indexOf(right.name);
+    return (leftRank === -1 ? priority.length : leftRank) - (rightRank === -1 ? priority.length : rightRank);
+  });
+}
+
 export function buildSubscriptionApps(subUrl: string, name = "FastRayGram"): Record<AppPlatform, SubscriptionApp[]> {
   const encSub = encodeURIComponent(subUrl);
   const profileName = encodeURIComponent(name);
@@ -192,11 +204,18 @@ export function buildSubscriptionApps(subUrl: string, name = "FastRayGram"): Rec
   const linux = [incy, v2raytun, hiddify, clashVerge, flclash, nekoray];
 
   const all = uniqueByName([...android, ...apple, ...windows, ...linux]);
+  const mobilePriority = ["Incy", "Happ", "V2RayTun"];
+  const byMobilePriority = (apps: SubscriptionApp[]) =>
+    [...apps].sort((left, right) => {
+      const leftRank = mobilePriority.indexOf(left.name);
+      const rightRank = mobilePriority.indexOf(right.name);
+      return (leftRank === -1 ? mobilePriority.length : leftRank) - (rightRank === -1 ? mobilePriority.length : rightRank);
+    });
 
   return {
     all,
-    android,
-    ios: apple,
+    android: byMobilePriority(android),
+    ios: byMobilePriority(apple),
     macos: apple,
     windows,
     linux,

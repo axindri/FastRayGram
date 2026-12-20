@@ -9,6 +9,7 @@ import {
   appSearchUrl,
   buildSubscriptionApps,
   detectAppPlatform,
+  sortGuideSubscriptionApps,
   type AppPlatform,
   type SubscriptionApp,
 } from "@/utils/subscriptionApps";
@@ -17,6 +18,8 @@ type SubscriptionAppsProps = {
   subUrl: string;
   name?: string;
   className?: string;
+  /** Profile guide only: Incy, Happ, V2RayTun first on every platform tab. */
+  prioritizeGuideApps?: boolean;
 };
 
 const PLATFORM_LABELS: Record<AppPlatform, string> = {
@@ -149,14 +152,28 @@ function AppRow({ app }: { app: SubscriptionApp }) {
   );
 }
 
-export function SubscriptionApps({ subUrl, name = "FastRayGram", className }: SubscriptionAppsProps) {
-  const apps = useMemo(() => buildSubscriptionApps(subUrl, name), [subUrl, name]);
+export function SubscriptionApps({ subUrl, name = "FastRayGram", className, prioritizeGuideApps = false }: SubscriptionAppsProps) {
+  const apps = useMemo(() => {
+    const built = buildSubscriptionApps(subUrl, name);
+    if (!prioritizeGuideApps) {
+      return built;
+    }
+
+    return {
+      all: sortGuideSubscriptionApps(built.all),
+      android: sortGuideSubscriptionApps(built.android),
+      ios: sortGuideSubscriptionApps(built.ios),
+      macos: sortGuideSubscriptionApps(built.macos),
+      windows: sortGuideSubscriptionApps(built.windows),
+      linux: sortGuideSubscriptionApps(built.linux),
+    };
+  }, [subUrl, name, prioritizeGuideApps]);
   const [platform, setPlatform] = useState<AppPlatform>(() => detectAppPlatform());
 
   return (
     <div className={cn("flex w-full min-w-0 max-w-full flex-col gap-3", className)}>
       <Tabs value={platform} onValueChange={(value) => setPlatform(value as AppPlatform)} className="min-w-0 max-w-full">
-        <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto">
+        <TabsList variant="line" className="h-auto w-full max-w-full flex-nowrap justify-start overflow-x-auto overflow-y-hidden pb-1.5 touch-pan-x">
           {(Object.keys(PLATFORM_LABELS) as AppPlatform[]).map((key) => (
             <TabsTrigger key={key} value={key} className="shrink-0 gap-1.5">
               <PlatformIcon platform={key} />

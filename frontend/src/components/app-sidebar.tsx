@@ -98,7 +98,8 @@ function NavGroupWithChildren({ item, pathname }: { item: NavItem; pathname: str
               <SidebarMenuSubItem key={child.path}>
                 <SidebarMenuSubButton asChild isActive={pathname.startsWith(child.path)}>
                   <Link to={child.path} onClick={() => closeMobileSidebar(isMobile, setOpenMobile)}>
-                    {child.label}
+                    <child.Icon />
+                    <span>{child.label}</span>
                   </Link>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
