@@ -98,12 +98,11 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: "/settings",
     label: "Настройки",
-    hint: "Оформление, Telegram и уведомления",
+    hint: "Оформление и уведомления",
     Icon: Settings,
     section: "settings",
     children: [
       { path: "/settings/appearance", label: "Оформление", Icon: Palette },
-      { path: "/settings/telegram", label: "Telegram", Icon: MessageCircle },
       { path: "/settings/notifications", label: "Уведомления", Icon: Bell },
     ],
   },

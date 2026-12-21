@@ -4,7 +4,6 @@ import { TOO_MANY_REQUESTS_PATH } from "@/constants";
 
 import { useAuth } from "@/auth";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { TelegramSection } from "@/components/TelegramSection";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { AppLayout } from "@/layouts/AppLayout";
 import { NavAdminOutletLayout, NavAdminSectionLayout, NavSettingsOutletLayout } from "@/layouts/NavSectionLayout";
@@ -61,7 +60,7 @@ export function AppRoutes() {
         <Route path="/settings" element={<NavSettingsOutletLayout fallbackTitle="Настройки" />}>
           <Route index element={<Navigate to="/settings/appearance" replace />} />
           <Route path="appearance" element={<SettingsAppearancePage />} />
-          <Route path="telegram" element={<TelegramSection />} />
+          <Route path="telegram" element={<Navigate to="/settings/notifications" replace />} />
           <Route path="notifications" element={<SettingsNotificationsPage />} />
         </Route>
         <Route path="/appearance" element={<Navigate to="/settings/appearance" replace />} />

@@ -41,14 +41,19 @@ export function TelegramSection() {
   };
 
   return (
-    <SectionCard title={<CardTitleWithIcon icon={MessageCircle}>Telegram</CardTitleWithIcon>}>
+    <SectionCard
+      title={<CardTitleWithIcon icon={MessageCircle}>Telegram</CardTitleWithIcon>}
+      extra={(
+        <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
+          {user.telegram_verified ? "Подключён" : "Не подключён"}
+        </Badge>
+      )}
+    >
       <div className="flex flex-col gap-4">
         {user.telegram_id ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm" role="status">
-              {user.telegram_verified ? (
-                <Badge variant="outline" className={BADGE_STYLES.success}>Telegram подключён</Badge>
-              ) : "Подтвердите прежнюю привязку"}
+              {!user.telegram_verified ? "Подтвердите прежнюю привязку" : null}
               {user.telegram_username ? ` · @${user.telegram_username}` : ""}
             </span>
             <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>

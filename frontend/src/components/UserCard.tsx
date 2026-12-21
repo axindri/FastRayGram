@@ -318,8 +318,13 @@ export function UserCard({
           {editMode !== "telegram" ? (
             <p>
               Telegram: <span className="font-semibold text-foreground">
-                {user.telegram_id ? `${user.telegram_id}${user.telegram_username ? ` · @${user.telegram_username}` : ""}${user.telegram_verified_at ? "" : " · ожидает подтверждения"}` : "—"}
+                {user.telegram_username ? `@${user.telegram_username}` : "—"}
               </span>
+            </p>
+          ) : null}
+          {editMode !== "telegram" ? (
+            <p>
+              Telegram ID: <span className="font-semibold text-foreground">{user.telegram_id ?? "—"}</span>
             </p>
           ) : null}
         </div>

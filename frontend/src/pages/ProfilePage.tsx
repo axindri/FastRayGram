@@ -17,7 +17,6 @@ import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
 import { ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
 import { SectionCard } from "@/components/SectionCard";
-import { TelegramSection } from "@/components/TelegramSection";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { filterNavItems, type NavItem } from "@/config/navigation";
 import { useAppConfig } from "@/hooks/useAppConfig";
@@ -258,6 +257,17 @@ export function ProfilePage() {
             <SubscriptionNotFound />
           ) : null}
 
+          {!user.telegram_verified ? (
+            <SectionCard
+              title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
+              hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
+            >
+              <Button asChild variant="outline">
+                <Link to="/settings/notifications">Настроить уведомления</Link>
+              </Button>
+            </SectionCard>
+          ) : null}
+
           {showPaymentBlock && paymentConfig ? (
             <Card>
               <CardHeader>
@@ -352,20 +362,6 @@ export function ProfilePage() {
         </SectionCard>
       ) : null}
 
-      {user.role !== "superuser" ? (
-        user.telegram_verified ? (
-          <TelegramSection />
-        ) : (
-          <SectionCard
-            title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
-            hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
-          >
-            <Button asChild variant="outline">
-              <Link to="/settings/notifications">Настроить уведомления</Link>
-            </Button>
-          </SectionCard>
-        )
-      ) : null}
       <QuickLinks role={user.role} />
     </PageShell>
   );

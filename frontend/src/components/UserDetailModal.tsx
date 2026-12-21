@@ -109,6 +109,14 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
                     Заметка: <span className="font-semibold text-foreground">{user.mark}</span>
                   </p>
                 ) : null}
+                <p>
+                  Telegram: <span className="font-semibold text-foreground">
+                    {user.telegram_username ? `@${user.telegram_username}` : "—"}
+                  </span>
+                </p>
+                <p>
+                  Telegram ID: <span className="font-semibold text-foreground">{user.telegram_id ?? "—"}</span>
+                </p>
               </CardContent>
             </Card>
 
@@ -119,7 +127,7 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
                 </CardContent>
               </Card>
             ) : xuiClient ? (
-              <XuiClientCard client={xuiClient} access="user" className="min-w-0 max-w-full" />
+              <XuiClientCard client={xuiClient} access="user" className="min-w-0 max-w-full" includeApps={false} />
             ) : (
               <SubscriptionNotFound />
             )}
