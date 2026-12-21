@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 from src.core.enums import Role
@@ -21,7 +23,6 @@ class UserProfileResponse(BaseModel):
     id: int
     username: str
     role: Role = Field(default=Role.USER)
-    sub_url: str = Field(default="")
     invoices: list[InvoiceResponse]
     telegram_verified: bool = False
     telegram_id: int | None = None
@@ -33,8 +34,10 @@ class AdminUserResponse(BaseModel):
     username: str
     role: Role = Field(default=Role.USER)
     mark: str = Field(default="")
-    sub_url: str = Field(default="")
     registration_code: str | None = None
+    telegram_id: int | None = None
+    telegram_username: str | None = None
+    telegram_verified_at: datetime | None = None
 
     class Config:
         from_attributes = True
@@ -63,7 +66,6 @@ class UserResponse(BaseModel):
     id: int
     username: str
     role: Role = Field(default=Role.USER)
-    sub_url: str = Field(default="")
 
     class Config:
         from_attributes = True

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.logger import logger
 from src.core.settings import settings
 from src.models.notifications import Notification
-from src.models.telegram import TelegramChallenge
+from src.models.challenges import Challenge
 from src.models.users import User
 from src.services.db import SessionLocal, engine
 from src.services.telegram import CODE_TTL, issue_challenge
@@ -52,8 +52,10 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
             f"Действует {int(CODE_TTL.total_seconds() / 60)} минут. "
             "Вставьте его в свой профиль. Никому не передавайте код."
         )
+    elif command in ("/id", f"/id@{settings.telegram.bot_username.lower()}"):
+        text = f"Ваш Telegram ID: {telegram_id}"
     else:
-        text = "Отправьте /start, чтобы получить код привязки Telegram."
+        text = "Отправьте /start, чтобы получить код привязки, или /id, чтобы узнать Telegram ID."
     await call(client, "sendMessage", chat_id=telegram_id, text=text)
 
 
@@ -113,7 +115,7 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
         try:
             async with SessionLocal() as db:
                 if loop.time() >= next_cleanup:
-                    await db.execute(delete(TelegramChallenge).where(TelegramChallenge.expires_at <= func.now()))
+                    await db.execute(delete(Challenge).where(Challenge.expires_at <= func.now()))
                     await db.commit()
                     next_cleanup = loop.time() + 60
                 delivered = await deliver_one(db, client)

@@ -1,58 +1,30 @@
-import hashlib
-import re
-import secrets
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.telegram import TelegramChallenge
+from src.core.enums import Role
 from src.models.users import User
+from src.services.challenges import find_for_update, invalidate, issue
 from src.services.rate_limits import count_attempt
 
 CODE_TTL = timedelta(minutes=10)
 ATTEMPT_WINDOW = timedelta(minutes=5)
 MAX_ATTEMPTS = 10
-CODE_PATTERN = re.compile(r"(?<![\w-])FRG-[0-9a-f]{32}(?![\w-])", re.IGNORECASE)
+TELEGRAM_LINK_ACTION = "telegram_link"
 INVALID_CODE = "Код недействителен или истёк. Получите новый код у бота."
 
 
-def _digest(code: str) -> bytes:
-    return hashlib.sha256(code.lower().encode("ascii")).digest()
-
-
 async def issue_challenge(db: AsyncSession, telegram_id: int, username: str | None) -> str:
-    for _ in range(3):
-        code = f"FRG-{secrets.token_hex(16)}"
-        stmt = insert(TelegramChallenge).values(
-            telegram_id=telegram_id,
-            telegram_username=username,
-            code_hash=_digest(code),
-            expires_at=func.clock_timestamp() + CODE_TTL,
-        )
-        stmt = stmt.on_conflict_do_update(
-            index_elements=[TelegramChallenge.telegram_id],
-            set_={
-                "telegram_username": username,
-                "code_hash": stmt.excluded.code_hash,
-                "expires_at": stmt.excluded.expires_at,
-                "updated_at": stmt.excluded.updated_at,
-            },
-            where=TelegramChallenge.code_hash != stmt.excluded.code_hash,
-        )
-        try:
-            issued = await db.scalar(stmt.returning(TelegramChallenge.telegram_id))
-            await db.commit()
-            if issued is not None:
-                return code
-        except IntegrityError as exc:
-            await db.rollback()
-            if getattr(exc.orig, "sqlstate", None) != "23505":
-                raise
-    raise RuntimeError("Could not allocate a unique Telegram challenge")
+    return await issue(
+        db,
+        action=TELEGRAM_LINK_ACTION,
+        subject=str(telegram_id),
+        subject_label=username,
+        ttl=CODE_TTL,
+    )
 
 
 async def _lock_user(db: AsyncSession, user: User) -> User:
@@ -72,33 +44,27 @@ async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
     await count_attempt(
         db,
         user_id=user.id,
-        action="telegram_link",
+        action=TELEGRAM_LINK_ACTION,
         limit=MAX_ATTEMPTS,
         window=ATTEMPT_WINDOW,
     )
 
-    codes = CODE_PATTERN.findall(message)
-    challenge = None
-    if len(codes) == 1:
-        challenge = await db.scalar(
-            select(TelegramChallenge)
-            .where(TelegramChallenge.code_hash == _digest(codes[0]))
-            .with_for_update()
-        )
+    challenge = await find_for_update(db, TELEGRAM_LINK_ACTION, message)
     now = await db.scalar(select(func.clock_timestamp()))
     if challenge is None or challenge.expires_at <= now:
         await db.commit()  # Persist failed attempts as well.
         raise HTTPException(400, INVALID_CODE)
 
-    if user.telegram_id not in (None, challenge.telegram_id):
+    telegram_id = int(challenge.subject)
+    if user.telegram_id not in (None, telegram_id):
         await db.commit()
         raise HTTPException(409, "Сначала отвяжите прежний Telegram.")
 
     try:
         # Keep the attempt counter even if another profile owns this ID.
         async with db.begin_nested():
-            user.telegram_id = challenge.telegram_id
-            user.telegram_username = challenge.telegram_username
+            user.telegram_id = telegram_id
+            user.telegram_username = challenge.subject_label
             user.telegram_verified_at = now
             await db.delete(challenge)
     except IntegrityError as exc:
@@ -109,11 +75,43 @@ async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
     await db.commit()
 
 
-async def unlink_telegram(db: AsyncSession, user: User) -> None:
-    user = await _lock_user(db, user)
+async def _clear_telegram(db: AsyncSession, user: User) -> None:
     if user.telegram_id is not None:
-        await db.execute(delete(TelegramChallenge).where(TelegramChallenge.telegram_id == user.telegram_id))
+        await invalidate(db, TELEGRAM_LINK_ACTION, str(user.telegram_id))
         user.telegram_id = None
         user.telegram_username = None
         user.telegram_verified_at = None
+
+
+async def unlink_telegram(db: AsyncSession, user: User) -> None:
+    user = await _lock_user(db, user)
+    await _clear_telegram(db, user)
     await db.commit()
+
+
+async def admin_set_telegram(db: AsyncSession, actor: User, user_id: int, telegram_id: int | None) -> None:
+    user = await db.get(User, user_id, with_for_update=True, populate_existing=True)
+    if user is None:
+        raise HTTPException(404, "User not found")
+    if user.role == Role.SUPERUSER or (actor.role == Role.ADMIN and user.role == Role.ADMIN and actor.id != user.id):
+        raise HTTPException(403, "Forbidden")
+
+    if telegram_id is None:
+        await _clear_telegram(db, user)
+    else:
+        if user.telegram_id not in (None, telegram_id):
+            raise HTTPException(409, "Сначала отвяжите текущий Telegram.")
+        if user.telegram_id == telegram_id and user.telegram_verified_at is not None:
+            return
+        await invalidate(db, TELEGRAM_LINK_ACTION, str(telegram_id))
+        if user.telegram_id != telegram_id:
+            user.telegram_username = None
+        user.telegram_id = telegram_id
+        user.telegram_verified_at = await db.scalar(select(func.clock_timestamp()))
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        if getattr(exc.orig, "sqlstate", None) != "23505":
+            raise
+        raise HTTPException(409, "Telegram уже привязан к другому профилю.") from exc

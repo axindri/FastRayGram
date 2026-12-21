@@ -76,7 +76,7 @@ class AdminService:
         page = min(max(page, 1), pages)
         offset = (page - 1) * limit
         invoices_query = (
-            select(Invoice, User.username, User.mark, User.sub_url)
+            select(Invoice, User.username, User.mark)
             .outerjoin(User, Invoice.user_id == User.id)
             .order_by(
                 case((Invoice.status.in_((InvoiceStatus.PENDING, InvoiceStatus.PROCESSING)), 0), else_=1),
@@ -96,7 +96,6 @@ class AdminService:
                 user_id=invoice.user_id,
                 username=username or "",
                 mark=mark or "",
-                sub_url=sub_url or "",
                 payment_uuid=invoice.payment_uuid,
                 confirmation_url=invoice.confirmation_url,
                 amount=invoice.amount,
@@ -104,7 +103,7 @@ class AdminService:
                 created_at=invoice.created_at,
                 updated_at=invoice.updated_at,
             )
-            for invoice, username, mark, sub_url in result.all()
+            for invoice, username, mark in result.all()
         ]
         return items, total, page
 

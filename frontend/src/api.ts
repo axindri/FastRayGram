@@ -5,14 +5,17 @@ import type {
   AdminBanner,
   AppBanner,
   AppConfig,
+  Challenge,
   CreateUserPayload,
   Finances,
   HostingServers,
   Invoice,
   Paginated,
+  RateLimit,
   RegisterValidation,
   RegistrationCode,
   StatusResponse,
+  TelegramBinding,
   UpdateUserRoleResponse,
   UserNotification,
   UserNotificationGroup,
@@ -484,4 +487,24 @@ export async function resetXuiClientTraffic(email: string): Promise<string> {
 
 export async function deleteXuiClient(email: string): Promise<string> {
   return request<string>(`${API_PREFIX}/xui/clients/delete/${encodeURIComponent(email)}`, { method: "DELETE" });
+}
+
+
+export async function updateUserTelegram(id: number, telegramId: number | null): Promise<AdminUser> {
+  return request<AdminUser>(`${API_PREFIX}/admin/users/${id}/telegram`, {
+    method: "PUT",
+    body: JSON.stringify({ telegram_id: telegramId }),
+  });
+}
+
+export function fetchTelegramBindings(page: number, limit: number): Promise<Paginated<TelegramBinding>> {
+  return request<Paginated<TelegramBinding>>(`${API_PREFIX}/admin/security/telegram?page=${page}&limit=${limit}`);
+}
+
+export function fetchChallenges(page: number, limit: number): Promise<Paginated<Challenge>> {
+  return request<Paginated<Challenge>>(`${API_PREFIX}/admin/security/challenges?page=${page}&limit=${limit}`);
+}
+
+export function fetchRateLimits(page: number, limit: number): Promise<Paginated<RateLimit>> {
+  return request<Paginated<RateLimit>>(`${API_PREFIX}/admin/security/rate-limits?page=${page}&limit=${limit}`);
 }

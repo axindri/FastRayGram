@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, type UserListFilters } from "@/api";
+import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, updateUserTelegram, type UserListFilters } from "@/api";
 import { useAuth } from "@/auth";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
@@ -168,6 +168,17 @@ export function UsersAllPage() {
     }
   };
 
+  const onUpdateUserTelegram = async (id: number, telegramId: number | null) => {
+    setActionUserId(id);
+    try {
+      const updated = await updateUserTelegram(id, telegramId);
+      setUsers((previous) => ({ ...previous, items: previous.items.map((item) => item.id === id ? updated : item) }));
+      toast.success(telegramId === null ? "Telegram отвязан" : "Telegram привязан");
+    } finally {
+      setActionUserId(null);
+    }
+  };
+
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <UserStatsSummary stats={stats} loading={statsLoading} />
@@ -274,6 +285,7 @@ export function UsersAllPage() {
             onRefreshLink={onRefreshUserLink}
             onUpdateRole={onUpdateUserRole}
             onUpdateMark={onUpdateUserMark}
+            onUpdateTelegram={currentUser?.role === "superuser" || (currentUser?.role === "admin" && (item.role === "user" || item.id === currentUser.id)) ? onUpdateUserTelegram : undefined}
           />
         ))}
       </PaginatedList>

@@ -14,7 +14,6 @@ class User(Base):
     username: Mapped[str] = mapped_column(String, unique=True, index=True)
     role: Mapped[str] = mapped_column(String, default=Role.USER)
     token_position: Mapped[int] = mapped_column(Integer, default=0)
-    sub_url: Mapped[str] = mapped_column(String, default="")
     mark: Mapped[str] = mapped_column(String, default="")
     registration_code_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("registration_codes.id", ondelete="SET NULL"), nullable=True

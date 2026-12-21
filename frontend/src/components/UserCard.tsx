@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ellipsis, Eye, Link, Loader2, Pencil, StickyNote, Trash2 } from "lucide-react";
+import { Ellipsis, Eye, Link, Loader2, MessageCircle, Pencil, StickyNote, Trash2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -26,15 +26,14 @@ import { MARK_MAX_LENGTH, ROLE_LABELS } from "@/constants";
 import type { AdminUser, UserRole } from "@/types";
 
 import { CopyableInput } from "@/components/CopyableInput";
-import { SubscriptionLink } from "@/components/SubscriptionLink";
 
 type RoleOption = {
   value: UserRole;
   label: string;
 };
 
-type EditMode = "none" | "role" | "mark";
-type PendingConfirm = "refresh" | "delete" | null;
+type EditMode = "none" | "role" | "mark" | "telegram";
+type PendingConfirm = "refresh" | "delete" | "unlink" | null;
 
 type UserCardProps = {
   user: AdminUser;
@@ -45,6 +44,7 @@ type UserCardProps = {
   onRefreshLink?: (id: number) => Promise<string>;
   onUpdateRole?: (id: number, role: "user" | "admin") => Promise<{ user: AdminUser; authLink: string }>;
   onUpdateMark?: (id: number, mark: string) => Promise<void>;
+  onUpdateTelegram?: (id: number, telegramId: number | null) => Promise<void>;
 };
 
 export function UserCard({
@@ -56,10 +56,13 @@ export function UserCard({
   onRefreshLink,
   onUpdateRole,
   onUpdateMark,
+  onUpdateTelegram,
 }: UserCardProps) {
   const [editMode, setEditMode] = useState<EditMode>("none");
   const [selectedRole, setSelectedRole] = useState<"user" | "admin">(user.role === "admin" ? "admin" : "user");
   const [markValue, setMarkValue] = useState(user.mark);
+  const [telegramValue, setTelegramValue] = useState(String(user.telegram_id ?? ""));
+  const [telegramError, setTelegramError] = useState("");
   const [authLink, setAuthLink] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
@@ -72,8 +75,9 @@ export function UserCard({
     roleOptions.length > 0 &&
     !(user.role === "admin" && !roleOptions.some((option) => option.value === "admin"));
   const canEditMark = canManage && Boolean(onUpdateMark);
+  const canEditTelegram = canManage && Boolean(onUpdateTelegram);
   const editing = editMode !== "none";
-  const showActions = Boolean(onView || onDelete || onRefreshLink || canEditRole || canEditMark);
+  const showActions = Boolean(onView || onDelete || onRefreshLink || canEditRole || canEditMark || canEditTelegram);
 
   useEffect(() => {
     setEditMode("none");
@@ -82,6 +86,11 @@ export function UserCard({
     setSelectedRole(user.role === "admin" ? "admin" : "user");
     setMarkValue(user.mark);
   }, [user.id, user.role, user.mark]);
+
+  useEffect(() => {
+    setTelegramValue(String(user.telegram_id ?? ""));
+    setTelegramError("");
+  }, [user.id, user.telegram_id]);
 
   const handleRefreshLink = async () => {
     if (!onRefreshLink) {
@@ -127,10 +136,32 @@ export function UserCard({
     }
   };
 
+  const handleSaveTelegram = async (unlink = false) => {
+    if (!onUpdateTelegram) return;
+    const value = telegramValue.trim();
+    const id = Number(value);
+    if (!unlink && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(id))) {
+      setTelegramError("Введите корректный числовой Telegram ID");
+      return;
+    }
+    setSaving(true);
+    try {
+      await onUpdateTelegram(user.id, unlink ? null : id);
+      setEditMode("none");
+      setPendingConfirm(null);
+    } catch {
+      // The shared API handler shows the error.
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const cancelEdit = () => {
     setEditMode("none");
     setSelectedRole(user.role === "admin" ? "admin" : "user");
     setMarkValue(user.mark);
+    setTelegramValue(String(user.telegram_id ?? ""));
+    setTelegramError("");
   };
 
   return (
@@ -168,6 +199,18 @@ export function UserCard({
                   <DropdownMenuItem onClick={() => setEditMode("mark")}>
                     <StickyNote />
                     Изменить заметку
+                  </DropdownMenuItem>
+                ) : null}
+                {canEditTelegram && !user.telegram_verified_at ? (
+                  <DropdownMenuItem onClick={() => setEditMode("telegram")}>
+                    <MessageCircle />
+                    Привязать Telegram
+                  </DropdownMenuItem>
+                ) : null}
+                {canEditTelegram && user.telegram_id ? (
+                  <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setPendingConfirm("unlink"); }}>
+                    <MessageCircle />
+                    Отвязать Telegram
                   </DropdownMenuItem>
                 ) : null}
                 {onRefreshLink && canManage ? (
@@ -208,6 +251,20 @@ export function UserCard({
                   <AlertDialogCancel>Нет</AlertDialogCancel>
                   <AlertDialogAction onClick={() => void handleRefreshLink().finally(() => setPendingConfirm(null))}>
                     Да
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog open={pendingConfirm === "unlink"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Отвязать Telegram от {user.username}?</AlertDialogTitle>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={saving}>Отмена</AlertDialogCancel>
+                  <AlertDialogAction disabled={saving} onClick={(event) => { event.preventDefault(); void handleSaveTelegram(true); }}>
+                    Отвязать
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -256,7 +313,13 @@ export function UserCard({
               Заметка: <span className="font-semibold text-foreground">{user.mark || "—"}</span>
             </p>
           ) : null}
-          {editMode === "none" && user.sub_url ? <SubscriptionLink href={user.sub_url} /> : null}
+          {editMode !== "telegram" ? (
+            <p>
+              Telegram: <span className="font-semibold text-foreground">
+                {user.telegram_id ? `${user.telegram_id}${user.telegram_username ? ` · @${user.telegram_username}` : ""}${user.telegram_verified_at ? "" : " · ожидает подтверждения"}` : "—"}
+              </span>
+            </p>
+          ) : null}
         </div>
         {editMode === "role" ? (
           <div className="mt-3 flex flex-col gap-2">
@@ -286,6 +349,20 @@ export function UserCard({
             />
           </div>
         ) : null}
+        {editMode === "telegram" ? (
+          <form className="mt-3 flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void handleSaveTelegram(); }}>
+            <Label htmlFor={`telegram-${user.id}`}>Telegram ID</Label>
+            <Input id={`telegram-${user.id}`} value={telegramValue} inputMode="numeric" autoComplete="off"
+              disabled={saving} aria-invalid={Boolean(telegramError)}
+              onChange={(event) => { setTelegramValue(event.target.value); setTelegramError(""); }} />
+            <p className="text-xs text-muted-foreground">Пользователь может узнать ID командой /id у бота. Уведомления будут отправляться на указанный аккаунт.</p>
+            {telegramError ? <p className="text-sm text-destructive">{telegramError}</p> : null}
+            <div className="flex gap-2">
+              <Button type="submit" disabled={saving || isActionLoading || !telegramValue.trim()}>Привязать</Button>
+              <Button type="button" variant="outline" disabled={saving} onClick={cancelEdit}>Отмена</Button>
+            </div>
+          </form>
+        ) : null}
       </CardContent>
       {editMode === "role" || editMode === "mark" ? (
         <CardFooter className="gap-2">
@@ -301,7 +378,7 @@ export function UserCard({
             Отмена
           </Button>
         </CardFooter>
-      ) : authLink ? (
+      ) : editMode === "none" && authLink ? (
         <CardFooter className="flex-col items-stretch gap-2">
           <CopyableInput label="Ссылка для входа" value={authLink} />
         </CardFooter>

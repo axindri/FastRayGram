@@ -25,7 +25,6 @@ async def get_me(
             id=0,
             username=Role.SUPERUSER,
             role=Role.SUPERUSER,
-            sub_url="",
             invoices=[],
         )
     return await user_service.get_user_profile_by_id(db, user.id)

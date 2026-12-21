@@ -20,6 +20,7 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { BannerPage } from "@/pages/BannerPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
+import { ChallengesPage, RateLimitsPage, TelegramBindingsPage } from "@/pages/SecurityPage";
 import { SettingsAppearancePage } from "@/pages/SettingsAppearancePage";
 import { TooManyRequestsPage } from "@/pages/TooManyRequestsPage";
 import { UsersAllPage } from "@/pages/users/AllPage";
@@ -82,6 +83,13 @@ export function AppRoutes() {
             <Route index element={<Navigate to="/payments/all" replace />} />
             <Route path="all" element={<PaymentsAllPage />} />
             <Route path="paid" element={<PaymentsPaidPage />} />
+          </Route>
+
+          <Route path="/security" element={<NavAdminOutletLayout fallbackTitle="Безопасность" />}>
+            <Route index element={<Navigate to="/security/telegram" replace />} />
+            <Route path="telegram" element={<TelegramBindingsPage />} />
+            <Route path="challenges" element={<ChallengesPage />} />
+            <Route path="rate-limits" element={<RateLimitsPage />} />
           </Route>
 
           <Route path="/users" element={<NavAdminOutletLayout fallbackTitle="Пользователи" />}>

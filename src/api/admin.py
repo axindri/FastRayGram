@@ -22,6 +22,8 @@ from src.schemas.registration import (
     ExtendRegistrationCodeRequest,
     RegistrationCodeResponse,
 )
+from src.schemas.security import ChallengeResponse, RateLimitResponse, TelegramBindingResponse
+from src.schemas.telegram import AdminTelegramLinkRequest
 from src.schemas.users import (
     AdminUserResponse,
     CreateUserRequest,
@@ -32,11 +34,13 @@ from src.schemas.users import (
 )
 from src.models.users import User
 from src.services.admin import AdminService, get_admin_service
+from src.services.admin_security import list_bindings, list_challenges, list_rate_limits
 from src.services.banners import BannerService, get_banner_service
 from src.services.db import get_db
 from src.services.hosting import HostingService, get_hosting_service
 from src.services.notifications import NotificationService, get_notification_service
 from src.services.registration import RegistrationService, get_registration_service
+from src.services.telegram import admin_set_telegram
 from src.services.users import UserService, get_user_service
 from src.services.xui import XuiService, get_xui_service
 
@@ -118,6 +122,18 @@ async def update_user_mark(
     user_service: UserService = Depends(get_user_service),
 ) -> AdminUserResponse:
     return await user_service.update_mark(db, id, payload.mark)
+
+
+@router.put("/users/{id}/telegram")
+async def update_user_telegram(
+    id: int,
+    payload: AdminTelegramLinkRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    user_service: UserService = Depends(get_user_service),
+) -> AdminUserResponse:
+    await admin_set_telegram(db, current_user, id, payload.telegram_id)
+    return await user_service.get_admin_user(db, id)
 
 
 @router.get("/users/get/{id}")
@@ -301,3 +317,30 @@ async def extend_registration_code(
     registration_service: RegistrationService = Depends(get_registration_service),
 ) -> RegistrationCodeResponse:
     return await registration_service.extend_code(db, id, payload)
+
+
+@router.get("/security/telegram")
+async def get_telegram_bindings(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[TelegramBindingResponse]:
+    return await list_bindings(db, page, limit)
+
+
+@router.get("/security/challenges")
+async def get_challenges(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[ChallengeResponse]:
+    return await list_challenges(db, page, limit)
+
+
+@router.get("/security/rate-limits")
+async def get_rate_limits(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[RateLimitResponse]:
+    return await list_rate_limits(db, page, limit)
