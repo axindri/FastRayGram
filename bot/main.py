@@ -145,13 +145,42 @@ async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
 
     notification, telegram_id, version, enabled = row
     error = None
+    reminder = None
     if not enabled:
         error = "disabled"
     elif not telegram_id or version != notification.telegram_link_version:
         error = "binding_changed"
     else:
+        reminder = await db.scalar(
+            select(SubscriptionReminderDelivery).where(
+                SubscriptionReminderDelivery.notification_id == notification.id
+            )
+        )
         try:
-            await call(client, "sendMessage", chat_id=telegram_id, text=f"{notification.title}\n\n{notification.body}")
+            if reminder is not None:
+                hours = reminder.reminder_hours
+                hours_label = "1 часа" if hours == 1 else f"{hours} часов"
+                text = f"⏳ До окончания подписки осталось не более *{hours_label}*\\.\n\n"
+                web_app_url = bot_settings.web_app_url.strip().rstrip("/")
+                if web_app_url:
+                    profile_url = f"{web_app_url}/profile".replace("\\", "\\\\").replace(")", "\\)")
+                    text += (
+                        "Перейдите по ссылке, чтобы продлить подписку\\.\n\n"
+                        f"🔗 [Продлить подписку]({profile_url})"
+                    )
+                else:
+                    text += "Продлите подписку в личном кабинете\\."
+
+                await call(
+                    client,
+                    "sendMessage",
+                    chat_id=telegram_id,
+                    text=text,
+                    parse_mode="MarkdownV2",
+                    link_preview_options={"is_disabled": True},
+                )
+            else:
+                await call(client, "sendMessage", chat_id=telegram_id, text=f"{notification.title}\n\n{notification.body}")
         except BotError as exc:
             if exc.status not in (400, 403):
                 raise
@@ -161,11 +190,6 @@ async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
     processed_at = await db.scalar(select(func.clock_timestamp()))
     if error is None:
         notification.telegram_sent_at = processed_at
-        reminder = await db.scalar(
-            select(SubscriptionReminderDelivery).where(
-                SubscriptionReminderDelivery.notification_id == notification.id
-            )
-        )
         if reminder is not None:
             reminder.sent_at = processed_at
     else:
