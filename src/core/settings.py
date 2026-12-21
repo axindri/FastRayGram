@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import quote_plus
 
 from pydantic import BaseModel, Field, computed_field
@@ -61,6 +62,7 @@ class DatabaseSettings(BaseModel):
     user: str = Field(default="fastraygram")
     password: str = Field(default="change-me")
     db: str = Field(default="fastraygram")
+    ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
 
     @computed_field
     @property
@@ -83,12 +85,11 @@ class HostingSettings(BaseModel):
 
 
 class TelegramSettings(BaseModel):
-    bot_token: str = Field(default="")
     bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
 
     @property
     def bot_url(self) -> str:
-        if not self.bot_token.strip() or not self.bot_username:
+        if not self.bot_username:
             return ""
         return f"https://t.me/{self.bot_username}?start=link"
 

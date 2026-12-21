@@ -19,3 +19,6 @@ docs
 frontend/node_modules
 src/static/dist
 database/
+**/.env
+**/.env.*
+!**/.env.example

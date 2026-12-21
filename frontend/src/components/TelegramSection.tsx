@@ -9,14 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppConfig } from "@/hooks/useAppConfig";
-import { getApiErrorMessage } from "@/utils/apiError";
 
 export function TelegramSection() {
   const { user, refreshUser } = useAuth();
   const { config, loading } = useAppConfig();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const botUrl = config?.telegram_bot_url;
 
   if (!user || user.role === "superuser") {
@@ -25,7 +23,6 @@ export function TelegramSection() {
 
   const submit = async (action: "link" | "unlink") => {
     setBusy(true);
-    setError("");
     try {
       if (action === "link") {
         await linkTelegram(code.trim());
@@ -34,8 +31,8 @@ export function TelegramSection() {
       }
       setCode("");
       await refreshUser();
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Не удалось обновить привязку."));
+    } catch {
+      // The shared API handler displays the error.
     } finally {
       setBusy(false);
     }
@@ -72,10 +69,7 @@ export function TelegramSection() {
               maxLength={512}
               value={code}
               disabled={busy}
-              onChange={(event) => {
-                setCode(event.target.value);
-                setError("");
-              }}
+              onChange={(event) => setCode(event.target.value)}
             />
             <Button type="submit" disabled={busy || !code.trim()}>Привязать</Button>
           </form>
@@ -83,7 +77,6 @@ export function TelegramSection() {
         {!user.telegram_verified && !botUrl && !loading ? (
           <p className="text-sm text-muted-foreground">Привязка временно недоступна.</p>
         ) : null}
-        {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
       </div>
     </SectionCard>
   );

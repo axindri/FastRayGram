@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from bot.config import bot_settings
 from src.core.logger import logger
 from src.core.settings import settings
 from src.models.notifications import Notification
@@ -174,10 +175,11 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
 
 async def main() -> None:
     started_at = int(time.time())
-    if not settings.telegram.bot_url:
-        raise SystemExit("Set TELEGRAM__BOT_TOKEN and TELEGRAM__BOT_USERNAME")
+    token = bot_settings.bot_token.get_secret_value().strip()
+    if not token or not settings.telegram.bot_username:
+        raise SystemExit("Set TELEGRAM__BOT_TOKEN and TELEGRAM__BOT_USERNAME in bot/.env")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    base_url = f"https://api.telegram.org/bot{settings.telegram.bot_token.strip()}/"
+    base_url = f"https://api.telegram.org/bot{token}/"
     try:
         async with httpx.AsyncClient(base_url=base_url) as client:
             identity = await wait_for_identity(client)

@@ -46,6 +46,7 @@ export function UsersCreatePage() {
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {
+      toast.error(Object.values(errors).join(". "));
       return;
     }
 
@@ -85,7 +86,6 @@ export function UsersCreatePage() {
             onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
           />
           <p className="text-xs text-muted-foreground">{USERNAME_HINT}</p>
-          {fieldErrors.username ? <p className="text-sm text-destructive">{fieldErrors.username}</p> : null}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -115,7 +115,6 @@ export function UsersCreatePage() {
             onChange={(event) => setForm((prev) => ({ ...prev, mark: event.target.value }))}
           />
           <p className="text-xs text-muted-foreground">{MARK_HINT}</p>
-          {fieldErrors.mark ? <p className="text-sm text-destructive">{fieldErrors.mark}</p> : null}
         </div>
 
         <div className="flex flex-col gap-2">

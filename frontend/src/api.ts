@@ -296,12 +296,11 @@ export async function linkTelegram(code: string): Promise<void> {
     method: "POST",
     body: JSON.stringify({ code }),
     redirectOnRateLimit: false,
-    silent: true,
   });
 }
 
 export async function unlinkTelegram(): Promise<void> {
-  return request<void>(`${API_PREFIX}/telegram/link`, { method: "DELETE", silent: true });
+  return request<void>(`${API_PREFIX}/telegram/link`, { method: "DELETE" });
 }
 
 export async function fetchRegistrationCodes(page = 1, limit = 4): Promise<Paginated<RegistrationCode>> {

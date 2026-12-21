@@ -12,7 +12,7 @@ engine = create_async_engine(
     pool_size=3,
     max_overflow=2,
     pool_pre_ping=True,
-    connect_args={"ssl": False},
+    connect_args={"ssl": settings.database.ssl_mode},
 )
 
 SessionLocal = async_sessionmaker(

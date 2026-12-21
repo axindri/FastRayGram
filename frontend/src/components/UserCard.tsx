@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Ellipsis, Eye, Link, Loader2, MessageCircle, Pencil, StickyNote, Trash2 } from "lucide-react";
 
 import {
@@ -142,6 +143,7 @@ export function UserCard({
     const id = Number(value);
     if (!unlink && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(id))) {
       setTelegramError("Введите корректный числовой Telegram ID");
+      toast.error("Введите корректный числовой Telegram ID");
       return;
     }
     setSaving(true);
@@ -356,7 +358,6 @@ export function UserCard({
               disabled={saving} aria-invalid={Boolean(telegramError)}
               onChange={(event) => { setTelegramValue(event.target.value); setTelegramError(""); }} />
             <p className="text-xs text-muted-foreground">Пользователь может узнать ID командой /id у бота. Уведомления будут отправляться на указанный аккаунт.</p>
-            {telegramError ? <p className="text-sm text-destructive">{telegramError}</p> : null}
             <div className="flex gap-2">
               <Button type="submit" disabled={saving || isActionLoading || !telegramValue.trim()}>Привязать</Button>
               <Button type="button" variant="outline" disabled={saving} onClick={cancelEdit}>Отмена</Button>

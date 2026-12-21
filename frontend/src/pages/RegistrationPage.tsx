@@ -49,16 +49,19 @@ export function RegistrationPage() {
 
     if (!validDays) {
       setValidDaysError("Введите срок");
+      toast.error("Введите срок");
       return;
     }
 
     if (validDays < 1 || validDays > 365) {
       setValidDaysError("От 1 до 365 дней");
+      toast.error("От 1 до 365 дней");
       return;
     }
 
     if (maxRegistrations < 0 || maxRegistrations > 10000) {
       setMaxRegistrationsError("От 0 до 10000 (0 — без лимита)");
+      toast.error("От 0 до 10000 (0 — без лимита)");
       return;
     }
 
@@ -111,7 +114,6 @@ export function RegistrationPage() {
           <div className="flex flex-col gap-2">
             <Label htmlFor="valid-days">Срок действия кода, дней</Label>
             <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
-            {validDaysError ? <p className="text-sm text-destructive">{validDaysError}</p> : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -126,7 +128,6 @@ export function RegistrationPage() {
               onChange={(event) => setMaxRegistrations(Number(event.target.value))}
             />
             <p className="text-sm text-muted-foreground">0 — без ограничения</p>
-            {maxRegistrationsError ? <p className="text-sm text-destructive">{maxRegistrationsError}</p> : null}
           </div>
 
           <Button type="submit" disabled={createLoading}>

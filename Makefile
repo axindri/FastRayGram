@@ -4,11 +4,14 @@ MODE ?= prod
 
 ifeq ($(MODE),dev)
   COMPOSE_FILE := docker-compose.dev.yml
+else ifeq ($(MODE),bot)
+  COMPOSE_FILE := bot/docker-compose.yml
+  COMPOSE_ENV := --env-file bot/.env
 else
   COMPOSE_FILE := docker-compose.yml
 endif
 
-COMPOSE := docker compose -f $(COMPOSE_FILE)
+COMPOSE := docker compose $(COMPOSE_ENV) -f $(COMPOSE_FILE)
 
 .PHONY: help update restart stop start build pull start-logs
 
@@ -23,7 +26,7 @@ help:
 	@echo "  make pull        скачать обновления из Git"
 	@echo "  make start-logs  запустить с выводом логов в терминал"
 	@echo ""
-	@echo "Для dev-режима добавьте MODE=dev к команде."
+	@echo "Для dev-режима добавьте MODE=dev, для отдельного бота — MODE=bot."
 
 update: pull
 	$(MAKE) restart

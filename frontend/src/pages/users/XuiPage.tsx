@@ -26,6 +26,7 @@ export function UsersXuiPage() {
     const username = email.trim();
     if (!username) {
       setEmailError("Введите имя пользователя");
+      toast.error("Введите имя пользователя");
       return;
     }
 
@@ -110,7 +111,6 @@ export function UsersXuiPage() {
             loading={getLoading}
             onGet={() => void onFetch()}
             rules={[{ required: true, message: "Введите имя пользователя" }]}
-            result={emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
           />
         </CardContent>
       </Card>

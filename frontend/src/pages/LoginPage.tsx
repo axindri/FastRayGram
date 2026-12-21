@@ -1,8 +1,7 @@
-import { AlertCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +15,6 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState("");
   const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -24,18 +22,18 @@ export function LoginPage() {
 
     if (!token.trim()) {
       setFieldError("Введите токен");
+      toast.error("Введите токен");
       return;
     }
 
     setFieldError("");
     setLoading(true);
-    setError("");
 
     try {
       await login(token.trim());
       navigate("/profile", { replace: true });
     } catch {
-      setError("Неверный токен");
+      toast.error("Неверный токен");
     } finally {
       setLoading(false);
     }
@@ -61,15 +59,7 @@ export function LoginPage() {
             <div className="flex flex-col gap-2">
               <Label htmlFor="token">Токен</Label>
               <Input id="token" type="password" autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} aria-invalid={Boolean(fieldError)} />
-              {fieldError ? <p className="text-sm text-destructive">{fieldError}</p> : null}
             </div>
-
-            {error ? (
-              <Alert variant="destructive">
-                <AlertCircle />
-                <AlertTitle>{error}</AlertTitle>
-              </Alert>
-            ) : null}
 
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? "Вход…" : "Войти"}

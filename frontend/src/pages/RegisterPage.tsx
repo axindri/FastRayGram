@@ -1,6 +1,7 @@
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
 import { useAuth } from "@/auth";
 import { HintTooltip } from "@/components/HintTooltip";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "@/constants";
 
 type FieldErrors = {
@@ -54,8 +54,6 @@ export function RegisterPage() {
   const [validating, setValidating] = useState(true);
   const [codeValid, setCodeValid] = useState(false);
   const [registrationExpiryDays, setRegistrationExpiryDays] = useState(3);
-  const [validationError, setValidationError] = useState("");
-  const [submitError, setSubmitError] = useState("");
   const [loading, setLoading] = useState(false);
   const [username, setUsername] = useState("");
   const [mark, setMark] = useState("");
@@ -71,7 +69,7 @@ export function RegisterPage() {
     if (!code) {
       setValidating(false);
       setCodeValid(false);
-      setValidationError("Недействительная ссылка для регистрации");
+      toast.error("Недействительная ссылка для регистрации", { id: "registration-code" });
       return;
     }
 
@@ -79,7 +77,6 @@ export function RegisterPage() {
 
     void (async () => {
       setValidating(true);
-      setValidationError("");
 
       try {
         const result = await validateRegistrationCode(code);
@@ -90,12 +87,11 @@ export function RegisterPage() {
         setCodeValid(result.valid);
         setRegistrationExpiryDays(result.registration_expiry_days);
         if (!result.valid) {
-          setValidationError("Код регистрации недействителен или истёк");
+          toast.error("Код регистрации недействителен или истёк", { id: "registration-code" });
         }
-      } catch (error) {
+      } catch {
         if (!cancelled) {
           setCodeValid(false);
-          setValidationError(getApiErrorMessage(error, "Не удалось проверить код регистрации"));
         }
       } finally {
         if (!cancelled) {
@@ -124,11 +120,11 @@ export function RegisterPage() {
     setFieldErrors(nextFieldErrors);
 
     if (nextFieldErrors.username || nextFieldErrors.mark) {
+      toast.error(Object.values(nextFieldErrors).filter(Boolean).join(". "));
       return;
     }
 
     setLoading(true);
-    setSubmitError("");
 
     try {
       const token = await registerUser({
@@ -137,8 +133,7 @@ export function RegisterPage() {
         mark: mark.trim(),
       });
       window.location.replace(buildAuthLink(token));
-    } catch (error) {
-      setSubmitError(getApiErrorMessage(error, "Не удалось зарегистрироваться"));
+    } catch {
       setLoading(false);
     }
   };
@@ -159,7 +154,7 @@ export function RegisterPage() {
             <Alert variant="destructive">
               <AlertCircle />
               <AlertTitle>Регистрация недоступна</AlertTitle>
-              <AlertDescription>{validationError}</AlertDescription>
+              <AlertDescription>Проверьте ссылку для регистрации.</AlertDescription>
             </Alert>
           ) : (
             <form className="flex flex-col gap-4" onSubmit={onSubmit}>
@@ -175,7 +170,6 @@ export function RegisterPage() {
                   aria-invalid={Boolean(fieldErrors.username)}
                 />
                 <p className="text-xs text-muted-foreground">{USERNAME_HINT}</p>
-                {fieldErrors.username ? <p className="text-sm text-destructive">{fieldErrors.username}</p> : null}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -193,7 +187,6 @@ export function RegisterPage() {
                   aria-invalid={Boolean(fieldErrors.mark)}
                 />
                 <p className="text-xs text-muted-foreground">{MARK_HINT}</p>
-                {fieldErrors.mark ? <p className="text-sm text-destructive">{fieldErrors.mark}</p> : null}
               </div>
 
               <Alert variant="default">
@@ -206,13 +199,6 @@ export function RegisterPage() {
                 <AlertTitle>После входа</AlertTitle>
                 <AlertDescription>Ссылку для повторного входа можно скопировать в профиле.</AlertDescription>
               </Alert>
-
-              {submitError ? (
-                <Alert variant="destructive">
-                  <AlertCircle />
-                  <AlertTitle>{submitError}</AlertTitle>
-                </Alert>
-              ) : null}
 
               <Button type="submit" disabled={loading} className="w-full">
                 {loading ? "Регистрация…" : "Зарегистрироваться"}

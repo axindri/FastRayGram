@@ -4,7 +4,6 @@ import { FileText, Loader2 } from "lucide-react";
 import { fetchInvoices, fetchXuiClient } from "@/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { emptyPaginated } from "@/utils/pagination";
 import { INVOICES_PAGE_LIMIT, ROLE_LABELS } from "@/constants";
 import type { AdminInvoice, AdminUser, Paginated, XuiClient } from "@/types";
@@ -24,20 +23,20 @@ type UserDetailModalProps = {
 export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
   const [xuiClient, setXuiClient] = useState<XuiClient | null>(null);
   const [xuiLoading, setXuiLoading] = useState(false);
-  const [invoicesError, setInvoicesError] = useState<string | null>(null);
+  const [invoicesError, setInvoicesError] = useState(false);
 
   const [invoices, setInvoices] = useState<Paginated<AdminInvoice>>(() => emptyPaginated(INVOICES_PAGE_LIMIT));
   const [invoicesLoading, setInvoicesLoading] = useState(false);
 
   const loadInvoices = useCallback(async (page: number, userId: number) => {
     setInvoicesLoading(true);
-    setInvoicesError(null);
+    setInvoicesError(false);
 
     try {
       setInvoices(await fetchInvoices(page, INVOICES_PAGE_LIMIT, { userId }));
-    } catch (error) {
+    } catch {
       setInvoices(emptyPaginated(INVOICES_PAGE_LIMIT));
-      setInvoicesError(getApiErrorMessage(error, "Не удалось загрузить счета"));
+      setInvoicesError(true);
     } finally {
       setInvoicesLoading(false);
     }
@@ -46,7 +45,7 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
   useEffect(() => {
     if (!open || !user) {
       setXuiClient(null);
-      setInvoicesError(null);
+      setInvoicesError(false);
       setInvoices(emptyPaginated(INVOICES_PAGE_LIMIT));
       return;
     }
@@ -132,15 +131,13 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {invoicesError ? <p className="text-sm text-destructive">{invoicesError}</p> : null}
-
                 <PaginatedList
                   page={invoices.page}
                   pages={invoices.pages}
                   total={invoices.total}
                   loading={invoicesLoading}
                   empty={!invoices.items.length}
-                  emptyDescription="Счетов нет"
+                  emptyDescription={invoicesError ? "Список счетов недоступен" : "Счетов нет"}
                   entity="счетов"
                   minHeight={64}
                   onPageChange={(page) => void loadInvoices(page, user.id)}

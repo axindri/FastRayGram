@@ -8,7 +8,6 @@ import { ROLE_LABELS, USERNAME_MAX_LENGTH, type UserSearchField } from "@/consta
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
 import type { AdminUser, UserRole } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_LIMIT = 10;
@@ -72,7 +71,6 @@ export function UsernameAutocomplete({
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [error, setError] = useState("");
   const selectedValueRef = useRef<string | null>(null);
   const debouncedValue = useDebouncedValue(value.trim(), SEARCH_DEBOUNCE_MS);
 
@@ -85,7 +83,6 @@ export function UsernameAutocomplete({
 
     if (!shouldSearch || !filters) {
       setUsers([]);
-      setError("");
       setLoading(false);
       setOpen(false);
       return;
@@ -93,7 +90,6 @@ export function UsernameAutocomplete({
 
     let cancelled = false;
     setLoading(true);
-    setError("");
     setOpen(true);
 
     void fetchUsers(1, SEARCH_LIMIT, filters)
@@ -102,10 +98,10 @@ export function UsernameAutocomplete({
           setUsers(result.items);
         }
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (!cancelled) {
           setUsers([]);
-          setError(getApiErrorMessage(err, "Не удалось найти пользователей"));
+          setOpen(false);
         }
       })
       .finally(() => {
@@ -167,8 +163,6 @@ export function UsernameAutocomplete({
               <Loader2 className="size-4 animate-spin" />
               Поиск…
             </div>
-          ) : error ? (
-            <p className="px-2 py-1.5 text-sm text-destructive">{error}</p>
           ) : users.length ? (
             <ul className="flex max-h-56 flex-col overflow-y-auto" role="listbox">
               {users.map((user) => (

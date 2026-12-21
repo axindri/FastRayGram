@@ -218,11 +218,13 @@ export function ProfilePage() {
 
     if (!Number.isInteger(days) || days < minDays || days > maxDays) {
       setDaysError(`От ${minDays} до ${maxDays} дней`);
+      toast.error(`От ${minDays} до ${maxDays} дней`);
       return;
     }
 
     if (amount < minAmount || amount > maxAmount || amount % dayPrice !== 0) {
       setDaysError(`Сумма от ${formatAmount(minAmount)} до ${formatAmount(maxAmount)}`);
+      toast.error(`Сумма от ${formatAmount(minAmount)} до ${formatAmount(maxAmount)}`);
       return;
     }
 
@@ -298,7 +300,6 @@ export function ProfilePage() {
                       <span>{minDays} дн.</span>
                       <span>{maxDays} дн.</span>
                     </div>
-                    {daysError ? <p className="text-sm text-destructive">{daysError}</p> : null}
                   </div>
                 </form>
               </CardContent>

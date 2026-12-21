@@ -75,10 +75,33 @@ API снаружи только через nginx. Прямой `:8000` слуш�
 | `PAYMENT__*` | цена дня, срок, валюта |
 | `DB__*` | PostgreSQL |
 | `FRONTEND_PORT` / `APP_PORT` | порты на хосте |
-| `TELEGRAM__BOT_TOKEN` / `TELEGRAM__BOT_USERNAME` | токен и имя бота без @ |
+| `TELEGRAM__BOT_USERNAME` | имя Telegram-бота без @ |
 | `CHECK_INTERVAL_SEC` | интервал проверки оплат |
 
 Полный список: [`.env.example`](.env.example).
+
+## Отдельный Telegram-бот
+
+Бот запускается на любом сервере с доступом к общей PostgreSQL. На сервере бота заполните `bot/.env` по примеру `bot/.env.example`. Укажите адрес, порт, имя и учётные данные существующей базы, а также токен Telegram и имя бота. На основном сервере оставьте `TELEGRAM__BOT_USERNAME` в корневом `.env`.
+
+```bash
+cp bot/.env.example bot/.env
+# настройте bot/.env
+make start MODE=bot
+docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f telegram-bot
+```
+
+Для доступа к базе используйте приватную сеть или защищённый туннель с `DB__SSL_MODE=disable`. Если PostgreSQL доступен через публичную сеть, настройте TLS, сертификат и ограничьте доступ к порту IP-адресом сервера бота. Режим `verify-full` требует доверенный CA и совпадение имени хоста с сертификатом.
+
+Если между серверами нет приватной сети и PostgreSQL не настроен для TLS, можно использовать SSH-туннель на сервере бота. Например, для PostgreSQL на порту 5432 на основном сервере:
+
+```bash
+ssh -NT -L 127.0.0.1:15432:127.0.0.1:5432 user@main-server
+```
+
+В таком случае укажите в `bot/.env` значения `BOT_NETWORK_MODE=host`, `DB__HOST=127.0.0.1`, `DB__PORT=15432` и `DB__SSL_MODE=disable`. Туннель должен оставаться запущенным.
+
+При обновлении основного стека через `make restart` старый контейнер бота будет удалён. На один токен запускайте один экземпляр.
 
 ## Docs
 
