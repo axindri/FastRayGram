@@ -1,48 +1,48 @@
-# Архитектура бэкенда
+# Backend Architecture
 
-Основа — публичная документация [FastAPI Best Architecture](https://github.com/fastapi-practices/fastapi-best-architecture) и [структура приложения](https://github.com/fastapi-practices/fastapi-best-architecture/tree/master/backend/app/admin). Правила адаптированы под FastRayGram, его действующие контракты и самостоятельные фоновые процессы. Они хранятся в репозитории и доступны при работе без дополнительных подключений.
+Based on the public documentation of [FastAPI Best Architecture](https://github.com/fastapi-practices/fastapi-best-architecture) and its [application structure](https://github.com/fastapi-practices/fastapi-best-architecture/tree/master/backend/app/admin). These guidelines are adapted to FastRayGram, its existing contracts, and its independent background processes. They are stored in the repository and available without additional connections.
 
-## Структура
+## Structure
 
 ```text
 src/
-  main.py              # сборка FastAPI, lifecycle и обработчики
+  main.py              # FastAPI assembly, lifecycle, and handlers
   app/
-    router.py          # композиция роутеров, префикс /api и роли
-    accounts/          # аккаунты, регистрационные коды, профиль
-    billing/           # счета, платежи, хостинг и продление
-    notifications/     # сообщения и напоминания о подписке
-    security/          # challenges, ограничения, привязка Telegram
-    subscriptions/     # интеграция 3x-ui и управление подписками
-    system/            # конфигурация, мониторинг, баннеры
-  common/              # общие Pydantic-типы, поля, пагинация
-  core/                # settings, JWT, зависимости, обработка ошибок, кеш
-  database/            # Base, SessionLocal, engine, реестр моделей
+    router.py          # router composition, /api prefix, and roles
+    accounts/          # accounts, registration codes, profiles
+    billing/           # invoices, payments, hosting, and renewals
+    notifications/     # messages and subscription reminders
+    security/          # challenges, rate limits, Telegram linking
+    subscriptions/     # 3x-ui integration and subscription management
+    system/            # configuration, monitoring, banners
+  common/              # shared Pydantic types, fields, pagination
+  core/                # settings, JWT, dependencies, error handling, cache
+  database/            # Base, SessionLocal, engine, model registry
 ```
 
-Внутри каждого домена создавай только необходимые каталоги `api/`, `schema/`, `service/`, `crud/`, `model/`. Файлы должны называться по предметной области. `main.py` в корне экспортирует приложение для существующей точки входа `main:app`.
+Create only the necessary `api/`, `schema/`, `service/`, `crud/`, and `model/` directories within each domain. Name files according to their domain responsibilities. The root `main.py` exports the application for the existing `main:app` entry point.
 
-## Ответственность слоёв
+## Layer Responsibilities
 
-- `api` объявляет маршруты, принимает Pydantic-схемы и зависимости FastAPI, проверяет доступ на транспортном уровне, вызывает сервис и возвращает DTO. Композицию маршрутов и общие ролевые зависимости держи в `app/router.py`. Пути, методы, коды статусов, `detail`, параметры и форматы ответов являются контрактом.
-- `schema` описывает типизированные входные и выходные модели и валидацию. Отдельные схемы для создания, изменения и отображения данных. Не передавай ORM-модель напрямую клиенту.
-- `service` реализует сценарии, бизнес-условия, права на конкретный объект, координацию интеграций, преобразование моделей в DTO и границы транзакций. Другие домены используй через их сервисы или целевые методы чтения CRUD. Для простого поиска допустим прямой вызов CRUD из сервиса.
-- `crud` содержит SQLAlchemy-запросы, фильтры, сортировку, пагинацию, upsert и блокировки. Принимает `AsyncSession`, возвращает модели, строки результата или скалярные значения. Не вызывает сервисы, HTTP-клиенты и обработчики API и не завершает самостоятельную транзакцию.
-- `model` содержит ORM-таблицы, их индексы, ограничения и связи. Базовая модель в `database/base.py`, новые модели регистрируй в `database/models.py`, чтобы API и воркеры использовали одинаковый `metadata`.
-- `core` и `common` содержат инфраструктуру и общие примитивы. Общий код не импортирует API. `core/deps.py` связывает аутентификацию и получение сессии с сервисами; остальные модули импортируют `get_db` из `database/session.py`.
+- `api` declares routes, accepts Pydantic schemas and FastAPI dependencies, checks access at the transport layer, calls services, and returns DTOs. Keep router composition and shared role dependencies in `app/router.py`. Paths, methods, status codes, `detail`, parameters, and response formats are part of the contract.
+- `schema` defines typed input and output models and validation. Use separate schemas for creation, updates, and display. Never return ORM models directly to clients.
+- `service` implements use cases, business rules, object-level permissions, integration coordination, model-to-DTO conversion, and transaction boundaries. Access other domains through their services or focused CRUD read methods. A service may call CRUD directly for simple lookups.
+- `crud` contains SQLAlchemy queries, filters, sorting, pagination, upserts, and locks. It accepts an `AsyncSession` and returns models, result rows, or scalar values. It must not call services, HTTP clients, or API handlers, or independently commit a transaction.
+- `model` contains ORM tables, indexes, constraints, and relationships. The base model lives in `database/base.py`. Register new models in `database/models.py` so the API and workers share the same `metadata`.
+- `core` and `common` contain infrastructure and shared primitives. Shared code must not import the API layer. `core/deps.py` connects authentication and session acquisition to services. Other modules import `get_db` from `database/session.py`.
 
-## Реализация
+## Implementation
 
-- Используй Python 3.13, типизацию, async SQLAlchemy 2.x, Pydantic и существующий `uv.lock`. Существующие зависимости FastAPI и фабрики сервисов переиспользуй.
-- Используй явные импорты. Объединяй одинаковые SQL-запросы в целевые CRUD-методы, сохраняя фильтрацию, сортировку, идентичность и пагинацию. Не добавляй универсальный слой или интерфейс, если он не требуется нескольким сценариям.
-- При изменении сущности проверяй транзакцию, повторный вызов, конкурентные обновления и блокировки. Восстановление после сбоя внешнего сервиса проектируй с учётом идемпотентности. Особенно важны оплата, смена JWT, привязка Telegram, лимиты попыток и доставка уведомлений. Время для согласованных операций в БД получай через `database/clock.py`.
-- Сохраняй `HTTPException` и совместимые HTTP-ошибки через существующие обработчики. Не включай токены, персональные данные или ключи в диагностические сообщения. Ошибки провайдера обрабатывай через общий механизм `core/upstream.py`.
-- Внешний клиент работает в соответствующем сервисе или отдельном модуле транспорта. Проверяй таймауты, обработку сетевых ошибок и закрытие ресурсов. JWT, авторизацию и ограничения доступа сохраняй даже при рефакторинге.
-- `payment-worker` запускается отдельно и использует API `/api/admin/invoices/check`. `bot/main.py` собирает polling и delivery, `bot/client.py` работает с Telegram API, `bot/polling.py` принимает команды, `bot/delivery.py` доставляет уведомления. `bot/subscription.py` запускает периодическую проверку подписок. Новые циклы не запускай внутри FastAPI lifecycle.
-- Конфигурация и данные развёрнутых экземпляров совместимы с обновлением через `make update`. Проверяй изменения путей в Dockerfile, Compose и импортах обоих воркеров.
+- Use Python 3.13, type hints, async SQLAlchemy 2.x, Pydantic, and the existing `uv.lock`. Reuse existing FastAPI dependencies and service factories.
+- Use explicit imports. Consolidate identical SQL queries into focused CRUD methods while preserving filtering, sorting, identity, and pagination. Avoid generic layers or interfaces unless they serve multiple use cases.
+- When changing an entity, consider transaction boundaries, repeated calls, concurrent updates, and locks. Design recovery from upstream failures with idempotency in mind. Pay particular attention to payments, JWT rotation, Telegram linking, rate limits, and notification delivery. Use `database/clock.py` for timestamps that need to be consistent with database operations.
+- Preserve `HTTPException` behavior and compatible HTTP errors through the existing handlers. Keep tokens, personal data, and keys out of diagnostic messages. Handle provider errors through the shared mechanism in `core/upstream.py`.
+- Keep external clients in the relevant service or a separate transport module. Verify timeouts, network error handling, and resource cleanup. Preserve JWT behavior, authorization, and access restrictions during refactoring.
+- `payment-worker` runs independently and uses the `/api/admin/invoices/check` API. `bot/main.py` assembles polling and delivery, `bot/client.py` communicates with the Telegram API, `bot/polling.py` handles commands, and `bot/delivery.py` delivers notifications. `bot/subscription.py` runs periodic subscription checks. Keep new background loops outside the FastAPI lifecycle.
+- Keep deployed configuration and data compatible with updates through `make update`. When changing paths, verify the Dockerfiles, Compose files, and imports of both workers.
 
-## Проверка
+## Verification
 
-- Запускай `uv run python -c 'import main, bot.main, bot.subscription; print(len(main.app.openapi()["paths"]))'` из корня. Импорт не должен подключаться к внешним сервисам.
-- При изменении структуры сравнивай OpenAPI и PostgreSQL DDL, скомпилированный из общего `Base.metadata`; учитывай существующие индексы и ограничения.
-- Для затронутых операций проверяй успешный и ошибочный сценарии. Интеграционные проверки выполняй на отдельной временной БД с имитацией внешних провайдеров, без изменения данных работающего приложения.
+- Run `uv run python -c 'import main, bot.main, bot.subscription; print(len(main.app.openapi()["paths"]))'` from the repository root. Imports must not connect to external services.
+- When changing the architecture, compare OpenAPI and PostgreSQL DDL compiled from the shared `Base.metadata`, including existing indexes and constraints.
+- Verify success and error cases for affected operations. Run integration checks against a separate temporary database with mocked external providers, preserving the data of the running application.

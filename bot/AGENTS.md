@@ -1,7 +1,7 @@
-# Автономные Telegram-процессы
+# Standalone Telegram Processes
 
-Применяй правила [`src/AGENTS.md`](../src/AGENTS.md). Обработка команд и доставка уведомлений разделены между `polling.py` и `delivery.py`, Telegram API — в `client.py`. Используй запросы из доменных `crud` бэкенда, общую модель данных и `SessionLocal`.
+Follow [`src/AGENTS.md`](../src/AGENTS.md). Command handling and notification delivery are separated into `polling.py` and `delivery.py`. The Telegram API client is in `client.py`. Use the backend domain CRUD queries, shared data models, and `SessionLocal`.
 
-- Два независимых сервиса запускаются через `make start MODE=bot`. Настройки тиков и Telegram находятся в `bot/.env`.
-- Сохраняй обработку сообщений только после старта бота, правила попыток, одноразовые challenges, время успешной доставки, прекращение постоянных ошибок отправки и отсутствие повторных напоминаний.
-- Для новых модулей обновляй `bot/Dockerfile`. Не добавляй секреты в образы и репозиторий.
+- The two independent services start through `make start MODE=bot`. Polling intervals and Telegram settings are configured in `bot/.env`.
+- Preserve message handling only for messages received after bot startup, attempt limits, single-use challenges, successful delivery timestamps, termination of retries for permanent delivery failures, and prevention of duplicate reminders.
+- Update `bot/Dockerfile` when adding modules. Keep secrets out of container images and the repository.

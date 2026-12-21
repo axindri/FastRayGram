@@ -1,15 +1,15 @@
-# FastRayGram — правила работы с проектом
+# FastRayGram Project Guidelines
 
-## Область применения
+## Scope
 
-- Бэкенд и структура Python-кода описаны в [`src/AGENTS.md`](src/AGENTS.md). Эти правила также действуют для `main.py` и сервисов в `bot/`.
-- Фронтенд описан в [`frontend/AGENTS.md`](frontend/AGENTS.md). Перед изменением интерфейса применяй правила shadcn/ui и Web Interface Guidelines из этого файла.
-- При изменении сквозного сценария (например, оплаты или привязки Telegram) проверяй соответствующие домены бэкенда, фронтенда и фоновых процессов.
+- Backend and Python architecture rules are defined in [`src/AGENTS.md`](src/AGENTS.md). They also apply to `main.py` and the services in `bot/`.
+- Frontend rules are defined in [`frontend/AGENTS.md`](frontend/AGENTS.md). Apply its shadcn/ui and Web Interface Guidelines before modifying the interface.
+- When changing an end-to-end workflow, such as payments or Telegram linking, review the relevant backend, frontend, and background process domains.
 
-## Общие соглашения
+## General Conventions
 
-- Сохраняй контракт публичного API, действующие роли и существующие данные, если задача не предусматривает их изменение.
-- Конфигурация приложения берётся из корневого `.env`, настройки автономных Telegram-процессов — из `bot/.env`. Обновляй соответствующий `.env.example`, если добавляешь параметры. Реальные секреты не включай в Git и логи.
-- Основные точки запуска: `make start`, `make restart`, `make update`, `make stop`. Для автономного бота используй `MODE=bot`. При остановке и пересборке сохраняй данные PostgreSQL. Не используй `down -v`.
-- При изменении БД подготовь SQL-миграцию для существующего PostgreSQL в `migrations/` и учитывай данные старой схемы. Этот каталог исключён из Git по соглашению проекта.
-- Проверяй реальные точки входа. Изменения Python проверяй запуском приложения и импортом затронутых воркеров, изменения TypeScript — `npm run build` и `npm run lint` из `frontend/`. При изменении схемы сверяй DDL; при рефакторинге API сравнивай OpenAPI до и после.
+- Preserve the public API contract, existing roles, and stored data unless the task requires changes to them.
+- Application configuration comes from the root `.env`. Standalone Telegram processes use `bot/.env`. Update the corresponding `.env.example` when adding settings. Keep real secrets out of Git and logs.
+- The primary commands are `make start`, `make restart`, `make update`, and `make stop`. Use `MODE=bot` for the standalone bot. Preserve PostgreSQL data when stopping or rebuilding containers. Never use `down -v`.
+- For database changes, prepare an SQL migration for the existing PostgreSQL database in `migrations/` and account for data from the previous schema. This directory is excluded from Git by project convention.
+- Verify the actual entry points. For Python changes, start the application and import the affected workers. For TypeScript changes, run `npm run build` and `npm run lint` from `frontend/`. Review DDL when changing the schema and compare OpenAPI before and after API refactoring.
