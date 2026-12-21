@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { toastFetchError } from "@/utils/apiError";
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [token, setToken] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,8 @@ export function LoginPage() {
 
     try {
       await login(token.trim());
-      navigate("/profile", { replace: true });
+      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+      navigate(from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/profile", { replace: true });
     } catch (error) {
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
         toast.error("Неверный токен");

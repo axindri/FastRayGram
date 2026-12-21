@@ -1,5 +1,7 @@
 import { ExternalLink, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { linkTelegram, unlinkTelegram } from "@/api";
 import { useAuth } from "@/auth";
@@ -16,7 +18,33 @@ export function TelegramSection() {
   const { config, loading } = useAppConfig();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const processedCode = useRef("");
   const botUrl = config?.telegram_bot_url;
+
+  useEffect(() => {
+    const challengeCode = searchParams.get("telegram_code")?.trim() ?? "";
+    if (!challengeCode || !user || user.role === "superuser" || user.telegram_verified || processedCode.current === challengeCode) {
+      return;
+    }
+
+    processedCode.current = challengeCode;
+    setCode(challengeCode);
+    const cleanParams = new URLSearchParams(searchParams);
+    cleanParams.delete("telegram_code");
+    setSearchParams(cleanParams, { replace: true });
+    setBusy(true);
+    void linkTelegram(challengeCode)
+      .then(async () => {
+        setCode("");
+        toast.success("Telegram привязан");
+        await refreshUser();
+      })
+      .catch(() => {
+        // The shared API handler displays the error and the code stays in the field for retry.
+      })
+      .finally(() => setBusy(false));
+  }, [refreshUser, searchParams, setSearchParams, user]);
 
   if (!user || user.role === "superuser") {
     return <p className="text-sm text-muted-foreground">Привязка доступна только для личных профилей.</p>;

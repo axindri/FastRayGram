@@ -14,6 +14,7 @@ class BotSettings(BaseSettings):
 
     bot_token: SecretStr = SecretStr("")
     bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
+    web_app_url: str = ""
     notification_check_interval_sec: int = Field(default=60, gt=0)
 
 

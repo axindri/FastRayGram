@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import time
+from urllib.parse import urlencode
 
 import httpx
 from asyncpg import InterfaceError, PostgresError
@@ -71,10 +72,17 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
     if command in ("/start", f"/start@{bot_settings.bot_username.lower()}"):
         async with SessionLocal() as db:
             code = await issue_challenge(db, telegram_id, sender.get("username"))
+        link = ""
+        if bot_settings.web_app_url.strip():
+            query = urlencode({"telegram_code": code})
+            link_url = f"{bot_settings.web_app_url.rstrip('/')}/settings/notifications?{query}"
+            link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
+            link = f"\n\n[Привязать Telegram автоматически]({link_url})"
         text = (
-            f"*Код привязки Fast Ray Gram*\n\n```\n{code}\n```\n\n"
+            f"*Привязка Telegram к Fast Ray Gram*{link}\n\n"
+            f"Код для ручной привязки:\n```\n{code}\n```\n\n"
             f"Действует {int(CODE_TTL.total_seconds() / 60)} минут\\. "
-            "Вставьте его в свой профиль\\. Никому не передавайте код\\."
+            "Никому не передавайте код\\."
         )
         await call(client, "sendMessage", chat_id=telegram_id, text=text, parse_mode="MarkdownV2")
         return
