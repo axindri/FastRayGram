@@ -34,24 +34,27 @@ export function SettingsNotificationsPage() {
   };
 
   return (
-    <>
+    <div className="flex w-full max-w-2xl flex-col gap-4 sm:gap-6">
+      <TelegramSection />
       <SectionCard title="Куда доставлять">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+            <div className="min-w-0 space-y-1">
               <Label htmlFor="telegram-notifications">Доставка в Telegram</Label>
-              <p className="text-sm text-muted-foreground">Личные сообщения и напоминания за 24, 12 и 1 час до окончания подписки.</p>
+              <p className="text-sm text-muted-foreground">{enabled ? "Включена" : "Отключена"}</p>
             </div>
             <Switch id="telegram-notifications" checked={enabled} disabled={saving} onCheckedChange={(checked) => void save(checked)} />
           </div>
-          {!user.telegram_verified ? (
+          <p className="text-sm text-muted-foreground">
+            Личные уведомления и напоминания за 24, 12 и 1 час до окончания подписки.
+          </p>
+          {enabled && !user.telegram_verified ? (
             <p className="text-sm text-muted-foreground">
-              Привяжите Telegram ниже, чтобы получать уведомления.
+              Новые уведомления будут приходить после привязки Telegram.
             </p>
           ) : null}
         </div>
       </SectionCard>
-      <TelegramSection />
-    </>
+    </div>
   );
 }

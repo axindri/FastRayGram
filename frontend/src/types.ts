@@ -120,14 +120,6 @@ export type AdminUser = {
   telegram_verified_at: string | null;
 };
 
-export type TelegramBinding = {
-  user_id: number;
-  username: string;
-  telegram_id: number;
-  telegram_username: string | null;
-  telegram_verified_at: string | null;
-};
-
 export type Challenge = {
   action: string;
   subject: string;
@@ -136,15 +128,6 @@ export type Challenge = {
   active: boolean;
   expires_at: string;
   updated_at: string;
-};
-
-export type RateLimit = {
-  user_id: number;
-  username: string;
-  action: string;
-  attempts: number;
-  reset_at: string;
-  active: boolean;
 };
 
 export type UpdateUserRoleResponse = {

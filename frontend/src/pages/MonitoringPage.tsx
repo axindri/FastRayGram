@@ -339,37 +339,36 @@ export function MonitoringPage() {
         <EntityInfo status={xuiStatus} href={links?.xui_panel_url} />
       </SectionCard>
 
-      <SectionCard title="Hosting">
-        <div className="flex flex-col gap-4">
-          <EntityInfo
-            status={hostingStatus}
-            href={links?.servers_url}
-            balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
-            nextCharge={nextCharge?.at}
-            nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
-          />
+      <section aria-label="Хостинг" className="flex min-w-0 flex-col gap-3">
+        <SectionCard title="Hosting">
+          <div className="flex flex-col gap-4">
+            <EntityInfo
+              status={hostingStatus}
+              href={links?.servers_url}
+              balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
+              nextCharge={nextCharge?.at}
+              nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
+            />
 
-          {showHostingData && finances && servers ? (
-            <>
-              {servers.items.length ? (
-                <div className="flex flex-col gap-3">
-                  {servers.items.map((server) => (
-                    <HostingServerCard key={server.id} server={server} currency={servers.currency} decimalPlaces={servers.decimal_places} />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Серверов пока нет</p>
-              )}
-            </>
-          ) : null}
+            {!showHostingData && loading ? (
+              <div className="flex justify-center py-6">
+                <Loader2 className="size-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : null}
+          </div>
+        </SectionCard>
 
-          {!showHostingData && loading ? (
-            <div className="flex justify-center py-6">
-              <Loader2 className="size-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : null}
-        </div>
-      </SectionCard>
+        {showHostingData && servers ? (
+          <>
+            <h3 className="px-1 pt-1 text-sm font-medium text-muted-foreground">Серверы хостинга</h3>
+            {servers.items.length ? servers.items.map((server) => (
+              <HostingServerCard key={server.id} server={server} currency={servers.currency} decimalPlaces={servers.decimal_places} />
+            )) : (
+              <p className="px-1 text-sm text-muted-foreground">Серверов пока нет</p>
+            )}
+          </>
+        ) : null}
+      </section>
     </div>
   );
 }

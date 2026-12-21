@@ -19,7 +19,7 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { BannerPage } from "@/pages/BannerPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
-import { ChallengesPage, RateLimitsPage, TelegramBindingsPage } from "@/pages/SecurityPage";
+import { ChallengesPage } from "@/pages/SecurityPage";
 import { SettingsNotificationsPage } from "@/pages/SettingsNotificationsPage";
 import { SettingsAppearancePage } from "@/pages/SettingsAppearancePage";
 import { TooManyRequestsPage } from "@/pages/TooManyRequestsPage";
@@ -88,10 +88,9 @@ export function AppRoutes() {
           </Route>
 
           <Route path="/security" element={<NavAdminOutletLayout fallbackTitle="Безопасность" />}>
-            <Route index element={<Navigate to="/security/telegram" replace />} />
-            <Route path="telegram" element={<TelegramBindingsPage />} />
+            <Route index element={<Navigate to="/security/challenges" replace />} />
             <Route path="challenges" element={<ChallengesPage />} />
-            <Route path="rate-limits" element={<RateLimitsPage />} />
+            <Route path="*" element={<Navigate to="/security/challenges" replace />} />
           </Route>
 
           <Route path="/users" element={<NavAdminOutletLayout fallbackTitle="Пользователи" />}>
