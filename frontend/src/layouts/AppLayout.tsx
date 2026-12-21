@@ -58,7 +58,7 @@ export function AppLayout() {
         <TopPageBanners />
         <SidebarProvider>
           <AppSidebar />
-          <SidebarInset>
+          <SidebarInset className="min-w-0">
             <header className="flex h-16 shrink-0 items-center px-4 lg:px-8">
               <div className="app-main-inner flex w-full items-center gap-2">
                 <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">{title}</h1>

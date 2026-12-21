@@ -34,7 +34,7 @@ export function SettingsNotificationsPage() {
   };
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-4 sm:gap-6">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <TelegramSection />
       <SectionCard title="Куда доставлять">
         <div className="flex flex-col gap-3">
