@@ -6,6 +6,8 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BADGE_STYLES } from "@/lib/badge-styles";
+import { cn } from "@/lib/utils";
 import type { Paginated } from "@/types";
 import { formatDate } from "@/utils/datetime";
 import { emptyPaginated } from "@/utils/pagination";
@@ -82,7 +84,12 @@ export function TelegramBindingsPage() {
       cells={(item) => [
         item.user_id, item.username, item.telegram_id,
         item.telegram_username ? `@${item.telegram_username}` : "—",
-        <Badge variant={item.telegram_verified_at ? "default" : "outline"}>{item.telegram_verified_at ? "Подключён" : "Ожидает подтверждения"}</Badge>,
+        <Badge
+          variant="outline"
+          className={cn(item.telegram_verified_at ? BADGE_STYLES.success : BADGE_STYLES.warning)}
+        >
+          {item.telegram_verified_at ? "Подключён" : "Ожидает подтверждения"}
+        </Badge>,
         formatDate(item.telegram_verified_at),
       ]}
     />
@@ -114,7 +121,9 @@ export function RateLimitsPage() {
       rowKey={(item) => JSON.stringify([item.user_id, item.action])}
       cells={(item) => [
         item.user_id, item.username, item.action, item.attempts,
-        <Badge variant={item.active ? "default" : "outline"}>{item.active ? "Период активен" : "Период истёк"}</Badge>,
+        <Badge variant="outline" className={cn(item.active ? BADGE_STYLES.success : BADGE_STYLES.error)}>
+          {item.active ? "Период активен" : "Период истёк"}
+        </Badge>,
         formatDate(item.reset_at),
       ]}
     />
