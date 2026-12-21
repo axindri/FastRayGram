@@ -2,7 +2,7 @@ import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 
 export type NavSection = "main" | "admin" | "settings";
 
-export const APP_VERSION = "v5.0.0";
+export const APP_VERSION = "v6.0.0";
 export const TOKEN_KEY = "authToken";
 export const TOKEN_AUTO_RENEW_KEY = "tokenAutoRenew";
 export const TOKEN_AUTO_RENEW_MS = 24 * 60 * 60 * 1000;
