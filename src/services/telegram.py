@@ -9,8 +9,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.telegram import TelegramChallenge, TelegramLinkAttempts
+from src.models.telegram import TelegramChallenge
 from src.models.users import User
+from src.services.rate_limits import count_attempt
 
 CODE_TTL = timedelta(minutes=10)
 ATTEMPT_WINDOW = timedelta(minutes=5)
@@ -64,26 +65,17 @@ async def _lock_user(db: AsyncSession, user: User) -> User:
     return locked
 
 
-async def _count_attempt(db: AsyncSession, user_id: int) -> None:
-    # Serialized by the user row lock, shared across API processes.
-    now = await db.scalar(select(func.clock_timestamp()))
-    counter = await db.get(TelegramLinkAttempts, user_id)
-    if counter is None:
-        counter = TelegramLinkAttempts(user_id=user_id, attempts=0, reset_at=now + ATTEMPT_WINDOW)
-        db.add(counter)
-    elif counter.reset_at <= now:
-        counter.attempts = 0
-        counter.reset_at = now + ATTEMPT_WINDOW
-    if counter.attempts >= MAX_ATTEMPTS:
-        raise HTTPException(429, "Слишком много попыток. Попробуйте позже.")
-    counter.attempts += 1
-
-
 async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
     user = await _lock_user(db, user)
     if user.telegram_verified_at is not None:
         raise HTTPException(409, "Сначала отвяжите текущий Telegram.")
-    await _count_attempt(db, user.id)
+    await count_attempt(
+        db,
+        user_id=user.id,
+        action="telegram_link",
+        limit=MAX_ATTEMPTS,
+        window=ATTEMPT_WINDOW,
+    )
 
     codes = CODE_PATTERN.findall(message)
     challenge = None
