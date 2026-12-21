@@ -93,7 +93,19 @@ async def check_user(xui: XuiService, user_id: int, username: str) -> bool:
             await sync_reminder(db, user_id, expires_at)
         return True
     except Exception as exc:
-        logger.warning("Could not check subscription reminders for user %s (%s)", user_id, type(exc).__name__)
+        original = getattr(exc, "orig", None)
+        if original is not None:
+            sqlstate = getattr(original, "sqlstate", None)
+            message = getattr(original, "message", None) or str(original)
+            logger.warning(
+                "Could not check subscription reminders for user %s (%s, SQLSTATE %s: %s)",
+                user_id,
+                type(exc).__name__,
+                sqlstate or "unknown",
+                message[:300],
+            )
+        else:
+            logger.warning("Could not check subscription reminders for user %s (%s)", user_id, type(exc).__name__)
         return False
 
 
