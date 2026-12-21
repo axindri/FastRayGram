@@ -73,7 +73,6 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-
   frontend:
     build:
       context: .
@@ -101,21 +100,3 @@ services:
       app:
         condition: service_started
     restart: unless-stopped
-
-  subscription-worker:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.dev
-    container_name: fast-ray-gram-subscription-worker
-    command: [".venv/bin/python", "-m", "src.workers.subscription"]
-    env_file:
-      - .env
-    environment:
-      DB__HOST: postgres
-      DB__PORT: 5432
-    depends_on:
-      app:
-        condition: service_healthy
-    restart: unless-stopped
-    volumes:
-      - ./src:/app/src

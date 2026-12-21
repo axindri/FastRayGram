@@ -12,9 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import bot_settings
 from src.core.logger import logger
-from src.core.settings import settings
-from src.models.notifications import Notification
 from src.models.challenges import Challenge
+from src.models.notifications import Notification, SubscriptionReminderDelivery
 from src.models.users import User
 from src.services.db import SessionLocal, engine
 from src.services.telegram import CODE_TTL, issue_challenge
@@ -69,7 +68,7 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
 
     parts = message.get("text", "").split(maxsplit=1)
     command = parts[0].lower() if parts else ""
-    if command in ("/start", f"/start@{settings.telegram.bot_username.lower()}"):
+    if command in ("/start", f"/start@{bot_settings.bot_username.lower()}"):
         async with SessionLocal() as db:
             code = await issue_challenge(db, telegram_id, sender.get("username"))
         text = (
@@ -79,7 +78,7 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
         )
         await call(client, "sendMessage", chat_id=telegram_id, text=text, parse_mode="MarkdownV2")
         return
-    elif command in ("/id", f"/id@{settings.telegram.bot_username.lower()}"):
+    elif command in ("/id", f"/id@{bot_settings.bot_username.lower()}"):
         text = f"Ваш Telegram ID: {telegram_id}"
     else:
         text = "Отправьте /start, чтобы получить код привязки, или /id, чтобы узнать Telegram ID."
@@ -130,13 +129,10 @@ async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
 
     notification, telegram_id, version, enabled = row
     error = None
-    now = await db.scalar(select(func.clock_timestamp()))
     if not enabled:
         error = "disabled"
     elif not telegram_id or version != notification.telegram_link_version:
         error = "binding_changed"
-    elif notification.subscription_expires_at and notification.subscription_expires_at <= now:
-        error = "subscription_expired"
     else:
         try:
             await call(client, "sendMessage", chat_id=telegram_id, text=f"{notification.title}\n\n{notification.body}")
@@ -149,6 +145,13 @@ async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
     processed_at = await db.scalar(select(func.clock_timestamp()))
     if error is None:
         notification.telegram_sent_at = processed_at
+        reminder = await db.scalar(
+            select(SubscriptionReminderDelivery).where(
+                SubscriptionReminderDelivery.notification_id == notification.id
+            )
+        )
+        if reminder is not None:
+            reminder.sent_at = processed_at
     else:
         notification.telegram_failed_at = processed_at
         notification.telegram_error = error
@@ -168,7 +171,7 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
                     await db.commit()
                     next_cleanup = loop.time() + 60
                 delivered = await deliver_one(db, client)
-            await asyncio.sleep(0.05 if delivered else 60)
+            await asyncio.sleep(0.05 if delivered else bot_settings.notification_check_interval_sec)
         except BotError as exc:
             logger.warning("Telegram delivery failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
@@ -183,14 +186,14 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
 async def main() -> None:
     started_at = int(time.time())
     token = bot_settings.bot_token.get_secret_value().strip()
-    if not token or not settings.telegram.bot_username:
+    if not token or not bot_settings.bot_username:
         raise SystemExit("Set TELEGRAM__BOT_TOKEN and TELEGRAM__BOT_USERNAME in bot/.env")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     base_url = f"https://api.telegram.org/bot{token}/"
     try:
         async with httpx.AsyncClient(base_url=base_url) as client:
             identity = await wait_for_identity(client)
-            if identity["username"].lower() != settings.telegram.bot_username.lower():
+            if identity["username"].lower() != bot_settings.bot_username.lower():
                 raise SystemExit("TELEGRAM__BOT_USERNAME does not match the token")
             logger.info("Telegram bot started")
             async with asyncio.TaskGroup() as group:

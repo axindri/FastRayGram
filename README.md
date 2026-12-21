@@ -54,11 +54,8 @@ make stop      # остановить контейнеры
 
 ```
 Browser → nginx (frontend + /api) → FastAPI → PostgreSQL
-                ↑
-         payment-worker
-
-subscription-worker → 3X-UI + PostgreSQL
-telegram-bot → Telegram + PostgreSQL
+payment-worker → FastAPI + PostgreSQL + 3X-UI
+bot server → telegram-bot + subscription-worker → Telegram + 3X-UI + PostgreSQL
 ```
 
 API снаружи только через nginx. Прямой `:8000` слушает `127.0.0.1`. Rate limit на `/api`: **20 r/s** и **300 r/m** с IP → `429` / страница `/too-many-requests`.
@@ -75,21 +72,26 @@ API снаружи только через nginx. Прямой `:8000` слуш�
 | `PAYMENT__*` | цена дня, срок, валюта |
 | `DB__*` | PostgreSQL |
 | `FRONTEND_PORT` / `APP_PORT` | порты на хосте |
-| `TELEGRAM__BOT_USERNAME` | имя Telegram-бота без @ |
+| `APP__TELEGRAM_BOT_USERNAME` | имя бота без @ для ссылки в кабинете |
 | `CHECK_INTERVAL_SEC` | интервал проверки оплат |
 
 Полный список: [`.env.example`](.env.example).
 
 ## Отдельный Telegram-бот
 
-Бот запускается на любом сервере с доступом к общей PostgreSQL. На сервере бота заполните `bot/.env` по примеру `bot/.env.example`. Укажите адрес, порт, имя и учётные данные существующей базы, а также токен Telegram и имя бота. На основном сервере оставьте `TELEGRAM__BOT_USERNAME` в корневом `.env`.
+Бот и уведомлятор подписок запускаются на сервере с доступом к Telegram, 3X-UI и общей PostgreSQL. Для обоих контейнеров используются один `bot/docker-compose.yml` и один `bot/.env`. Скопируйте шаблон и задайте в нём Telegram-токен и имя бота, параметры подключения к базе и 3X-UI, сетевой режим и интервалы.
 
 ```bash
 cp bot/.env.example bot/.env
 # настройте bot/.env
 make start MODE=bot
 docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f telegram-bot
+docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f subscription-worker
 ```
+
+В корневом `.env` имя бота для ссылки в кабинете задаётся отдельно через `APP__TELEGRAM_BOT_USERNAME`. Параметры Telegram-процесса находятся только в `bot/.env`.
+
+`SUBSCRIPTION__CHECK_INTERVAL_SEC` задаёт паузу между проходами по пользователям. `SUBSCRIPTION__REQUEST_INTERVAL_SEC` задаёт паузу между успешными проверками 3X-UI. Записи об успешно отправленных напоминаниях хранятся в `subscription_reminder_deliveries`.
 
 Для доступа к базе используйте приватную сеть или защищённый туннель с `DB__SSL_MODE=disable`. Если PostgreSQL доступен через публичную сеть, настройте TLS, сертификат и ограничьте доступ к порту IP-адресом сервера бота. Режим `verify-full` требует доверенный CA и совпадение имени хоста с сертификатом.
 

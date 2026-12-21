@@ -19,7 +19,7 @@ async def link(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(profile_user),
 ) -> None:
-    if not settings.telegram.bot_url:
+    if not settings.app.telegram_bot_url:
         raise HTTPException(503, "Telegram временно недоступен.")
     await link_telegram(db, user, payload.code)
 

@@ -75,7 +75,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
     logging: *default-logging
-
   frontend:
     build:
       context: .
@@ -103,22 +102,5 @@ services:
     depends_on:
       app:
         condition: service_started
-    restart: unless-stopped
-    logging: *default-logging
-
-  subscription-worker:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    container_name: frg-subscription-worker
-    command: [".venv/bin/python", "-m", "src.workers.subscription"]
-    env_file:
-      - .env
-    environment:
-      DB__HOST: postgres
-      DB__PORT: 5432
-    depends_on:
-      app:
-        condition: service_healthy
     restart: unless-stopped
     logging: *default-logging
