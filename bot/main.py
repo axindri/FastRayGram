@@ -81,10 +81,9 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
         link_url = f"{web_app_url}/settings/notifications?{query}"
         link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
         text = (
-            "Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
+            "📲 Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
             f"🔗 [Привязать Telegram]({link_url})\n\n"
-            f"⏳ Ссылка действует *{int(CODE_TTL.total_seconds() / 60)} минут*\\.\n"
-            "🔒 Никому не передавайте эту ссылку\\."
+            f"⏳ Ссылка действует *{int(CODE_TTL.total_seconds() / 60)} минут*\\."
         )
         await call(
             client,
