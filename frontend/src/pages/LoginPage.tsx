@@ -7,8 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { ApiError } from "@/api";
 import { useAuth } from "@/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { toastFetchError } from "@/utils/apiError";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -32,8 +34,12 @@ export function LoginPage() {
     try {
       await login(token.trim());
       navigate("/profile", { replace: true });
-    } catch {
-      toast.error("Неверный токен");
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        toast.error("Неверный токен");
+      } else {
+        toastFetchError(error);
+      }
     } finally {
       setLoading(false);
     }

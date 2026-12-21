@@ -53,13 +53,13 @@ export function RegistrationPage() {
       return;
     }
 
-    if (validDays < 1 || validDays > 365) {
+    if (!Number.isInteger(validDays) || validDays < 1 || validDays > 365) {
       setValidDaysError("От 1 до 365 дней");
       toast.error("От 1 до 365 дней");
       return;
     }
 
-    if (maxRegistrations < 0 || maxRegistrations > 10000) {
+    if (!Number.isInteger(maxRegistrations) || maxRegistrations < 0 || maxRegistrations > 10000) {
       setMaxRegistrationsError("От 0 до 10000 (0 — без лимита)");
       toast.error("От 0 до 10000 (0 — без лимита)");
       return;
@@ -110,7 +110,7 @@ export function RegistrationPage() {
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю">
-        <form className="flex flex-col gap-4" onSubmit={onCreate}>
+        <form className="flex flex-col gap-4" onSubmit={onCreate} noValidate>
           <div className="flex flex-col gap-2">
             <Label htmlFor="valid-days">Срок действия кода, дней</Label>
             <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />

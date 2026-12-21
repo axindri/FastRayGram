@@ -60,12 +60,12 @@ uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 ├── main.py
 ├── src/
-│   ├── bot.py        # Telegram polling and notifications
 │   ├── api/          # routes
 │   ├── core/         # settings, deps
 │   ├── models/       # SQLAlchemy
 │   ├── schemas/      # Pydantic DTO
 │   └── services/
+├── bot/              # отдельный Telegram-бот и Docker Compose
 ├── frontend/         # React SPA
 ├── docker/           # Dockerfiles, nginx, worker
 ├── docker-compose.yml
