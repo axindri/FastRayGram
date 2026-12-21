@@ -8,6 +8,7 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
+import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -40,6 +41,7 @@ export function UsersAllPage() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [actionUserId, setActionUserId] = useState<number | null>(null);
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
+  const [detailAction, setDetailAction] = useState<UserAction>();
   const [view, setView] = useState<ListViewMode>("table");
 
   const filters = useMemo<UserListFilters>(() => ({
@@ -151,18 +153,28 @@ export function UsersAllPage() {
     }
   };
 
+  const managementFor = (item: AdminUser): UserManagementProps => ({
+    roleOptions,
+    actionUserId,
+    onDelete: onDeleteUser,
+    onRefreshLink: onRefreshUserLink,
+    onUpdateRole: onUpdateUserRole,
+    onUpdateMark: onUpdateUserMark,
+    onUpdateTelegram: currentUser?.role === "superuser" || (currentUser?.role === "admin" && (item.role === "user" || item.id === currentUser.id)) ? onUpdateUserTelegram : undefined,
+  });
+
+  const openDetail = (item: AdminUser, action?: UserAction) => {
+    setDetailAction(action);
+    setDetailUser(item);
+  };
+
   const cardFor = (item: AdminUser, preview = false) => (
     <UserCard
       key={item.id}
       user={item}
-      roleOptions={roleOptions}
-      actionUserId={actionUserId}
-      onView={preview ? undefined : setDetailUser}
-      onDelete={onDeleteUser}
-      onRefreshLink={onRefreshUserLink}
-      onUpdateRole={onUpdateUserRole}
-      onUpdateMark={onUpdateUserMark}
-      onUpdateTelegram={currentUser?.role === "superuser" || (currentUser?.role === "admin" && (item.role === "user" || item.id === currentUser.id)) ? onUpdateUserTelegram : undefined}
+      {...managementFor(item)}
+      initialAction={preview ? detailAction : undefined}
+      onView={preview ? undefined : openDetail}
     />
   );
 
@@ -232,7 +244,12 @@ export function UsersAllPage() {
             { label: "Роль", render: (item) => <Badge variant="outline">{ROLE_LABELS[item.role]}</Badge> },
             { label: "Telegram", render: (item) => <Badge variant="outline" className={item.telegram_verified_at ? BADGE_STYLES.success : BADGE_STYLES.muted}>{item.telegram_verified_at ? "Подключён" : "Не подключён"}</Badge> },
             { label: "Заметка", render: (item) => <span className="block max-w-40 truncate" title={item.mark}>{item.mark || "—"}</span> },
-            { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailUser(item)}><Eye data-icon="inline-start" /> Открыть</Button> },
+            { label: "Действия", align: "right", render: (item) => (
+              <div className="flex items-center justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => openDetail(item)}><Eye data-icon="inline-start" /> Открыть</Button>
+                <UserActionsMenu user={item} {...managementFor(item)} onAction={(action) => openDetail(item, action)} />
+              </div>
+            ) },
           ]}
         />
       </PaginatedList>

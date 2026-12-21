@@ -3,53 +3,37 @@ import { DetailGrid } from "@/components/DetailValue";
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Ellipsis, Eye, Link, MessageCircle, Pencil, StickyNote, Trash2 } from "lucide-react";
+import { Eye } from "lucide-react";
 
 import {
   AlertDialog,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent, DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MARK_MAX_LENGTH, ROLE_LABELS } from "@/constants";
-import type { AdminUser, UserRole } from "@/types";
+import type { AdminUser } from "@/types";
+import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
 
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
 
-type RoleOption = {
-  value: UserRole;
-  label: string;
-};
-
 type EditMode = "none" | "role" | "mark" | "telegram";
 type PendingConfirm = "refresh" | "delete" | "unlink" | null;
 
-type UserCardProps = {
+type UserCardProps = UserManagementProps & {
   user: AdminUser;
   compact?: boolean;
-  roleOptions?: RoleOption[];
-  actionUserId?: number | null;
+  initialAction?: UserAction;
   onView?: (user: AdminUser) => void;
-  onDelete?: (id: number) => void;
-  onRefreshLink?: (id: number) => Promise<string>;
-  onUpdateRole?: (id: number, role: "user" | "admin") => Promise<{ user: AdminUser; authLink: string }>;
-  onUpdateMark?: (id: number, mark: string) => Promise<void>;
-  onUpdateTelegram?: (id: number, telegramId: number | null) => Promise<void>;
 };
 
 export function UserCard({
   user,
   compact = false,
+  initialAction,
   roleOptions = [],
   actionUserId = null,
   onView,
@@ -69,22 +53,22 @@ export function UserCard({
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   const isActionLoading = actionUserId === user.id;
-  const canManage = user.role !== "superuser";
-  const canEditRole =
-    canManage &&
-    Boolean(onUpdateRole) &&
-    roleOptions.length > 0 &&
-    !(user.role === "admin" && !roleOptions.some((option) => option.value === "admin"));
-  const canEditMark = canManage && Boolean(onUpdateMark);
-  const canEditTelegram = canManage && Boolean(onUpdateTelegram);
   const editing = editMode !== "none";
-  const showActions = Boolean((onDelete && canManage) || (onRefreshLink && canManage) || canEditRole || canEditMark || canEditTelegram);
+
+  const handleAction = (action: UserAction) => {
+    if (action === "role" || action === "mark" || action === "telegram") {
+      setEditMode(action);
+    } else {
+      setPendingConfirm(action);
+    }
+  };
 
   useEffect(() => {
     setEditMode("none");
     setAuthLink("");
     setPendingConfirm(null);
-  }, [user.id]);
+    if (initialAction) handleAction(initialAction);
+  }, [user.id, initialAction]);
 
   useEffect(() => {
     setSelectedRole(user.role === "admin" ? "admin" : "user");
@@ -173,105 +157,38 @@ export function UserCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><UserAvatar username={user.username} /><span className="min-w-0 wrap-break-word">{user.username}</span></CardTitle>
-        {showActions ? (
-          <CardAction>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Действия"
-                  disabled={editing || isActionLoading}
-                >
-                  {isActionLoading ? <Spinner data-icon="inline-start" /> : <Ellipsis />}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  {canEditRole && !editing ? (
-                    <DropdownMenuItem onClick={() => setEditMode("role")}>
-                      <Pencil />
-                      Изменить роль
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canEditMark && !editing ? (
-                    <DropdownMenuItem onClick={() => setEditMode("mark")}>
-                      <StickyNote />
-                      Изменить заметку
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canEditTelegram && !user.telegram_verified_at ? (
-                    <DropdownMenuItem onClick={() => setEditMode("telegram")}>
-                      <MessageCircle />
-                      Привязать Telegram
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canEditTelegram && user.telegram_id ? (
-                    <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setPendingConfirm("unlink"); }}>
-                      <MessageCircle />
-                      Отвязать Telegram
-                    </DropdownMenuItem>
-                  ) : null}
-                  {onRefreshLink && canManage ? (
-                    <DropdownMenuItem
-                      onSelect={(event) => {
-                        event.preventDefault();
-                        setPendingConfirm("refresh");
-                      }}
-                    >
-                      <Link />
-                      Новая ссылка для входа
-                    </DropdownMenuItem>
-                  ) : null}
-                  {onDelete && canManage ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={(event) => {
-                          event.preventDefault();
-                          setPendingConfirm("delete");
-                        }}
-                      >
-                        <Trash2 />
-                        Удалить
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
+          onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
+          onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
+          disabled={editing} onAction={handleAction} inCard />
 
-            <AlertDialog open={pendingConfirm === "refresh"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
-              <ConfirmationContent
-                title="Получить новую ссылку для входа?"
-                onConfirm={() => void handleRefreshLink().finally(() => setPendingConfirm(null))}
-              />
-            </AlertDialog>
+        <AlertDialog open={pendingConfirm === "refresh"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
+          <ConfirmationContent
+            title="Получить новую ссылку для входа?"
+            onConfirm={() => void handleRefreshLink().finally(() => setPendingConfirm(null))}
+          />
+        </AlertDialog>
 
-            <AlertDialog open={pendingConfirm === "unlink"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
-              <ConfirmationContent
-                title={`Отвязать Telegram от ${user.username}?`}
-                disabled={saving}
-                cancelLabel="Отмена"
-                confirmLabel="Отвязать"
-                onConfirm={(event) => { event.preventDefault(); void handleSaveTelegram(true); }}
-              />
-            </AlertDialog>
+        <AlertDialog open={pendingConfirm === "unlink"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
+          <ConfirmationContent
+            title={`Отвязать Telegram от ${user.username}?`}
+            disabled={saving}
+            cancelLabel="Отмена"
+            confirmLabel="Отвязать"
+            onConfirm={(event) => { event.preventDefault(); void handleSaveTelegram(true); }}
+          />
+        </AlertDialog>
 
-            <AlertDialog open={pendingConfirm === "delete"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
-              <ConfirmationContent
-                title="Удалить пользователя?"
-                destructive
-                onConfirm={() => {
-                  onDelete?.(user.id);
-                  setPendingConfirm(null);
-                }}
-              />
-            </AlertDialog>
-          </CardAction>
-        ) : null}
+        <AlertDialog open={pendingConfirm === "delete"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
+          <ConfirmationContent
+            title="Удалить пользователя?"
+            destructive
+            onConfirm={() => {
+              onDelete?.(user.id);
+              setPendingConfirm(null);
+            }}
+          />
+        </AlertDialog>
       </CardHeader>
       <CardContent>
         <DetailGrid items={[
