@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Eye, Plus, X } from "lucide-react";
 import { BADGE_STYLES } from "@/lib/badge-styles";
-import { getAssignableRoleOptions } from "@/utils/username";
+import { getAssignableRoleOptions, parseUserId } from "@/utils/username";
 
 const ROLE_SEARCH_OPTIONS: UserRole[] = ["user", "admin", "superuser"];
 
@@ -32,8 +32,8 @@ export function UsersAllPage() {
   const roleOptions = getAssignableRoleOptions(currentUser?.role);
 
   const { params, page, limit, update } = useAdminListQuery();
-  const searchField = params.get("by") === "id" ? "id" : "username";
   const appliedSearch = params.get("q") ?? "";
+  const selectedUserId = parseUserId(params.get("user_id") ?? "");
   const roleParam = params.get("role");
   const roleSearch = ROLE_SEARCH_OPTIONS.find((role) => role === roleParam);
   const [searchValue, setSearchValue] = useState(appliedSearch);
@@ -46,13 +46,11 @@ export function UsersAllPage() {
 
   const filters = useMemo<UserListFilters>(() => ({
     ...(roleSearch ? { role: roleSearch } : {}),
-    ...(appliedSearch && searchField === "username" ? { search: appliedSearch } : {}),
-    ...(appliedSearch && searchField === "id" && Number.isSafeInteger(Number(appliedSearch)) && Number(appliedSearch) > 0
-      ? { user_id: Number(appliedSearch) } : {}),
-  }), [roleSearch, appliedSearch, searchField]);
+    ...(selectedUserId !== undefined ? { user_id: selectedUserId } : appliedSearch ? { search: appliedSearch, include_id: true } : {}),
+  }), [roleSearch, appliedSearch, selectedUserId]);
   const { data: users, setData: setUsers, loading, error, reload: loadUsers } = usePaginatedResource(fetchUsers, page, limit, filters);
 
-  useEffect(() => setSearchValue(appliedSearch), [appliedSearch, searchField]);
+  useEffect(() => setSearchValue(appliedSearch), [appliedSearch]);
 
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
@@ -70,13 +68,14 @@ export function UsersAllPage() {
 
   const onSearch = (value: string) => {
     const trimmed = value.trim();
-    if (searchField === "id" && trimmed && (!Number.isSafeInteger(Number(trimmed)) || Number(trimmed) <= 0)) {
-      toast.warning("Введите целое число больше 0");
-      return;
-    }
     setSearchValue(trimmed);
-    if (trimmed === appliedSearch && page === 1) void loadUsers();
-    else update({ q: trimmed, page: 1 });
+    if (trimmed === appliedSearch && selectedUserId === undefined && page === 1) void loadUsers();
+    else update({ q: trimmed, user_id: null, by: null, page: 1 });
+  };
+
+  const onSearchChange = (next: string) => {
+    setSearchValue(next);
+    if (!next && (appliedSearch || selectedUserId !== undefined)) update({ q: null, user_id: null, by: null, page: 1 });
   };
 
   const onDeleteUser = async (id: number) => {
@@ -187,29 +186,19 @@ export function UsersAllPage() {
       </div>
       <SearchInputGroup
         value={searchValue}
-        placeholder={searchField === "id" ? "ID пользователя…" : "Имя пользователя…"}
-        maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
+        placeholder="Имя или ID пользователя…"
+        maxLength={USERNAME_MAX_LENGTH}
         loading={loading}
         input={(addon) => (
           <UsernameAutocomplete
-            addon={addon} key={searchField} id="users-search" value={searchValue}
-            field={searchField} role={roleSearch} showRole
-            placeholder={searchField === "id" ? "ID пользователя…" : "Имя пользователя…"}
-            onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }}
-            onSelect={onSearch}
+            addon={addon} id="users-search" value={searchValue}
+            role={roleSearch} showRole
+            onChange={onSearchChange}
+            onSelect={(item) => update({ q: item.username, user_id: item.id, by: null, page: 1 })}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onSearch(event.currentTarget.value); } }}
           />
         )}
-        leading={
-          <Select value={searchField} onValueChange={(value) => update({ by: value, q: null, page: 1 })}>
-            <SelectTrigger className="w-full sm:w-40" aria-label="Искать по"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>
-              <SelectItem value="username">Имя</SelectItem>
-              <SelectItem value="id">ID</SelectItem>
-            </SelectGroup></SelectContent>
-          </Select>
-        }
-        onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }}
+        onChange={onSearchChange}
         onSearch={() => onSearch(searchValue)}
         onRefresh={() => void refreshPage()}
       />
@@ -222,8 +211,8 @@ export function UsersAllPage() {
               {ROLE_SEARCH_OPTIONS.map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}
             </SelectGroup></SelectContent>
           </Select>
-          {appliedSearch || roleSearch ? (
-            <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, role: null, page: 1 }); }}>
+          {appliedSearch || selectedUserId !== undefined || roleSearch ? (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, user_id: null, by: null, role: null, page: 1 }); }}>
               <X data-icon="inline-start" /> Сбросить фильтры
             </Button>
           ) : null}
@@ -233,7 +222,7 @@ export function UsersAllPage() {
       <PaginatedList
         page={users.page} pages={users.pages} total={users.total}
         loading={loading} error={error} onRetry={() => void loadUsers()}
-        empty={!users.items.length} emptyDescription={appliedSearch || roleSearch ? "Измените фильтры поиска" : "Пользователей пока нет"}
+        empty={!users.items.length} emptyDescription={appliedSearch || selectedUserId !== undefined || roleSearch ? "Измените фильтры поиска" : "Пользователей пока нет"}
         entity="польз." onPageChange={(next) => update({ page: next })}
       >
         <ResponsiveDataList

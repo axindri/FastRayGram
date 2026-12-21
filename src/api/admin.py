@@ -70,11 +70,12 @@ async def list_users(
     search: str | None = Query(default=None, max_length=USERNAME_MAX_LENGTH),
     user_id: int | None = Query(default=None, ge=1),
     role: Role | None = None,
+    include_id: bool = False,
     db: AsyncSession = Depends(get_db),
     user_service: UserService = Depends(get_user_service),
 ) -> PaginatedResponse[AdminUserResponse]:
     items, total, page = await user_service.list_users(
-        db, page=page, limit=limit, search=search, user_id=user_id, role=role
+        db, page=page, limit=limit, search=search, user_id=user_id, role=role, include_id=include_id
     )
     return build_paginated_response(items, total, page, limit)
 

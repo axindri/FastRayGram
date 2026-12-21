@@ -152,13 +152,13 @@ export function BannerPage() {
           <CountedField id="banner-body" label="Текст" value={form.body} maxLength={BANNER_BODY_MAX_LENGTH} disabled={loading} multiline
             onChange={(body) => setForm((prev) => ({ ...prev, body }))} />
           <Field data-disabled={loading}>
-            <FieldLabel htmlFor="banner-color">Цвет</FieldLabel>
+            <FieldLabel htmlFor="banner-color">Важность</FieldLabel>
             <Select
               value={form.color}
               onValueChange={(value) => setForm((prev) => ({ ...prev, color: value as BannerColor }))}
               disabled={loading}
             >
-              <SelectTrigger id="banner-color" className="w-full" aria-label="Цвет">
+              <SelectTrigger id="banner-color" className="w-full" aria-label="Важность">
                 <SelectValue>
                   <ColorOption color={form.color} />
                 </SelectValue>

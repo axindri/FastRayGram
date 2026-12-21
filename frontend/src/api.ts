@@ -205,6 +205,7 @@ export type InvoiceListFilters = {
 
 export type UserListFilters = {
   search?: string;
+  include_id?: boolean;
   user_id?: number;
   role?: "user" | "admin" | "superuser";
 };
@@ -249,6 +250,7 @@ export async function fetchUsers(page = 1, limit = 4, filters?: UserListFilters)
   if (filters?.search?.trim()) {
     params.set("search", filters.search.trim());
   }
+  if (filters?.include_id) params.set("include_id", "true");
 
   if (filters?.user_id) {
     params.set("user_id", String(filters.user_id));

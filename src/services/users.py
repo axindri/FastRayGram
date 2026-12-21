@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from math import ceil
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.enums import InvoiceStatus, Role
@@ -115,10 +115,16 @@ class UserService:
         search: str | None = None,
         user_id: int | None = None,
         role: Role | None = None,
+        include_id: bool = False,
     ) -> tuple[list[AdminUserResponse], int, int]:
         filters = []
         if search:
-            filters.append(User.username.ilike(f"%{search.strip()}%"))
+            query = search.strip()
+            name_match = User.username.ilike(f"%{query}%")
+            if include_id and query.isascii() and query.isdecimal() and 0 < int(query) <= 2147483647:
+                filters.append(or_(name_match, User.id == int(query)))
+            else:
+                filters.append(name_match)
         if user_id is not None:
             filters.append(User.id == user_id)
         if role is not None:

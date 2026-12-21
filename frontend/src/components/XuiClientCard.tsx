@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { formatLimitIps, formatTraffic } from "@/utils/format";
@@ -108,36 +108,28 @@ function SubscriptionStatusBadge({
   expiryDatetime: string;
   showExpiryHint: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const hint = showExpiryHint ? formatExpiryHint(expiryDatetime) : null;
-  const badge = (
-    <Badge variant="outline" className={cn("gap-1", statusBadgeClassName(status.color), hint && "cursor-pointer")}>
-      {status.showInfinity ? <InfinityIcon /> : null}
-      {status.label}
-    </Badge>
-  );
-
   if (!hint) {
-    return badge;
+    return (
+      <Badge variant="outline" className={statusBadgeClassName(status.color)}>
+        {status.showInfinity ? <InfinityIcon /> : null}
+        {status.label}
+      </Badge>
+    );
   }
 
   return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <Badge asChild variant="outline" className={cn(statusBadgeClassName(status.color), "cursor-pointer")}>
-        <button
-          type="button"
-          aria-label={`${status.label}. Точный срок подписки`}
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {status.showInfinity ? <InfinityIcon /> : null}
-          {status.label}
-        </button>
+          <button type="button" aria-label={`${status.label}. Точный срок подписки`}>
+            {status.showInfinity ? <InfinityIcon /> : null}
+            {status.label}
+          </button>
         </Badge>
-      </TooltipTrigger>
-      <TooltipContent side="top">{hint}</TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="w-auto max-w-xs" aria-label="Точный срок подписки">{hint}</PopoverContent>
+    </Popover>
   );
 }
 

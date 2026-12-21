@@ -35,6 +35,6 @@ export function ProfileGuideCard({ client }: { client: XuiClient }) {
 
 export function ProfileSubscriptionSection({ client }: { client: XuiClient }) {
   return (
-    <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} showExpiryHint />
+    <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} includeExpiryDate={false} showExpiryHint />
   );
 }

@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
 import { CountedField } from "@/components/CountedField";
 import { PageShell } from "@/components/PageShell";
-import { Eye, RefreshCw } from "lucide-react";
+import { Eye, RefreshCw, UserRound, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -246,16 +246,18 @@ export function NotificationsPage() {
                 onValueChange={(value) => {
                   if (value === "all" || value === "user") setForm((prev) => ({ ...prev, recipient: value }));
                 }}>
-                <ToggleGroupItem value="user">Один пользователь</ToggleGroupItem>
-                <ToggleGroupItem value="all">Все пользователи</ToggleGroupItem>
+                <ToggleGroupItem value="user"><UserRound data-icon="inline-start" /> Один пользователь</ToggleGroupItem>
+                <ToggleGroupItem value="all"><UsersRound data-icon="inline-start" /> Все пользователи</ToggleGroupItem>
               </ToggleGroup>
             </Field>
             {form.recipient === "user" ? (
               <Field>
-                <FieldLabel htmlFor="notification-username">Имя пользователя</FieldLabel>
+                <FieldLabel htmlFor="notification-username">Пользователь</FieldLabel>
                 <UsernameAutocomplete
                   id="notification-username"
                   value={form.username}
+                  browseUsers
+                  placeholder="Выберите пользователя или введите имя / ID"
                   onChange={(username) => setForm((prev) => ({ ...prev, username }))}
                 />
               </Field>

@@ -5,7 +5,7 @@ export type NavSection = "main" | "admin" | "settings";
 export const APP_VERSION = "v6.0.0";
 export const TOKEN_KEY = "authToken";
 export const TOKEN_AUTO_RENEW_KEY = "tokenAutoRenew";
-export const TOKEN_AUTO_RENEW_MS = 24 * 60 * 60 * 1000;
+export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
 export const API_PREFIX = "/api";
 export const THEME_STORAGE_KEY = "theme";
 export const SEASONAL_STORAGE_KEY = "seasonal";
@@ -97,14 +97,6 @@ export const PAYMENT_SEARCH_FIELD_LABELS: Record<PaymentSearchField, string> = {
   invoiceId: "Номер платежа",
   id: "ID платежа",
   username: "Имя пользователя",
-};
-
-export type UserSearchField = "username" | "id" | "role";
-
-export const USER_SEARCH_FIELD_LABELS: Record<UserSearchField, string> = {
-  username: "Имя пользователя",
-  id: "ID пользователя",
-  role: "Роль",
 };
 
 export const RENEW_HINT =

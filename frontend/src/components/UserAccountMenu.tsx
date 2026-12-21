@@ -114,7 +114,7 @@ export function UserAccountMenu() {
                   <Field orientation="horizontal">
                     <FieldContent>
                       <FieldLabel htmlFor="token-auto-renew">Автопродление ссылки</FieldLabel>
-                      <FieldDescription>Автоматически обновлять срок действия токена.</FieldDescription>
+                      <FieldDescription>Автоматически обновлять ссылку, когда до истечения срока остаётся 7 дней или меньше.</FieldDescription>
                     </FieldContent>
                     <Switch id="token-auto-renew" checked={autoRenew} onCheckedChange={(checked) => {
                       setTokenAutoRenewEnabled(checked);

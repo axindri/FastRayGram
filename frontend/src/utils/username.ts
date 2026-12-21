@@ -14,6 +14,11 @@ export type CreateUserForm = {
 
 export type CreateUserFieldErrors = Partial<Record<"username" | "mark", string>>;
 
+export function parseUserId(value: string): number | undefined {
+  const id = Number(value);
+  return /^\d+$/.test(value) && Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : undefined;
+}
+
 export function getAssignableRoleOptions(role: UserRole | undefined) {
   if (role === "superuser") {
     return [
