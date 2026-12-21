@@ -24,6 +24,7 @@ class UserProfileResponse(BaseModel):
     username: str
     role: Role = Field(default=Role.USER)
     invoices: list[InvoiceResponse]
+    telegram_notifications_enabled: bool = True
     telegram_verified: bool = False
     telegram_id: int | None = None
     telegram_username: str | None = None

@@ -82,7 +82,7 @@ async def poll(client: httpx.AsyncClient) -> None:
 
 async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
     result = await db.execute(
-        select(Notification, User.telegram_id, User.telegram_verified_at)
+        select(Notification, User.telegram_id, User.telegram_verified_at, User.telegram_notifications_enabled)
         .join(User, User.id == Notification.user_id)
         .where(Notification.telegram_link_version.is_not(None))
         .order_by(Notification.id)
@@ -94,15 +94,30 @@ async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:
     if row is None:
         return False
 
-    notification, telegram_id, version = row
-    # A queued message belongs to one specific binding, even after a re-link.
-    if telegram_id and version == notification.telegram_link_version:
+    notification, telegram_id, version, enabled = row
+    error = None
+    now = await db.scalar(select(func.clock_timestamp()))
+    if not enabled:
+        error = "disabled"
+    elif not telegram_id or version != notification.telegram_link_version:
+        error = "binding_changed"
+    elif notification.subscription_expires_at and notification.subscription_expires_at <= now:
+        error = "subscription_expired"
+    else:
         try:
             await call(client, "sendMessage", chat_id=telegram_id, text=f"{notification.title}\n\n{notification.body}")
         except BotError as exc:
             if exc.status not in (400, 403):
                 raise
+            error = f"telegram_{exc.status}"
             logger.warning("Telegram rejected notification %s (%s)", notification.id, exc.status)
+
+    processed_at = await db.scalar(select(func.clock_timestamp()))
+    if error is None:
+        notification.telegram_sent_at = processed_at
+    else:
+        notification.telegram_failed_at = processed_at
+        notification.telegram_error = error
     notification.telegram_link_version = None
     await db.commit()
     return True

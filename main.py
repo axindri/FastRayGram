@@ -34,8 +34,10 @@ async def lifespan(app: FastAPI):
         key_builder=request_key_builder,
     )
     await init_db()
-    yield
-    await engine.dispose()
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(

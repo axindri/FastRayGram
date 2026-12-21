@@ -106,18 +106,36 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  invoice-worker:
+  payment-worker:
     image: curlimages/curl:8.12.1
-    container_name: fast-ray-gram-invoice-worker
+    container_name: fast-ray-gram-payment-worker
     env_file:
       - .env
     environment:
       APP_URL: http://app:8000
       CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-30}
     volumes:
-      - ./docker/invoice-worker.sh:/invoice-worker.sh:ro
-    entrypoint: ["/bin/sh", "/invoice-worker.sh"]
+      - ./docker/payment-worker.sh:/payment-worker.sh:ro
+    entrypoint: ["/bin/sh", "/payment-worker.sh"]
     depends_on:
       app:
         condition: service_started
     restart: unless-stopped
+
+  subscription-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    container_name: fast-ray-gram-subscription-worker
+    command: [".venv/bin/python", "-m", "src.workers.subscription"]
+    env_file:
+      - .env
+    environment:
+      DB__HOST: postgres
+      DB__PORT: 5432
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./src:/app/src

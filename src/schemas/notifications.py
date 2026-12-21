@@ -29,6 +29,10 @@ class NotificationResponse(BaseModel):
     body: str
     created_at: datetime
     updated_at: datetime
+    telegram_pending: bool = False
+    telegram_sent_at: datetime | None = None
+    telegram_failed_at: datetime | None = None
+    telegram_error: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,3 +78,7 @@ class UpdateNotificationRequest(BaseModel):
     def validate_lengths(cls, data: object) -> object:
         _ensure_notification_lengths(data)
         return data
+
+
+class NotificationSettings(BaseModel):
+    telegram_enabled: bool

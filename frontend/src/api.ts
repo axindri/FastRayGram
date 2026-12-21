@@ -407,6 +407,13 @@ export async function deactivateBanner(id: number): Promise<AdminBanner> {
   return request<AdminBanner>(`${API_PREFIX}/admin/banner/${id}/deactivate`, { method: "POST" });
 }
 
+export async function updateNotificationSettings(telegramEnabled: boolean): Promise<{ telegram_enabled: boolean }> {
+  return request<{ telegram_enabled: boolean }>(`${API_PREFIX}/user/notification-settings`, {
+    method: "PUT",
+    body: JSON.stringify({ telegram_enabled: telegramEnabled }),
+  });
+}
+
 export async function fetchMyNotifications(): Promise<UserNotification[]> {
   return request<UserNotification[]>(`${API_PREFIX}/user/notifications`);
 }

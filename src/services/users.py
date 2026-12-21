@@ -183,6 +183,7 @@ class UserService:
             username=user.username,
             role=user.role,
             invoices=[InvoiceResponse.model_validate(invoice) for invoice in invoices],
+            telegram_notifications_enabled=user.telegram_notifications_enabled,
             telegram_verified=user.telegram_verified_at is not None,
             telegram_id=user.telegram_id,
             telegram_username=user.telegram_username,

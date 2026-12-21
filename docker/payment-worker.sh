@@ -9,7 +9,7 @@ if [ -z "${APP__SUPERUSER_TOKEN:-}" ]; then
   exit 1
 fi
 
-echo "Invoice worker started (interval=${CHECK_INTERVAL_SEC}s, app=${APP_URL})"
+echo "Payment worker started (interval=${CHECK_INTERVAL_SEC}s, app=${APP_URL})"
 
 until curl -sf "${APP_URL}/api/health" >/dev/null; do
   echo "waiting for app..."

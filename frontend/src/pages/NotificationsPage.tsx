@@ -78,6 +78,27 @@ function CharacterCount({ value, max }: { value: number; max: number }) {
   );
 }
 
+const TELEGRAM_ERRORS: Record<string, string> = {
+  telegram_400: "Чат недоступен",
+  telegram_403: "Бот заблокирован или чат недоступен",
+  disabled: "Доставка отключена",
+  binding_changed: "Привязка Telegram изменилась",
+  subscription_changed: "Срок подписки изменился",
+  subscription_expired: "Срок подписки истёк",
+  subscription_superseded: "Напоминание устарело",
+};
+
+function TelegramDelivery({ item }: { item: UserNotification }) {
+  if (item.telegram_sent_at) {
+    return <p className="text-sm text-muted-foreground">Telegram · отправлено {formatDate(item.telegram_sent_at)}</p>;
+  }
+  if (item.telegram_failed_at) {
+    const reason = TELEGRAM_ERRORS[item.telegram_error ?? ""] ?? "Не доставлено";
+    return <p className="text-sm text-muted-foreground">Telegram · {reason} · {formatDate(item.telegram_failed_at)}</p>;
+  }
+  return <p className="text-sm text-muted-foreground">Telegram · {item.telegram_pending ? "Ожидает отправки" : "Нет данных об отправке"}</p>;
+}
+
 export function NotificationsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [createLoading, setCreateLoading] = useState(false);
@@ -309,6 +330,7 @@ export function NotificationsPage() {
                         </div>
                         <p className="mt-2 select-text whitespace-pre-wrap text-sm text-foreground">{item.body}</p>
                         <p className="mt-2 text-sm text-muted-foreground">Создано: {formatDate(item.created_at)}</p>
+                        <TelegramDelivery item={item} />
                       </div>
                     ))}
                   </CardContent>

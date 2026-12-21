@@ -30,13 +30,13 @@ update: pull
 
 restart: stop
 	$(MAKE) build
-	$(COMPOSE) up -d
+	$(COMPOSE) up -d --remove-orphans
 
 stop:
 	$(COMPOSE) stop
 
 start:
-	$(COMPOSE) up -d --build
+	$(COMPOSE) up -d --build --remove-orphans
 
 build:
 	$(COMPOSE) build --pull
@@ -45,4 +45,4 @@ pull:
 	git pull --ff-only
 
 start-logs:
-	$(COMPOSE) up --build
+	$(COMPOSE) up --build --remove-orphans

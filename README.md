@@ -55,7 +55,10 @@ make stop      # остановить контейнеры
 ```
 Browser → nginx (frontend + /api) → FastAPI → PostgreSQL
                 ↑
-         invoice-worker
+         payment-worker
+
+subscription-worker → 3X-UI + PostgreSQL
+telegram-bot → Telegram + PostgreSQL
 ```
 
 API снаружи только через nginx. Прямой `:8000` слушает `127.0.0.1`. Rate limit на `/api`: **20 r/s** и **300 r/m** с IP → `429` / страница `/too-many-requests`.
@@ -65,7 +68,7 @@ API снаружи только через nginx. Прямой `:8000` слуш�
 | Variable | Purpose |
 |---|---|
 | `APP__JWT_SECRET` | JWT |
-| `APP__SUPERUSER_TOKEN` | суперпользователь + invoice-worker |
+| `APP__SUPERUSER_TOKEN` | суперпользователь + payment-worker |
 | `APP__HELP_URL` | кнопка «Помощь» |
 | `XUI__URL` / `XUI__SUB_URL` / `XUI__API_KEY` | 3X-UI |
 | `HOSTING__TOKEN` / `HOSTING__BASE_URL` | платежи |

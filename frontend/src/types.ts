@@ -8,6 +8,7 @@ export type UserProfile = {
   username: string;
   role: UserRole;
   invoices: Invoice[];
+  telegram_notifications_enabled: boolean;
   telegram_verified: boolean;
   telegram_id?: number | null;
   telegram_username?: string | null;
@@ -246,6 +247,10 @@ export type UserNotification = {
   body: string;
   created_at: string;
   updated_at: string;
+  telegram_pending: boolean;
+  telegram_sent_at: string | null;
+  telegram_failed_at: string | null;
+  telegram_error: string | null;
 };
 
 export type BannerColor = "danger" | "warning" | "info" | "accent";

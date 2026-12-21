@@ -28,14 +28,15 @@ class XuiService:
 
     async def _request(self, method: str, path: str, *, timeout: int | None = None, **kwargs: Any) -> Any:
         try:
-            response = await AsyncClient(timeout=timeout or self.timeout).request(
-                method,
-                f"{self.url}{path}",
-                headers=self.auth_header,
-                **kwargs,
-            )
-            response.raise_for_status()
-            return response.json()
+            async with AsyncClient(timeout=timeout or self.timeout) as client:
+                response = await client.request(
+                    method,
+                    f"{self.url}{path}",
+                    headers=self.auth_header,
+                    **kwargs,
+                )
+                response.raise_for_status()
+                return response.json()
         except HTTPError as error:
             logger.error(f"XUI request failed: {error}")
             raise_upstream_error("XUI", "XUI API unavailable", error)
