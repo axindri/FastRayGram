@@ -84,12 +84,12 @@ export function UserAccountMenu() {
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="ghost" size="lg" className="max-w-[12rem] sm:max-w-none" aria-label="Аккаунт">
+          <Button type="button" variant="ghost" size="lg" className="min-w-0 shrink px-2 sm:px-4" aria-label={`Аккаунт ${name}`}>
             <UserAvatar username={user.username} size="lg" />
-            <span className="hidden truncate text-muted-foreground md:inline">{name}</span>
+            <span className="min-w-0 truncate text-muted-foreground">{name}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" collisionPadding={12} className="w-[calc(100vw-1.5rem)] sm:w-96">
+        <PopoverContent align="end" collisionPadding={12} className="flex w-96 max-w-[calc(100vw-1.5rem)] flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <UserAvatar username={user.username} size="lg" />
             <div className="min-w-0">
@@ -99,7 +99,7 @@ export function UserAccountMenu() {
           </div>
           <Separator />
           {authLink ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium">Ссылка для входа</p>
                 {canRefreshToken && tokenExpiryLabel ? (

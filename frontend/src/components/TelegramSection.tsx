@@ -1,6 +1,6 @@
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { ConfirmationContent } from "@/components/ConfirmationContent";
-import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
+import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from "@/components/ui/item";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
@@ -93,11 +93,11 @@ export function TelegramSection() {
       <SectionCard
         title="Привязка Telegram"
         hint={canLink ? "Откройте бота, нажмите «Старт» и перейдите по полученной ссылке." : undefined}
-        extra={
+        extra={!user.telegram_id ? (
           <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
             {user.telegram_verified ? "Подключён" : busy ? "Подключаем…" : "Не подключён"}
           </Badge>
-        }
+        ) : undefined}
         footer={canLink || user.telegram_id ? (
           <>
             {canLink ? (
@@ -140,12 +140,17 @@ export function TelegramSection() {
         {user.telegram_id || (canLink && manualOpen) || (!user.telegram_verified && !botUrl && !loading) ? (
           <>
             {user.telegram_id ? (
-              <Item variant="outline">
-                <ItemMedia variant="icon"><MessageCircle /></ItemMedia>
+              <Item variant="outline" size="sm" className="flex-nowrap">
+                <ItemMedia variant="icon" className="hidden sm:flex"><MessageCircle /></ItemMedia>
                 <ItemContent className="min-w-0">
-                  <ItemTitle>{user.telegram_username ? `Telegram: @${user.telegram_username}` : `Telegram ID: ${user.telegram_id}`}</ItemTitle>
+                  <ItemTitle className="min-w-0 max-w-full"><span className="min-w-0 wrap-break-word">{user.telegram_username ? `Telegram: @${user.telegram_username}` : `Telegram ID: ${user.telegram_id}`}</span></ItemTitle>
                   {!user.telegram_verified ? <ItemDescription>Подтвердите прежнюю привязку</ItemDescription> : null}
                 </ItemContent>
+                <ItemActions>
+                  <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
+                    {user.telegram_verified ? "Подключён" : busy ? "Подключаем…" : "Не подключён"}
+                  </Badge>
+                </ItemActions>
               </Item>
             ) : null}
             {canLink ? (

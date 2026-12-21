@@ -202,7 +202,7 @@ export function UpdatesBell() {
         </SheetHeader>
         <Tabs value={tab} onValueChange={(value) => setTab(value as FeedTab)} className="min-h-0 flex-1">
           <div className="flex flex-col gap-2 px-4">
-            <TabsList aria-label="Тип уведомлений">
+            <TabsList variant="line" className="pb-1.5" aria-label="Тип уведомлений">
               <TabsTrigger value="profile">Профиль {profileUnread > 0 ? <Badge variant="secondary">{profileUnread}</Badge> : null}</TabsTrigger>
               <TabsTrigger value="app">Приложение {appUnread > 0 ? <Badge variant="secondary">{appUnread}</Badge> : null}</TabsTrigger>
             </TabsList>

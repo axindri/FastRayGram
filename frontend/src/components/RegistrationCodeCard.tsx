@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { UsageProgress } from "@/components/UsageProgress";
-import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import type { RegistrationCode } from "@/types";
 
@@ -41,12 +40,17 @@ function codeStatus(item: RegistrationCode): { label: string; active: boolean } 
   return { label: "Активен", active: true };
 }
 
-function formatRegistrationLimit(item: RegistrationCode): string {
+export function formatRegistrationLimit(item: RegistrationCode): string {
   if (item.max_registrations === 0) {
     return `${item.registrations_count} / без лимита`;
   }
 
   return `${item.registrations_count} / ${item.max_registrations}`;
+}
+
+export function RegistrationStatusBadge({ item }: { item: RegistrationCode }) {
+  const status = codeStatus(item);
+  return <Badge variant="outline" className={status.active ? BADGE_STYLES.success : BADGE_STYLES.error}>{status.label}</Badge>;
 }
 
 export function RegistrationCodeCard({
@@ -57,7 +61,6 @@ export function RegistrationCodeCard({
   disableLoading = false,
 }: RegistrationCodeCardProps) {
   const [extendDays, setExtendDays] = useState(7);
-  const status = codeStatus(item);
   const registrationLink = buildRegistrationLink(item.code);
   const isDisabled = !item.enable;
 
@@ -67,12 +70,7 @@ export function RegistrationCodeCard({
         <CardTitle>{item.code}</CardTitle>
         <CardAction>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="outline"
-              className={cn(status.active ? BADGE_STYLES.success : BADGE_STYLES.error)}
-            >
-              {status.label}
-            </Badge>
+            <RegistrationStatusBadge item={item} />
             {!isDisabled ? (
               <ConfirmIconAction
                 label="Отключить"

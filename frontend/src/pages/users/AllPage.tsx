@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { ROLE_LABELS, USERNAME_MAX_LENGTH } from "@/constants";
 import type { AdminUser, UserRole, UserStats } from "@/types";
 import { useAdminListQuery, usePaginatedResource } from "@/hooks/useAdminList";
-import { ResponsiveDataList } from "@/components/ResponsiveDataList";
+import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
 import { ListPageSize } from "@/components/ListPageSize";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,7 @@ export function UsersAllPage() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [actionUserId, setActionUserId] = useState<number | null>(null);
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
+  const [view, setView] = useState<ListViewMode>("table");
 
   const filters = useMemo<UserListFilters>(() => ({
     ...(roleSearch ? { role: roleSearch } : {}),
@@ -200,19 +201,22 @@ export function UsersAllPage() {
         onSearch={() => onSearch(searchValue)}
         onRefresh={() => void refreshPage()}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={roleSearch ?? "all"} onValueChange={(value) => update({ role: value === "all" ? null : value, page: 1 })}>
-          <SelectTrigger aria-label="Роль пользователя"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>
-            <SelectItem value="all">Все роли</SelectItem>
-            {ROLE_SEARCH_OPTIONS.map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}
-          </SelectGroup></SelectContent>
-        </Select>
-        {appliedSearch || roleSearch ? (
-          <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, role: null, page: 1 }); }}>
-            <X data-icon="inline-start" /> Сбросить фильтры
-          </Button>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={roleSearch ?? "all"} onValueChange={(value) => update({ role: value === "all" ? null : value, page: 1 })}>
+            <SelectTrigger aria-label="Роль пользователя"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              <SelectItem value="all">Все роли</SelectItem>
+              {ROLE_SEARCH_OPTIONS.map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}
+            </SelectGroup></SelectContent>
+          </Select>
+          {appliedSearch || roleSearch ? (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, role: null, page: 1 }); }}>
+              <X data-icon="inline-start" /> Сбросить фильтры
+            </Button>
+          ) : null}
+        </div>
+        <ListViewToggle value={view} onChange={setView} />
       </div>
       <PaginatedList
         page={users.page} pages={users.pages} total={users.total}
@@ -221,7 +225,7 @@ export function UsersAllPage() {
         entity="польз." onPageChange={(next) => update({ page: next })}
       >
         <ResponsiveDataList
-          items={users.items} rowKey={(item) => item.id} label="Пользователи"
+          items={users.items} rowKey={(item) => item.id} label="Пользователи" view={view}
           renderCard={(item) => cardFor(item)}
           columns={[
             { label: "Пользователь", render: (item) => <div className="flex items-center gap-2"><UserAvatar username={item.username} /><div className="min-w-0"><p className="max-w-44 truncate font-medium" title={item.username}>{item.username}</p><p className="text-xs text-muted-foreground">ID {item.id}</p></div></div> },

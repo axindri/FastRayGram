@@ -13,26 +13,35 @@ export type ListColumn<T> = {
   align?: "right";
 };
 
-export function ResponsiveDataList<T>({ items, columns, rowKey, renderCard, label }: {
+export type ListViewMode = "table" | "cards";
+
+export function ListViewToggle({ value, onChange }: { value: ListViewMode; onChange: (value: ListViewMode) => void }) {
+  return (
+    <ToggleGroup type="single" variant="outline" size="sm" value={value} aria-label="Вид списка" className="hidden lg:inline-flex"
+      onValueChange={(next) => { if (next === "table" || next === "cards") onChange(next); }}>
+      <ToggleGroupItem value="table"><List aria-hidden /> Таблица</ToggleGroupItem>
+      <ToggleGroupItem value="cards"><LayoutGrid aria-hidden /> Карточки</ToggleGroupItem>
+    </ToggleGroup>
+  );
+}
+
+export function ResponsiveDataList<T>({ items, columns, rowKey, renderCard, label, view }: {
   items: T[];
   columns: ListColumn<T>[];
   rowKey: (item: T) => string | number;
   renderCard: (item: T) => ReactNode;
   label: string;
+  view?: ListViewMode;
 }) {
   const wide = useMediaQuery("(min-width: 1024px)");
-  const [mode, setMode] = useState<"table" | "cards">("table");
-  const table = wide && mode === "table";
+  const [mode, setMode] = useState<ListViewMode>("table");
+  const table = wide && (view ?? mode) === "table";
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {wide ? (
+      {wide && view === undefined ? (
         <div className="flex justify-end">
-          <ToggleGroup type="single" variant="outline" size="sm" value={mode} aria-label="Вид списка"
-            onValueChange={(next) => { if (next === "table" || next === "cards") setMode(next); }}>
-            <ToggleGroupItem value="table"><List aria-hidden /> Таблица</ToggleGroupItem>
-            <ToggleGroupItem value="cards"><LayoutGrid aria-hidden /> Карточки</ToggleGroupItem>
-          </ToggleGroup>
+          <ListViewToggle value={mode} onChange={setMode} />
         </div>
       ) : null}
       {table ? (

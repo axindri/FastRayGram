@@ -4,8 +4,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
 import { CountedField } from "@/components/CountedField";
 import { PageShell } from "@/components/PageShell";
-import { ChevronRight } from "lucide-react";
-import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Eye, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { createNotification, fetchAdminNotifications } from "@/api";
@@ -13,12 +13,13 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardTitle, CardHeader, CardDescription } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Card, CardAction, CardContent, CardTitle, CardHeader, CardDescription, CardFooter } from "@/components/ui/card";
+import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { UserAvatar } from "@/components/UserAvatar";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
-import { Item, ItemContent, ItemTitle, ItemDescription, ItemHeader, ItemFooter, ItemGroup, ItemSeparator } from "@/components/ui/item";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { Spinner } from "@/components/ui/spinner";
 import type { Paginated, UserNotification, UserNotificationGroup } from "@/types";
@@ -76,12 +77,12 @@ const TELEGRAM_ERRORS: Record<string, string> = {
   subscription_superseded: "Напоминание устарело",
 };
 
-function TelegramDelivery({ item }: { item: UserNotification }) {
+function TelegramDelivery({ item, compact = false }: { item: UserNotification; compact?: boolean }) {
   if (item.telegram_sent_at) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className={BADGE_STYLES.success}>Telegram · доставлено</Badge>
-        <span className="text-xs text-muted-foreground">{formatDate(item.telegram_sent_at)}</span>
+        <Badge variant="outline" className={BADGE_STYLES.success}>Доставлено</Badge>
+        {!compact ? <span className="text-xs text-muted-foreground">{formatDate(item.telegram_sent_at)}</span> : null}
       </div>
     );
   }
@@ -89,12 +90,52 @@ function TelegramDelivery({ item }: { item: UserNotification }) {
     const reason = TELEGRAM_ERRORS[item.telegram_error ?? ""] ?? "Не доставлено";
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className={BADGE_STYLES.error}>Telegram · не доставлено</Badge>
-        <span className="text-xs text-muted-foreground">{reason} · {formatDate(item.telegram_failed_at)}</span>
+        <Badge variant="outline" className={BADGE_STYLES.error}>Не доставлено</Badge>
+        {!compact ? <span className="text-xs text-muted-foreground">{reason} · {formatDate(item.telegram_failed_at)}</span> : null}
       </div>
     );
   }
-  return <Badge variant="secondary">Telegram · {item.telegram_pending ? "Ожидает отправки" : "Нет данных об отправке"}</Badge>;
+  return <Badge variant="secondary">{item.telegram_pending ? "Ожидает отправки" : "Нет данных"}</Badge>;
+}
+
+function NotificationHistoryCard({ group, onOpen }: { group: UserNotificationGroup; onOpen: () => void }) {
+  const latest = group.notifications[0];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex min-w-0 items-center gap-2">
+          <UserAvatar username={group.username} />
+          <span className="min-w-0 truncate" title={group.username}>{group.username || `ID ${group.user_id}`}</span>
+        </CardTitle>
+        <CardDescription>ID {group.user_id}</CardDescription>
+        <CardAction><Badge variant="secondary">{group.notifications.length} {pluralRu(group.notifications.length, "сообщение", "сообщения", "сообщений")}</Badge></CardAction>
+      </CardHeader>
+      {latest ? (
+        <CardContent className="flex flex-col gap-2">
+          <p className="text-xs text-muted-foreground">Последнее сообщение · {formatDate(latest.created_at)}</p>
+          <p className="wrap-break-word text-sm font-medium">{latest.title}</p>
+          <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Telegram</span><TelegramDelivery item={latest} compact /></div>
+        </CardContent>
+      ) : null}
+      <CardFooter><Button variant="outline" size="sm" onClick={onOpen}><Eye data-icon="inline-start" /> Открыть историю</Button></CardFooter>
+    </Card>
+  );
+}
+
+function NotificationDetails({ item }: { item: UserNotification }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{item.title}</CardTitle>
+        <CardDescription>{formatDate(item.created_at)}</CardDescription>
+      </CardHeader>
+      <CardContent><p className="select-text whitespace-pre-wrap wrap-break-word text-sm">{item.body}</p></CardContent>
+      <CardFooter className="flex-wrap gap-2">
+        <span className="text-xs text-muted-foreground">Telegram</span>
+        <TelegramDelivery item={item} />
+      </CardFooter>
+    </Card>
+  );
 }
 
 export function NotificationsPage() {
@@ -111,7 +152,9 @@ export function NotificationsPage() {
   const [items, setItems] = useState<Paginated<UserNotificationGroup>>(() => emptyPaginated(20));
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(false);
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
+  const [view, setView] = useState<ListViewMode>("table");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detail = items.items.find((group) => group.user_id === detailId);
   const bodyMaxLength = form.recipient === "user"
     ? NOTIFICATION_PERSONAL_BODY_MAX_LENGTH
     : NOTIFICATION_BROADCAST_BODY_MAX_LENGTH;
@@ -171,7 +214,7 @@ export function NotificationsPage() {
       } else {
         toast.success("Уведомление создано");
       }
-      setExpandedIds(new Set());
+      setDetailId(null);
       setTab("history");
       await loadItems(1);
     } catch {
@@ -180,22 +223,10 @@ export function NotificationsPage() {
     }
   };
 
-  const setGroupOpen = (userId: number, open: boolean) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (open) {
-        next.add(userId);
-      } else {
-        next.delete(userId);
-      }
-      return next;
-    });
-  };
-
   return (
     <PageShell>
       <Tabs value={activeTab} onValueChange={setTab}>
-        <TabsList aria-label="Раздел уведомлений">
+        <TabsList variant="line" className="pb-1.5" aria-label="Раздел уведомлений">
           <TabsTrigger value="create">Создать</TabsTrigger>
           <TabsTrigger value="history">История</TabsTrigger>
         </TabsList>
@@ -237,82 +268,42 @@ export function NotificationsPage() {
         </form>
       </SectionCard>
         </TabsContent>
-        <TabsContent value="history">
-      <PaginatedList
-        page={items.page}
-        pages={items.pages}
-        total={items.total}
-        loading={loading}
-          error={listError}
-          onRetry={() => void loadItems(items.page)}
-        empty={!items.items.length}
-        emptyDescription="Уведомлений пока нет"
-        entity="пользователей"
-        onPageChange={(page) => {
-          setExpandedIds(new Set());
-          void loadItems(page);
-        }}
-      >
-        {items.items.map((group) => {
-          const open = expandedIds.has(group.user_id);
-          const notifications = sortNotificationsNewestFirst(group.notifications);
-          const count = notifications.length;
-
-          return (
-            <Collapsible
-              key={group.user_id}
-              open={open}
-              onOpenChange={(nextOpen) => setGroupOpen(group.user_id, nextOpen)}
-              className="group/collapsible"
-            >
-              <Card>
-                <CardHeader>
-                  <CollapsibleTrigger asChild>
-                    <Button variant="ghost" className="h-auto w-full justify-between whitespace-normal text-left">
-                      <div className="flex min-w-0 flex-col gap-2">
-                        <CardTitle>{group.username || `ID ${group.user_id}`}</CardTitle>
-                        <CardDescription>
-                          ID {group.user_id}
-                          {" · "}
-                          {count} {pluralRu(count, "уведомление", "уведомления", "уведомлений")}
-                          {" · "}
-                          последнее {formatDate(group.latest_created_at)}
-                        </CardDescription>
-                      </div>
-                      <ChevronRight className="transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                    </Button>
-                  </CollapsibleTrigger>
-                </CardHeader>
-                <CollapsibleContent>
-                  <CardContent>
-                    <ItemGroup>
-                      {notifications.map((item, index) => (
-                        <Fragment key={item.id}>
-                          {index > 0 ? <ItemSeparator /> : null}
-                          <Item className="px-0">
-                            <ItemHeader className="flex-wrap">
-                              <ItemTitle className="min-w-0 wrap-break-word">{item.title}</ItemTitle>
-                              <ItemDescription>{formatDate(item.created_at)}</ItemDescription>
-                            </ItemHeader>
-                            <ItemContent className="min-w-0 basis-full">
-                              <p className="select-text whitespace-pre-wrap wrap-break-word text-sm">{item.body}</p>
-                            </ItemContent>
-                            <ItemFooter>
-                              <TelegramDelivery item={item} />
-                            </ItemFooter>
-                          </Item>
-                        </Fragment>
-                      ))}
-                    </ItemGroup>
-                  </CardContent>
-                </CollapsibleContent>
-              </Card>
-            </Collapsible>
-          );
-        })}
-      </PaginatedList>
+        <TabsContent value="history" className="flex flex-col gap-3 data-[state=inactive]:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button size="sm" variant="outline" disabled={loading} onClick={() => void loadItems(items.page)}>
+              {loading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Обновить
+            </Button>
+            <ListViewToggle value={view} onChange={setView} />
+          </div>
+          <PaginatedList
+            page={items.page} pages={items.pages} total={items.total}
+            loading={loading} error={listError} onRetry={() => void loadItems(items.page)}
+            empty={!items.items.length} emptyDescription="Уведомлений пока нет" entity="пользователей"
+            onPageChange={(page) => { setDetailId(null); void loadItems(page); }}
+          >
+            <ResponsiveDataList items={items.items} rowKey={(group) => group.user_id} label="История уведомлений" view={view}
+              renderCard={(group) => <NotificationHistoryCard key={group.user_id} group={group} onOpen={() => setDetailId(group.user_id)} />}
+              columns={[
+                { label: "Пользователь", render: (group) => <div className="flex items-center gap-2"><UserAvatar username={group.username} /><div className="min-w-0"><p className="max-w-32 truncate font-medium" title={group.username}>{group.username || `ID ${group.user_id}`}</p><p className="text-xs text-muted-foreground">ID {group.user_id}</p></div></div> },
+                { label: "Сообщений", render: (group) => group.notifications.length },
+                { label: "Последнее сообщение", render: (group) => <div className="max-w-48"><p className="truncate font-medium" title={group.notifications[0]?.title}>{group.notifications[0]?.title || "—"}</p><p className="text-xs text-muted-foreground">{formatDate(group.latest_created_at)}</p></div> },
+                { label: "Telegram (последнее)", render: (group) => group.notifications[0] ? <TelegramDelivery item={group.notifications[0]} compact /> : "—" },
+                { label: "Действия", align: "right", render: (group) => <Button size="sm" variant="outline" onClick={() => setDetailId(group.user_id)}><Eye data-icon="inline-start" /> Открыть</Button> },
+              ]} />
+          </PaginatedList>
         </TabsContent>
       </Tabs>
+      <Sheet open={activeTab === "history" && Boolean(detail)} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
+        <SheetContent className="w-full sm:max-w-xl">
+          <SheetHeader className="pr-12">
+            <SheetTitle>{detail?.username || "История уведомлений"}</SheetTitle>
+            <SheetDescription>{detail ? `ID ${detail.user_id} · ${detail.notifications.length} ${pluralRu(detail.notifications.length, "сообщение", "сообщения", "сообщений")}` : "История сообщений пользователя"}</SheetDescription>
+          </SheetHeader>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6">
+            {detail ? sortNotificationsNewestFirst(detail.notifications).map((item) => <NotificationDetails key={item.id} item={item} />) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
       <AlertDialog open={confirmBroadcast} onOpenChange={setConfirmBroadcast}>
         <ConfirmationContent title="Отправить уведомление всем пользователям?"
           description="После создания сообщение нельзя изменить."

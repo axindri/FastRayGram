@@ -2,6 +2,7 @@ import { PageShell } from "@/components/PageShell";
 import { Spinner } from "@/components/ui/spinner";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { Eye, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,10 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/c
 import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
 import { PaginatedList } from "@/components/PaginatedList";
-import { RegistrationCodeCard } from "@/components/RegistrationCodeCard";
+import { RegistrationCodeCard, RegistrationStatusBadge, formatRegistrationLimit } from "@/components/RegistrationCodeCard";
+import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { formatDate } from "@/utils/datetime";
 import { SectionCard } from "@/components/SectionCard";
 import { emptyPaginated } from "@/utils/pagination";
 import type { Paginated, RegistrationCode } from "@/types";
@@ -27,6 +31,9 @@ export function RegistrationPage() {
   const [codesLoading, setCodesLoading] = useState(true);
   const [listError, setListError] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [view, setView] = useState<ListViewMode>("table");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detail = codes.items.find((item) => item.id === detailId);
 
   const loadCodes = useCallback(
     async (page: number) => {
@@ -111,6 +118,11 @@ export function RegistrationPage() {
     }
   };
 
+  const renderCode = (item: RegistrationCode) => (
+    <RegistrationCodeCard key={item.id} item={item} onExtend={onExtend} onDisable={onDisable}
+      extendLoading={actionId === item.id} disableLoading={actionId === item.id} />
+  );
+
   return (
     <PageShell>
       <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю" footer={
@@ -147,7 +159,13 @@ export function RegistrationPage() {
         {createdLink ? <CopyableInput label="Ссылка для регистрации" value={createdLink} /> : null}
       </SectionCard>
 
-      <div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button size="sm" variant="outline" disabled={codesLoading} onClick={() => void loadCodes(codes.page)}>
+            {codesLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Обновить
+          </Button>
+          <ListViewToggle value={view} onChange={setView} />
+        </div>
         <PaginatedList
           page={codes.page}
           pages={codes.pages}
@@ -160,11 +178,29 @@ export function RegistrationPage() {
           entity="кодов"
           onPageChange={(page) => void loadCodes(page)}
         >
-          {codes.items.map((item) => (
-            <RegistrationCodeCard key={item.id} item={item} onExtend={onExtend} onDisable={onDisable} extendLoading={actionId === item.id} disableLoading={actionId === item.id} />
-          ))}
+          <ResponsiveDataList items={codes.items} rowKey={(item) => item.id} label="Коды регистрации" view={view}
+            renderCard={renderCode}
+            columns={[
+              { label: "Код", render: (item) => <span className="block max-w-48 truncate font-medium" title={item.code}>{item.code}</span> },
+              { label: "Статус", render: (item) => <RegistrationStatusBadge item={item} /> },
+              { label: "Регистраций", render: (item) => formatRegistrationLimit(item) },
+              { label: "Действует до", render: (item) => formatDate(item.expires_at) },
+              { label: "Создан", render: (item) => formatDate(item.created_at) },
+              { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailId(item.id)}><Eye data-icon="inline-start" /> Открыть</Button> },
+            ]} />
         </PaginatedList>
       </div>
+      <Sheet open={Boolean(detail)} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
+        <SheetContent className="w-full sm:max-w-xl">
+          <SheetHeader className="pr-12">
+            <SheetTitle>Код регистрации</SheetTitle>
+            <SheetDescription>Ссылка, срок действия и лимит регистраций.</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+            {detail ? renderCode(detail) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
     </PageShell>
   );
 }

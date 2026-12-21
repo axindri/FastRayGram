@@ -57,7 +57,7 @@ function UserDetailContent({ user, accountContent }: { user: AdminUser; accountC
   return (
     <Tabs defaultValue="account" className="min-h-0 flex-1">
       <div className="px-4">
-        <TabsList aria-label="Данные пользователя">
+        <TabsList variant="line" className="pb-1.5" aria-label="Данные пользователя">
           <TabsTrigger value="account">Аккаунт</TabsTrigger>
           <TabsTrigger value="subscription">Подписка</TabsTrigger>
           <TabsTrigger value="invoices">Счета</TabsTrigger>
