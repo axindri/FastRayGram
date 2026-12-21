@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SectionCardProps = {
   title: ReactNode;
   hint?: ReactNode;
   extra?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 };
 
-export function SectionCard({ title, hint, extra, children }: SectionCardProps) {
+export function SectionCard({ title, hint, extra, footer, children }: SectionCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -24,6 +25,7 @@ export function SectionCard({ title, hint, extra, children }: SectionCardProps) 
         {extra ? <CardAction>{extra}</CardAction> : null}
       </CardHeader>
       <CardContent>{children}</CardContent>
+      {footer ? <CardFooter>{footer}</CardFooter> : null}
     </Card>
   );
 }

@@ -42,21 +42,25 @@ export function TelegramSection() {
 
   return (
     <SectionCard
-      title={<CardTitleWithIcon icon={MessageCircle}>Telegram</CardTitleWithIcon>}
+      title={<CardTitleWithIcon icon={MessageCircle}>Привязка Telegram</CardTitleWithIcon>}
       extra={(
         <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
           {user.telegram_verified ? "Подключён" : "Не подключён"}
         </Badge>
       )}
+      footer={user.telegram_id ? (
+        <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>
+      ) : null}
     >
       <div className="flex flex-col gap-4">
         {user.telegram_id ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm" role="status">
-              {!user.telegram_verified ? "Подтвердите прежнюю привязку" : null}
-              {user.telegram_username ? ` · @${user.telegram_username}` : ""}
-            </span>
-            <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>
+          <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+            {user.telegram_username ? (
+              <p>Telegram: <span className="font-semibold text-foreground">@{user.telegram_username}</span></p>
+            ) : (
+              <p>Telegram ID: <span className="font-semibold text-foreground">{user.telegram_id}</span></p>
+            )}
+            {!user.telegram_verified ? <p>Подтвердите прежнюю привязку</p> : null}
           </div>
         ) : null}
         {!user.telegram_verified && botUrl ? (

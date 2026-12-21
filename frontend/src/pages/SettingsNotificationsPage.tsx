@@ -35,7 +35,7 @@ export function SettingsNotificationsPage() {
 
   return (
     <>
-      <SectionCard title="Уведомления">
+      <SectionCard title="Куда доставлять">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
