@@ -12,7 +12,7 @@ export function HelpFab() {
   }
 
   return (
-    <Button asChild className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0">
+    <Button asChild className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0">
       <a
         href={helpUrl}
         target="_blank"

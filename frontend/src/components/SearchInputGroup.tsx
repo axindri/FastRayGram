@@ -1,6 +1,6 @@
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 
@@ -12,6 +12,7 @@ type SearchInputGroupProps = {
   loading?: boolean;
   placeholder?: string;
   maxLength?: number;
+  inputMode?: "text" | "numeric";
   leading?: ReactNode;
   input?: (addon: ReactNode) => ReactNode;
 };
@@ -22,17 +23,19 @@ export function SearchInputGroup({
   onSearch,
   onRefresh,
   loading = false,
-  placeholder = "Поиск",
+  placeholder = "Поиск…",
   maxLength,
+  inputMode = "text",
   leading,
   input,
 }: SearchInputGroupProps) {
   const actions = (
     <InputGroupAddon align="inline-end">
-      <InputGroupButton size="icon-xs" aria-label="Обновить" disabled={loading} onClick={onRefresh}>
+      {value ? <InputGroupButton size="icon-sm" aria-label="Очистить поиск" onClick={() => onChange("")}><X aria-hidden /></InputGroupButton> : null}
+      <InputGroupButton size="icon-sm" aria-label="Обновить" disabled={loading} onClick={onRefresh}>
         {loading ? <Spinner /> : <RefreshCw />}
       </InputGroupButton>
-      <InputGroupButton size="icon-xs" aria-label="Поиск" onClick={onSearch}>
+      <InputGroupButton size="icon-sm" aria-label="Поиск" onClick={onSearch}>
         <Search />
       </InputGroupButton>
     </InputGroupAddon>
@@ -45,6 +48,10 @@ export function SearchInputGroup({
         <InputGroup className="min-w-0 flex-1">
           <InputGroupInput
             value={value}
+            name="search"
+            autoComplete="off"
+            spellCheck={false}
+            inputMode={inputMode}
             placeholder={placeholder}
             aria-label={placeholder}
             maxLength={maxLength}

@@ -1,16 +1,16 @@
-import { Spinner } from "@/components/ui/spinner";
-import { useCallback, useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { fetchInvoices, fetchXuiClient } from "@/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { emptyPaginated } from "@/utils/pagination";
+import { ApiError, fetchInvoices, fetchXuiClient } from "@/api";
+import { Card, CardContent } from "@/components/ui/card";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { INVOICES_PAGE_LIMIT } from "@/constants";
-import type { AdminInvoice, AdminUser, Paginated, XuiClient } from "@/types";
-import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
+import { usePaginatedResource } from "@/hooks/useAdminList";
+import type { AdminUser, XuiClient } from "@/types";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PaginatedList } from "@/components/PaginatedList";
+import { RequestError } from "@/components/RequestError";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { UserCard } from "@/components/UserCard";
 import { XuiClientCard } from "@/components/XuiClientCard";
@@ -19,124 +19,88 @@ type UserDetailModalProps = {
   open: boolean;
   user: AdminUser | null;
   onClose: () => void;
+  accountContent?: ReactNode;
 };
 
-export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
+function UserDetailContent({ user, accountContent }: { user: AdminUser; accountContent?: ReactNode }) {
   const [xuiClient, setXuiClient] = useState<XuiClient | null>(null);
-  const [xuiLoading, setXuiLoading] = useState(false);
-  const [invoicesError, setInvoicesError] = useState(false);
+  const [xuiLoading, setXuiLoading] = useState(true);
+  const [xuiError, setXuiError] = useState(false);
+  const requestId = useRef(0);
+  const [page, setPage] = useState(1);
+  const filters = useMemo(() => ({ userId: user.id }), [user.id]);
+  const { data: invoices, error: invoicesError, loading: invoicesLoading, reload: reloadInvoices } =
+    usePaginatedResource(fetchInvoices, page, INVOICES_PAGE_LIMIT, filters);
 
-  const [invoices, setInvoices] = useState<Paginated<AdminInvoice>>(() => emptyPaginated(INVOICES_PAGE_LIMIT));
-  const [invoicesLoading, setInvoicesLoading] = useState(false);
-
-  const loadInvoices = useCallback(async (page: number, userId: number) => {
-    setInvoicesLoading(true);
-    setInvoicesError(false);
-
+  const reloadXui = useCallback(async () => {
+    const id = ++requestId.current;
+    setXuiLoading(true);
+    setXuiError(false);
     try {
-      setInvoices(await fetchInvoices(page, INVOICES_PAGE_LIMIT, { userId }));
-    } catch {
-      setInvoices(emptyPaginated(INVOICES_PAGE_LIMIT));
-      setInvoicesError(true);
+      const client = await fetchXuiClient(user.username);
+      if (id === requestId.current) setXuiClient(client);
+    } catch (error) {
+      if (id === requestId.current) {
+        setXuiClient(null);
+        setXuiError(!(error instanceof ApiError && error.status === 404));
+      }
     } finally {
-      setInvoicesLoading(false);
+      if (id === requestId.current) setXuiLoading(false);
     }
-  }, []);
+  }, [user.username]);
 
   useEffect(() => {
-    if (!open || !user) {
-      setXuiClient(null);
-      setInvoicesError(false);
-      setInvoices(emptyPaginated(INVOICES_PAGE_LIMIT));
-      return;
-    }
-
-    let cancelled = false;
-    setXuiLoading(true);
-    setXuiClient(null);
-    setInvoices(emptyPaginated(INVOICES_PAGE_LIMIT));
-
-    void fetchXuiClient(user.username)
-      .then((client) => {
-        if (!cancelled) {
-          setXuiClient(client);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setXuiClient(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setXuiLoading(false);
-        }
-      });
-
-    void loadInvoices(1, user.id);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loadInvoices, open, user]);
+    void reloadXui();
+    return () => { requestId.current++; };
+  }, [reloadXui]);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Пользователь</DialogTitle></DialogHeader>
+    <Tabs defaultValue="account" className="min-h-0 flex-1">
+      <div className="px-4">
+        <TabsList aria-label="Данные пользователя">
+          <TabsTrigger value="account">Аккаунт</TabsTrigger>
+          <TabsTrigger value="subscription">Подписка</TabsTrigger>
+          <TabsTrigger value="invoices">Счета</TabsTrigger>
+        </TabsList>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+        <TabsContent value="account">
+          {accountContent ?? <UserCard user={user} compact />}
+        </TabsContent>
+        <TabsContent value="subscription">
+          {xuiLoading ? (
+            <Card><CardContent className="flex flex-col gap-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-16 w-full" /></CardContent></Card>
+          ) : xuiError ? (
+            <RequestError title="Не удалось загрузить подписку" onRetry={() => void reloadXui()} />
+          ) : xuiClient ? (
+            <XuiClientCard client={xuiClient} access="user" includeApps={false} />
+          ) : <SubscriptionNotFound />}
+        </TabsContent>
+        <TabsContent value="invoices">
+          <PaginatedList
+            page={invoices.page} pages={invoices.pages} total={invoices.total}
+            loading={invoicesLoading} error={invoicesError} onRetry={() => void reloadInvoices()}
+            empty={!invoices.items.length} emptyDescription="Счетов нет"
+            entity="счетов" minHeight={64} onPageChange={setPage}
+          >
+            {invoices.items.map((item) => <InvoiceCard key={item.id} item={item} access="user" />)}
+          </PaginatedList>
+        </TabsContent>
+      </div>
+    </Tabs>
+  );
+}
 
-        {user ? (
-          <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
-            <UserCard user={user} compact />
-
-            {xuiLoading ? (
-              <Card className="min-w-0 max-w-full">
-                <CardContent className="flex items-center justify-center py-8">
-                  <Spinner className="size-8 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            ) : xuiClient ? (
-              <XuiClientCard client={xuiClient} access="user" className="min-w-0 max-w-full" includeApps={false} />
-            ) : (
-              <SubscriptionNotFound />
-            )}
-
-            <Card className="min-w-0 max-w-full">
-              <CardHeader>
-                <CardTitle>
-                  <CardTitleWithIcon icon={FileText}>Счета</CardTitleWithIcon>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <PaginatedList
-                  page={invoices.page}
-                  pages={invoices.pages}
-                  total={invoices.total}
-                  loading={invoicesLoading}
-                  empty={!invoices.items.length}
-                  emptyDescription={invoicesError ? "Список счетов недоступен" : "Счетов нет"}
-                  entity="счетов"
-                  minHeight={64}
-                  onPageChange={(page) => void loadInvoices(page, user.id)}
-                >
-                  {invoices.items.map((item) => (
-                    <InvoiceCard key={item.id} item={item} access="user" />
-                  ))}
-                </PaginatedList>
-              </CardContent>
-            </Card>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Пользователь не выбран</p>
-        )}
-      </DialogContent>
-    </Dialog>
+export function UserDetailModal({ open, user, onClose, accountContent }: UserDetailModalProps) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent className="w-full sm:max-w-xl">
+        <SheetHeader className="pr-12">
+          <SheetTitle>{user?.username ?? "Пользователь"}</SheetTitle>
+          <SheetDescription>{user ? `ID ${user.id}` : "Данные пользователя"}</SheetDescription>
+        </SheetHeader>
+        {open && user ? <UserDetailContent key={user.id} user={user} accountContent={accountContent} /> : null}
+      </SheetContent>
+    </Sheet>
   );
 }

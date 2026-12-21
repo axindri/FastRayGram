@@ -1,3 +1,6 @@
+import { RequestError } from "@/components/RequestError";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Info } from "lucide-react";
 import { CardMetric } from "@/components/CardMetric";
 import { DetailGrid } from "@/components/DetailValue";
 import { Item, ItemGroup, ItemContent, ItemTitle, ItemDescription, ItemActions, ItemSeparator } from "@/components/ui/item";
@@ -7,7 +10,6 @@ import { PageShell } from "@/components/PageShell";
 import { Spinner } from "@/components/ui/spinner";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -234,55 +236,27 @@ export function MonitoringPage() {
   const [links, setLinks] = useState<AdminLinks | null>(null);
   const [finances, setFinances] = useState<Finances | null>(null);
   const [servers, setServers] = useState<HostingServers | null>(null);
-  const [hostingError, setHostingError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [statusError, setStatusError] = useState(false);
+  const [financesError, setFinancesError] = useState(false);
+  const [serversError, setServersError] = useState(false);
+  const [linksError, setLinksError] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setHostingError(null);
-
-    let nextStatus: StatusResponse | null = null;
-    let hostingFetchFailed = false;
-
-    await Promise.all([
-      fetchStatus()
-        .then((status) => {
-          nextStatus = status;
-          setStatus(status);
-        })
-        .catch(() => {
-          setStatus(null);
-        }),
-      fetchAdminLinks()
-        .then(setLinks)
-        .catch(() => {
-          setLinks(null);
-        }),
-      Promise.allSettled([fetchFinances(), fetchHostingServers()]).then(([financesResult, serversResult]) => {
-        const financesFailed = financesResult.status === "rejected";
-        const serversFailed = serversResult.status === "rejected";
-
-        if (!financesFailed && !serversFailed) {
-          setFinances(financesResult.value);
-          setServers(serversResult.value);
-          setHostingError(null);
-          return;
-        }
-
-        hostingFetchFailed = true;
-        setFinances(null);
-        setServers(null);
-        setHostingError("Не удалось загрузить финансы хостинга");
-      }),
+    const [statusResult, linksResult, financesResult, serversResult] = await Promise.allSettled([
+      fetchStatus(), fetchAdminLinks(), fetchFinances(), fetchHostingServers(),
     ]);
-
-    if (!hostingFetchFailed && nextStatus) {
-      const hosting = getServiceStatus(nextStatus, "Hosting API");
-      if (hosting && hosting.status !== "ok") {
-        toast.error("Не удалось загрузить финансы хостинга");
-      }
-    }
-
+    setStatusError(statusResult.status === "rejected");
+    setLinksError(linksResult.status === "rejected");
+    setFinancesError(financesResult.status === "rejected");
+    setServersError(serversResult.status === "rejected");
+    setStatus(statusResult.status === "fulfilled" ? statusResult.value : null);
+    setLinks(linksResult.status === "fulfilled" ? linksResult.value : null);
+    setFinances(financesResult.status === "fulfilled" ? financesResult.value : null);
+    setServers(serversResult.status === "fulfilled" ? serversResult.value : null);
+    setCheckedAt(new Date().toISOString());
     setLoading(false);
   }, []);
 
@@ -293,14 +267,15 @@ export function MonitoringPage() {
   const apiStatus = getServiceStatus(status, "API");
   const xuiStatus = getServiceStatus(status, "XUI-Panel");
   const hostingStatus = getServiceStatus(status, "Hosting API");
-  const hostingOk = hostingStatus?.status === "ok";
-  const showHostingData = Boolean(finances && servers && hostingOk && !hostingError);
-  const nextCharge = showHostingData ? getNextCharge(servers) : null;
+  const nextCharge = getNextCharge(servers);
+  const services = status ? getStatusServices(status) : [];
+  const available = services.filter(([, item]) => item.status === "ok").length;
 
   return (
     <PageShell>
       <SectionCard
         title="Статусы"
+        hint={checkedAt ? `Проверено ${formatDate(checkedAt)}` : "Проверяем доступность сервисов…"}
         extra={
           <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? "animate-spin" : undefined} />
@@ -308,7 +283,14 @@ export function MonitoringPage() {
           </Button>
         }
       >
+        {statusError ? <RequestError title="Статусы сервисов недоступны" onRetry={() => void load()} busy={loading} /> : null}
         {status ? (
+          <>
+          <div className="flex flex-wrap gap-6">
+            <CardMetric label="Доступно" value={`${available} из ${services.length}`} />
+            <CardMetric label="Требуют внимания" value={services.length - available} />
+          </div>
+          <Separator />
           <ItemGroup>
             {getStatusServices(status).map(([name, item], index) => {
               const badge = serviceStatusBadge(item.status);
@@ -329,6 +311,7 @@ export function MonitoringPage() {
               );
             })}
           </ItemGroup>
+          </>
         ) : null}
         {!status && loading ? (
           <div className="flex justify-center py-6">
@@ -337,6 +320,7 @@ export function MonitoringPage() {
         ) : null}
       </SectionCard>
 
+      {linksError ? <Alert><Info /><AlertDescription>Ссылки на панели недоступны. Обновите мониторинг.</AlertDescription></Alert> : null}
       <ServiceCard title="API" status={apiStatus} href={links?.swagger_url} actionLabel="Открыть Swagger" />
       <ServiceCard title="XUI Panel" status={xuiStatus} href={links?.xui_panel_url} actionLabel="Открыть панель" />
 
@@ -346,13 +330,15 @@ export function MonitoringPage() {
           status={hostingStatus}
           href={links?.servers_url}
           actionLabel="Открыть хостинг"
-          loading={!showHostingData && loading}
-          balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
+          loading={!finances && loading}
+          balance={finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
           nextCharge={nextCharge?.at}
           nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
         />
 
-        {showHostingData && servers ? (
+        {financesError ? <RequestError title="Не удалось получить баланс хостинга" onRetry={() => void load()} busy={loading} /> : null}
+        {serversError ? <RequestError title="Не удалось получить список серверов" onRetry={() => void load()} busy={loading} /> : null}
+        {servers ? (
           <>
             <h3 className="text-sm font-medium text-muted-foreground">Серверы хостинга</h3>
             {servers.items.length ? servers.items.map((server) => (

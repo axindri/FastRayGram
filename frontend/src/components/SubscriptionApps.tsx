@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
   appSearchUrl,
@@ -173,12 +173,14 @@ export function SubscriptionApps({ subUrl, name = "FastRayGram", className, prio
             </TabsTrigger>
           ))}
         </TabsList>
-      </Tabs>
-      <div className="grid min-w-0 max-w-full gap-2 sm:grid-cols-2">
-        {apps[platform].map((app) => (
-          <AppRow key={`${platform}-${app.name}`} app={app} />
+        {(Object.keys(PLATFORM_LABELS) as AppPlatform[]).map((key) => (
+          <TabsContent key={key} value={key}>
+            <div className="grid min-w-0 max-w-full gap-2 sm:grid-cols-2">
+              {apps[key].map((app) => <AppRow key={`${key}-${app.name}`} app={app} />)}
+            </div>
+          </TabsContent>
         ))}
-      </div>
+      </Tabs>
     </div>
   );
 }

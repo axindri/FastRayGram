@@ -84,9 +84,12 @@ export function UserCard({
     setEditMode("none");
     setAuthLink("");
     setPendingConfirm(null);
+  }, [user.id]);
+
+  useEffect(() => {
     setSelectedRole(user.role === "admin" ? "admin" : "user");
     setMarkValue(user.mark);
-  }, [user.id, user.role, user.mark]);
+  }, [user.role, user.mark]);
 
   useEffect(() => {
     setTelegramValue(String(user.telegram_id ?? ""));

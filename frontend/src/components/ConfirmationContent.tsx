@@ -4,6 +4,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
+  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -11,6 +12,7 @@ import {
 
 type ConfirmationContentProps = {
   title: ReactNode;
+  description?: ReactNode;
   onConfirm: ComponentProps<typeof AlertDialogAction>["onClick"];
   destructive?: boolean;
   disabled?: boolean;
@@ -20,6 +22,7 @@ type ConfirmationContentProps = {
 
 export function ConfirmationContent({
   title,
+  description,
   onConfirm,
   destructive = false,
   disabled = false,
@@ -30,6 +33,7 @@ export function ConfirmationContent({
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
+        {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel disabled={disabled}>{cancelLabel}</AlertDialogCancel>

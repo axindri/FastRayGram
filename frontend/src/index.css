@@ -156,3 +156,16 @@
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+
+@layer base {
+  button, a, input, select, textarea {
+    touch-action: manipulation;
+  }
+  html.dark { color-scheme: dark; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="banner-progress"] {
+    animation: none;
+  }
+}

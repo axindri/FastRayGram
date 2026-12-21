@@ -8,6 +8,8 @@ import { updateNotificationSettings } from "@/api";
 import { useAuth } from "@/auth";
 import { TelegramSection } from "@/components/TelegramSection";
 import { SectionCard } from "@/components/SectionCard";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 
 export function SettingsNotificationsPage() {
@@ -39,7 +41,7 @@ export function SettingsNotificationsPage() {
   return (
     <PageShell>
       <TelegramSection />
-      <SectionCard title="Куда доставлять">
+      <SectionCard title="Куда доставлять" extra={<Badge variant="outline" role="status">{saving ? <><Spinner /> Сохраняем…</> : enabled ? "Включено" : "Выключено"}</Badge>}>
         <Field orientation="horizontal" data-disabled={saving}>
           <FieldContent>
             <FieldLabel htmlFor="telegram-notifications">Доставка в Telegram</FieldLabel>

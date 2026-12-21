@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
 import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
@@ -24,16 +24,19 @@ export function RegistrationPage() {
   const [createdLink, setCreatedLink] = useState("");
 
   const [codes, setCodes] = useState<Paginated<RegistrationCode>>(() => emptyPaginated());
-  const [codesLoading, setCodesLoading] = useState(false);
+  const [codesLoading, setCodesLoading] = useState(true);
+  const [listError, setListError] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
 
   const loadCodes = useCallback(
     async (page: number) => {
       setCodesLoading(true);
+      setListError(false);
 
       try {
         setCodes(await fetchRegistrationCodes(page, codes.limit));
       } catch {
+        setListError(true);
       } finally {
         setCodesLoading(false);
       }
@@ -121,6 +124,7 @@ export function RegistrationPage() {
             <Field data-invalid={Boolean(validDaysError)}>
               <FieldLabel htmlFor="valid-days">Срок действия кода, дней</FieldLabel>
               <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
+              {validDaysError ? <FieldError>{validDaysError}</FieldError> : null}
             </Field>
 
             <Field data-invalid={Boolean(maxRegistrationsError)}>
@@ -135,6 +139,7 @@ export function RegistrationPage() {
                 onChange={(event) => setMaxRegistrations(Number(event.target.value))}
               />
               <FieldDescription>0 — без ограничения</FieldDescription>
+              {maxRegistrationsError ? <FieldError>{maxRegistrationsError}</FieldError> : null}
             </Field>
           </FieldGroup>
         </form>
@@ -148,6 +153,8 @@ export function RegistrationPage() {
           pages={codes.pages}
           total={codes.total}
           loading={codesLoading}
+          error={listError}
+          onRetry={() => void loadCodes(codes.page)}
           empty={!codes.items.length}
           emptyDescription="Кодов пока нет"
           entity="кодов"

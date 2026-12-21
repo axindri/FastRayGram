@@ -12,7 +12,7 @@ import { invoiceStatusBadge, isInvoiceActive, type AccessLevel, type AdminInvoic
 
 import { ConfirmIconAction } from "@/components/ConfirmIconAction";
 
-function InvoiceStatusBadge({ status }: { status: string }) {
+export function InvoiceStatusBadge({ status }: { status: string }) {
   const badge = invoiceStatusBadge(status);
 
   return (

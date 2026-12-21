@@ -1,3 +1,5 @@
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,7 @@ export function TelegramSection() {
   const { config, loading } = useAppConfig();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const processedCode = useRef("");
@@ -85,6 +88,7 @@ export function TelegramSection() {
   const canLink = !user.telegram_verified && Boolean(botUrl);
 
   return (
+    <>
     <Collapsible open={manualOpen} onOpenChange={setManualOpen}>
       <SectionCard
         title="Привязка Telegram"
@@ -128,7 +132,7 @@ export function TelegramSection() {
               </>
             ) : null}
             {user.telegram_id ? (
-              <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>
+              <Button variant="outline" disabled={busy} onClick={() => setConfirmUnlink(true)}>Отвязать</Button>
             ) : null}
           </>
         ) : null}
@@ -156,6 +160,8 @@ export function TelegramSection() {
                       <InputGroup>
                         <InputGroupInput
                           id="telegram-code"
+                          name="telegram-code"
+                          spellCheck={false}
                           autoComplete="off"
                           maxLength={512}
                           value={code}
@@ -182,5 +188,10 @@ export function TelegramSection() {
         ) : null}
       </SectionCard>
     </Collapsible>
+    <AlertDialog open={confirmUnlink} onOpenChange={setConfirmUnlink}>
+      <ConfirmationContent title="Отвязать Telegram?" description="Уведомления в Telegram перестанут приходить до новой привязки."
+        confirmLabel="Отвязать" cancelLabel="Отмена" onConfirm={() => void submit("unlink")} />
+    </AlertDialog>
+    </>
   );
 }

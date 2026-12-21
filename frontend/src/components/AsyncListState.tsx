@@ -1,4 +1,5 @@
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RequestError } from "@/components/RequestError";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -8,6 +9,8 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 
 type AsyncListStateProps = {
   loading: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   empty: boolean;
   emptyDescription: string;
   emptyTitle?: string;
@@ -20,6 +23,8 @@ type AsyncListStateProps = {
 
 export function AsyncListState({
   loading,
+  error = false,
+  onRetry,
   empty,
   emptyDescription,
   emptyTitle,
@@ -31,13 +36,14 @@ export function AsyncListState({
 }: AsyncListStateProps) {
   if (loading && empty) {
     return (
-      <div
-        className={cn("flex items-center justify-center", size === "large" ? "py-6" : undefined)}
-        style={{ minHeight }}
-      >
-        <Spinner className={cn("text-muted-foreground", size === "large" ? "size-8" : "size-6")} />
+      <div className="flex flex-col gap-3" role="status" aria-label="Загрузка…">
+        {[0, 1, 2].map((index) => <Skeleton key={index} className={cn("w-full", size === "large" ? "h-16" : "h-12")} />)}
       </div>
     );
+  }
+
+  if (error && empty) {
+    return <RequestError onRetry={onRetry} busy={loading} />;
   }
 
   if (!loading && empty) {
@@ -51,5 +57,8 @@ export function AsyncListState({
     );
   }
 
-  return <div className={cn("flex w-full flex-col", gap === "default" && "gap-4")}>{children}</div>;
+  return <div className={cn("flex w-full flex-col", gap === "default" && "gap-4")} aria-busy={loading}>
+    {error ? <RequestError title="Не удалось обновить данные" onRetry={onRetry} busy={loading} /> : null}
+    {children}
+  </div>;
 }

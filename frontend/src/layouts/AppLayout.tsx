@@ -54,6 +54,9 @@ export function AppLayout() {
   return (
     <AppConfigProvider>
       <ServiceStatusProvider>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:ring-2">
+          Перейти к содержимому
+        </a>
         <TopPageBanners />
         <SidebarProvider>
           <AppSidebar />
@@ -71,7 +74,7 @@ export function AppLayout() {
               </div>
             </header>
 
-            <div className="flex flex-1 flex-col px-4 pt-2 pb-24 lg:px-8">
+            <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col px-4 pt-2 pb-24 lg:px-8 scroll-mt-20">
               <div className="mx-auto flex w-full min-w-0 max-w-[960px] flex-col gap-4">
                 <Outlet />
               </div>

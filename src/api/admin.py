@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.deps import get_current_user, require_roles
-from src.core.enums import Role
+from src.core.enums import InvoiceStatus, Role
 from src.core.payments import renewal_days_or_default
 from src.core.settings import settings
 from src.schemas.admin import AdminInvoiceResponse
@@ -161,6 +161,7 @@ async def list_invoices(
     invoice_id: int | None = Query(default=None, ge=1),
     id: int | None = Query(default=None, ge=1),
     username: str | None = Query(default=None, max_length=USERNAME_MAX_LENGTH),
+    status: InvoiceStatus | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
     admin_service: AdminService = Depends(get_admin_service),
 ) -> PaginatedResponse[AdminInvoiceResponse]:
@@ -172,6 +173,7 @@ async def list_invoices(
         invoice_id=invoice_id,
         invoice_db_id=id,
         username=username,
+        status=status,
     )
     return build_paginated_response(items, total, page, limit)
 

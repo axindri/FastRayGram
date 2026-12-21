@@ -1,19 +1,22 @@
+import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RequestError } from "@/components/RequestError";
 import { CardMetric } from "@/components/CardMetric";
 import { Separator } from "@/components/ui/separator";
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from "@/components/ui/item";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
-import { ChevronRight, FileText, MessageCircle, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ChevronRight, FileText, MessageCircle, RefreshCw, Wallet } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { canRenewSubscription, createInvoice, fetchXuiMe } from "@/api";
+import { ApiError, canRenewSubscription, createInvoice, fetchXuiMe } from "@/api";
 import { RENEW_HINT } from "@/constants";
 import { useAuth } from "@/auth";
 import { AsyncListState } from "@/components/AsyncListState";
@@ -21,14 +24,14 @@ import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { HintTooltip } from "@/components/HintTooltip";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
-import { ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
+import { ProfileGuideCard, ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
 import { SectionCard } from "@/components/SectionCard";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { filterNavItems, type NavItem } from "@/config/navigation";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { useServiceStatus } from "@/hooks/useServiceStatus";
 import { formatMoneyMinor } from "@/utils/format";
-import { isAdminRole, isInvoiceActive, type AppConfig, type UserRole } from "@/types";
+import { isAdminRole, isInvoiceActive, type AppConfig, type UserRole, type Invoice } from "@/types";
 
 type PaymentConfig = {
   dayPrice: number;
@@ -146,10 +149,14 @@ export function ProfilePage() {
   const [xuiClient, setXuiClient] = useState<Awaited<ReturnType<typeof fetchXuiMe>> | null>(null);
   const [xuiLoading, setXuiLoading] = useState(false);
   const [xuiLoaded, setXuiLoaded] = useState(false);
+  const [xuiError, setXuiError] = useState(false);
+  const [profileError, setProfileError] = useState(false);
+  const [createdInvoice, setCreatedInvoice] = useState<Invoice | null>(null);
+  const xuiRequest = useRef(0);
 
   const dayPrice = paymentConfig?.dayPrice ?? 0;
-  const minDays = paymentConfig?.minDays ?? 0;
-  const maxDays = paymentConfig?.maxDays ?? 0;
+  const minDays = paymentConfig ? Math.max(paymentConfig.minDays, Math.ceil(paymentConfig.minAmount / paymentConfig.dayPrice)) : 0;
+  const maxDays = paymentConfig ? Math.min(paymentConfig.maxDays, Math.floor(paymentConfig.maxAmount / paymentConfig.dayPrice)) : 0;
   const minAmount = paymentConfig?.minAmount ?? 0;
   const maxAmount = paymentConfig?.maxAmount ?? 0;
   const currency = paymentConfig?.currency ?? "";
@@ -158,20 +165,28 @@ export function ProfilePage() {
   const formatAmount = (value: number) => formatMoneyMinor(value, currency, decimalPlaces);
 
   const loadXuiClient = async () => {
+    const request = ++xuiRequest.current;
     setXuiLoading(true);
-
+    setXuiError(false);
     try {
-      setXuiClient(await fetchXuiMe());
-    } catch {
-      setXuiClient(null);
+      const client = await fetchXuiMe();
+      if (request === xuiRequest.current) setXuiClient(client);
+    } catch (error) {
+      if (request === xuiRequest.current) {
+        setXuiClient(null);
+        setXuiError(!(error instanceof ApiError && error.status === 404));
+      }
     } finally {
-      setXuiLoading(false);
-      setXuiLoaded(true);
+      if (request === xuiRequest.current) {
+        setXuiLoading(false);
+        setXuiLoaded(true);
+      }
     }
   };
 
   const loadProfile = async () => {
     setProfileLoading(true);
+    setProfileError(false);
 
     try {
       const profile = await refreshUser();
@@ -181,32 +196,40 @@ export function ProfilePage() {
         setXuiClient(null);
       }
     } catch {
+      setProfileError(true);
     } finally {
       setProfileLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user && user.role !== "superuser") {
-      void loadXuiClient();
-    }
+    setXuiClient(null);
+    setXuiLoaded(false);
+    setXuiError(false);
+    setCreatedInvoice(null);
+    if (user && user.role !== "superuser") void loadXuiClient();
+    return () => { xuiRequest.current++; };
   }, [user?.id, user?.role]);
 
   useEffect(() => {
-    if (paymentConfig) {
-      setDays(paymentConfig.minDays);
-    }
-  }, [paymentConfig?.minDays]);
+    if (minDays > 0 && minDays <= maxDays) setDays(minDays);
+  }, [minDays, maxDays]);
 
   if (!user) {
     return null;
   }
 
-  const invoices = user.invoices ?? [];
-  const hasActiveInvoice = invoices.some((item) => isInvoiceActive(item.status));
+  const storedInvoices = user.invoices ?? [];
+  const invoices = createdInvoice && !storedInvoices.some((item) => item.id === createdInvoice.id)
+    ? [createdInvoice, ...storedInvoices] : storedInvoices;
+  const activeInvoices = invoices.filter((item) => isInvoiceActive(item.status));
+  const history = invoices.filter((item) => !isInvoiceActive(item.status));
+  const hasActiveInvoice = activeInvoices.length > 0;
   const paymentsDisabled = statusLoading || paymentBlocked;
   const canRenew = xuiClient ? canRenewSubscription(xuiClient.expiry_datetime) : false;
-  const showPaymentBlock = Boolean(paymentConfig) && canRenew && !hasActiveInvoice;
+  const showPaymentBlock = Boolean(paymentConfig) && canRenew && !hasActiveInvoice && minDays <= maxDays;
+  const validDays = Number.isSafeInteger(days) && days >= minDays && days <= maxDays;
+  const dayPresets = [7, 30, 90, 180, 365].filter((value) => value >= minDays && value <= maxDays);
 
   const onDaysChange = (nextDays: number) => {
     setDays(nextDays);
@@ -218,7 +241,7 @@ export function ProfilePage() {
   const onCreatePayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!paymentConfig || paymentsDisabled || !canRenew) {
+    if (!paymentConfig || paymentsDisabled || !canRenew || hasActiveInvoice || paymentLoading) {
       return;
     }
 
@@ -239,9 +262,10 @@ export function ProfilePage() {
 
     try {
       const invoice = await createInvoice(amount);
+      setCreatedInvoice(invoice);
       window.open(invoice.confirmation_url, "_blank", "noopener,noreferrer");
+      toast.success("Счёт создан. Ссылка на оплату доступна в профиле.");
       await refreshUser();
-      toast.success("Счёт создан, открыта страница оплаты");
     } catch {
     } finally {
       setPaymentLoading(false);
@@ -252,18 +276,85 @@ export function ProfilePage() {
     <PageShell>
       {user.role !== "superuser" ? (
         <>
-          {xuiLoading && !xuiClient ? (
-            <Card className="min-h-48">
-              <CardContent className="flex min-h-48 items-center justify-center">
-                <Spinner className="size-8 text-muted-foreground" />
-              </CardContent>
-            </Card>
+          {(!xuiLoaded || xuiLoading) && !xuiClient ? (
+            <Card><CardContent className="flex flex-col gap-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-12 w-full" /></CardContent></Card>
+          ) : xuiError ? (
+            <RequestError title="Не удалось загрузить подписку" onRetry={() => void loadXuiClient()} busy={xuiLoading} />
           ) : xuiClient ? (
             <ProfileSubscriptionSection client={xuiClient} />
           ) : xuiLoaded ? (
             <SubscriptionNotFound />
           ) : null}
 
+          {showPaymentBlock && paymentConfig ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <CardTitleWithIcon icon={Wallet}>Новый счёт</CardTitleWithIcon>
+                </CardTitle>
+                <CardDescription>Выберите срок продления подписки</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form id="profile-payment-form" onSubmit={onCreatePayment}>
+                  <FieldGroup>
+                    <CardMetric label="К оплате" value={validDays ? formatAmount(amount) : "—"} size="large" hint={`${formatAmount(dayPrice)} за день`} />
+                    <Separator />
+                    <Field data-invalid={Boolean(daysError)}>
+                      <FieldLabel htmlFor="payment-days-input">Срок подписки</FieldLabel>
+                      {dayPresets.length > 1 ? (
+                        <ToggleGroup type="single" variant="outline" spacing={2} value={String(days)}
+                          aria-label="Готовые сроки подписки" className="flex-wrap"
+                          disabled={paymentsDisabled || paymentLoading}
+                          onValueChange={(next) => { if (next) onDaysChange(Number(next)); }}>
+                          {dayPresets.map((value) => <ToggleGroupItem key={value} value={String(value)}>{value} дн.</ToggleGroupItem>)}
+                        </ToggleGroup>
+                      ) : null}
+                      <InputGroup className="max-w-40">
+                        <InputGroupInput
+                          id="payment-days-input" name="days" type="number" inputMode="numeric"
+                          min={minDays} max={maxDays} step={1}
+                          value={days || ""} autoComplete="off"
+                          disabled={paymentsDisabled || paymentLoading}
+                          aria-invalid={Boolean(daysError)}
+                          onChange={(event) => onDaysChange(Number(event.target.value))}
+                        />
+                        <InputGroupAddon align="inline-end"><InputGroupText>дней</InputGroupText></InputGroupAddon>
+                      </InputGroup>
+                      <Slider id="payment-days"
+                        min={minDays}
+                        max={maxDays}
+                        step={1}
+                        value={[Math.min(Math.max(days, minDays), maxDays)]}
+                        disabled={paymentsDisabled || paymentLoading}
+                        onValueChange={([value]) => onDaysChange(value)}
+                        aria-label="Выбор количества дней"
+                        aria-invalid={Boolean(daysError)}
+                      />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>{minDays} дн.</span>
+                        <span>{maxDays} дн.</span>
+                      </div>
+                      {daysError ? <FieldError>{daysError}</FieldError> : null}
+                    </Field>
+                  </FieldGroup>
+                </form>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" form="profile-payment-form" className="w-full sm:w-auto" disabled={paymentsDisabled || paymentLoading || !validDays}>
+                  {paymentLoading ? <Spinner data-icon="inline-start" /> : null}
+                  {validDays ? `Оплатить ${formatAmount(amount)}` : "Оплатить"}
+                </Button>
+              </CardFooter>
+            </Card>
+          ) : null}
+          {hasActiveInvoice ? (
+            <SectionCard title="Активные счета"
+              hint="Откройте страницу оплаты или обновите статус завершённого платежа."
+              extra={<Button variant="outline" size="sm" disabled={profileLoading} onClick={() => void loadProfile()}>{profileLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Обновить</Button>}>
+              {activeInvoices.map((item) => <InvoiceCard key={item.id} item={item} access="user" paymentBlocked={paymentsDisabled} canRenew={canRenew} currency={currency || undefined} decimalPlaces={paymentConfig?.decimalPlaces} />)}
+            </SectionCard>
+          ) : null}
+          {xuiClient ? <ProfileGuideCard client={xuiClient} /> : null}
           {!user.telegram_verified ? (
             <SectionCard
               title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
@@ -276,59 +367,16 @@ export function ProfilePage() {
             />
           ) : null}
 
-          {showPaymentBlock && paymentConfig ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <CardTitleWithIcon icon={Wallet}>Новый счёт</CardTitleWithIcon>
-                </CardTitle>
-                <CardDescription>Создайте счёт для оплаты подписки</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form id="profile-payment-form" onSubmit={onCreatePayment}>
-                  <FieldGroup>
-                    <CardMetric label="К оплате" value={formatAmount(amount)} size="large" hint={`${formatAmount(dayPrice)} за день`} />
-                    <Separator />
-                    <Field data-invalid={Boolean(daysError)}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <FieldLabel htmlFor="payment-days">Срок подписки</FieldLabel>
-                        <span className="font-medium tabular-nums">{days} дн.</span>
-                      </div>
-                      <Slider id="payment-days"
-                        min={minDays}
-                        max={maxDays}
-                        step={1}
-                        value={[Math.min(Math.max(days, minDays), maxDays)]}
-                        disabled={paymentsDisabled}
-                        onValueChange={([value]) => onDaysChange(value)}
-                        aria-label="Выбор количества дней"
-                        aria-invalid={Boolean(daysError)}
-                      />
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{minDays} дн.</span>
-                        <span>{maxDays} дн.</span>
-                      </div>
-                    </Field>
-                  </FieldGroup>
-                </form>
-              </CardContent>
-              <CardFooter>
-                <Button type="submit" form="profile-payment-form" className="w-full sm:w-auto" disabled={paymentsDisabled || paymentLoading}>
-                  {paymentLoading ? <Spinner data-icon="inline-start" /> : null}
-                  Оплатить {formatAmount(amount)}
-                </Button>
-              </CardFooter>
-            </Card>
-          ) : null}
+
         </>
       ) : null}
 
       {user.role !== "superuser" ? (
         <SectionCard
-          title={<CardTitleWithIcon icon={FileText}>Мои счета</CardTitleWithIcon>}
+          title={<CardTitleWithIcon icon={FileText}>История счетов</CardTitleWithIcon>}
           hint={
             <span className="inline-flex flex-wrap items-center gap-1">
-              Оплаченные, отменённые и активные счета <HintTooltip title={RENEW_HINT} />
+              Оплаченные и отменённые счета <HintTooltip title={RENEW_HINT} />
             </span>
           }
           extra={
@@ -338,15 +386,9 @@ export function ProfilePage() {
             </Button>
           }
         >
-          {hasActiveInvoice ? (
-            <Alert variant="warning">
-              <TriangleAlert />
-              <AlertTitle>Обработка платежа</AlertTitle>
-              <AlertDescription>После оплаты статус может оставаться «В обработке» до минуты. Нажмите «Обновить», если статус не изменился.</AlertDescription>
-            </Alert>
-          ) : null}
-          <AsyncListState loading={profileLoading} empty={!invoices.length} emptyDescription="Счетов пока нет" minHeight={80} size="default">
-            {invoices.map((item) => (
+          {profileError ? <RequestError title="Не удалось обновить профиль" onRetry={() => void loadProfile()} busy={profileLoading} /> : null}
+          <AsyncListState loading={profileLoading} empty={!history.length} emptyDescription="Счетов пока нет" minHeight={80} size="default">
+            {history.map((item) => (
               <InvoiceCard
                 key={item.id}
                 item={item}

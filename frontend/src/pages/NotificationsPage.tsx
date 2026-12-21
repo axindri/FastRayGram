@@ -1,3 +1,7 @@
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSearchParams } from "react-router-dom";
 import { CountedField } from "@/components/CountedField";
 import { PageShell } from "@/components/PageShell";
 import { ChevronRight } from "lucide-react";
@@ -96,8 +100,17 @@ function TelegramDelivery({ item }: { item: UserNotification }) {
 export function NotificationsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [createLoading, setCreateLoading] = useState(false);
+  const [confirmBroadcast, setConfirmBroadcast] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "history" ? "history" : "create";
+  const setTab = (tab: string) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (tab === "history") next.set("tab", tab); else next.delete("tab");
+    return next;
+  });
   const [items, setItems] = useState<Paginated<UserNotificationGroup>>(() => emptyPaginated(20));
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
   const bodyMaxLength = form.recipient === "user"
     ? NOTIFICATION_PERSONAL_BODY_MAX_LENGTH
@@ -106,9 +119,11 @@ export function NotificationsPage() {
   const loadItems = useCallback(
     async (page: number) => {
       setLoading(true);
+      setListError(false);
       try {
         setItems(await fetchAdminNotifications(page, items.limit));
       } catch {
+        setListError(true);
       } finally {
         setLoading(false);
       }
@@ -122,6 +137,10 @@ export function NotificationsPage() {
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    await submitNotification(false);
+  };
+
+  const submitNotification = async (confirmed: boolean) => {
     const username = form.username.trim();
     const title = form.title.trim();
     const body = form.body.trim();
@@ -136,6 +155,11 @@ export function NotificationsPage() {
       return;
     }
 
+    if (allUsers && !confirmed) {
+      setConfirmBroadcast(true);
+      return;
+    }
+    setConfirmBroadcast(false);
     setCreateLoading(true);
     try {
       const result = await createNotification(
@@ -148,6 +172,7 @@ export function NotificationsPage() {
         toast.success("Уведомление создано");
       }
       setExpandedIds(new Set());
+      setTab("history");
       await loadItems(1);
     } catch {
     } finally {
@@ -169,6 +194,12 @@ export function NotificationsPage() {
 
   return (
     <PageShell>
+      <Tabs value={activeTab} onValueChange={setTab}>
+        <TabsList aria-label="Раздел уведомлений">
+          <TabsTrigger value="create">Создать</TabsTrigger>
+          <TabsTrigger value="history">История</TabsTrigger>
+        </TabsList>
+        <TabsContent value="create">
       <SectionCard title="Создать уведомление" hint="Отправьте сообщение одному пользователю или всем сразу"
         footer={<Button type="submit" form="notification-form" disabled={createLoading}>
           {createLoading ? <Spinner data-icon="inline-start" /> : null}
@@ -205,12 +236,15 @@ export function NotificationsPage() {
           </FieldGroup>
         </form>
       </SectionCard>
-
+        </TabsContent>
+        <TabsContent value="history">
       <PaginatedList
         page={items.page}
         pages={items.pages}
         total={items.total}
         loading={loading}
+          error={listError}
+          onRetry={() => void loadItems(items.page)}
         empty={!items.items.length}
         emptyDescription="Уведомлений пока нет"
         entity="пользователей"
@@ -277,7 +311,14 @@ export function NotificationsPage() {
           );
         })}
       </PaginatedList>
-
+        </TabsContent>
+      </Tabs>
+      <AlertDialog open={confirmBroadcast} onOpenChange={setConfirmBroadcast}>
+        <ConfirmationContent title="Отправить уведомление всем пользователям?"
+          description="После создания сообщение нельзя изменить."
+          confirmLabel="Отправить всем" cancelLabel="Отмена"
+          onConfirm={() => void submitNotification(true)} />
+      </AlertDialog>
     </PageShell>
   );
 }

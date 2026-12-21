@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
 import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
 import { useAuth } from "@/auth";
@@ -160,6 +160,8 @@ export function RegisterPage() {
                   <FieldLabel htmlFor="username">Username</FieldLabel>
                   <Input
                     id="username"
+                  name="username"
+                  spellCheck={false}
                     placeholder="Alex"
                     autoComplete="username"
                     maxLength={USERNAME_MAX_LENGTH}
@@ -168,6 +170,7 @@ export function RegisterPage() {
                     aria-invalid={Boolean(fieldErrors.username)}
                   />
                   <FieldDescription>{USERNAME_HINT}</FieldDescription>
+                  {fieldErrors.username ? <FieldError>{fieldErrors.username}</FieldError> : null}
                 </Field>
 
                 <Field data-invalid={Boolean(fieldErrors.mark)}>
@@ -177,6 +180,8 @@ export function RegisterPage() {
                   </FieldLabel>
                   <Input
                     id="mark"
+                  name="mark"
+                  spellCheck={false}
                     placeholder="@username или name@example.com"
                     autoComplete="email"
                     maxLength={MARK_MAX_LENGTH}
@@ -185,6 +190,7 @@ export function RegisterPage() {
                     aria-invalid={Boolean(fieldErrors.mark)}
                   />
                   <FieldDescription>{MARK_HINT}</FieldDescription>
+                  {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
                 </Field>
 
                 <Alert variant="default">

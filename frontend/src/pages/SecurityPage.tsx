@@ -22,11 +22,14 @@ type SecurityTableProps<T> = {
 function SecurityTable<T>({ title, fetchPage, headers, rowKey, cells }: SecurityTableProps<T>) {
   const [data, setData] = useState<Paginated<T>>(() => emptyPaginated(20));
   const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState(false);
   const load = useCallback(async (page: number) => {
     setLoading(true);
+      setListError(false);
     try {
       setData(await fetchPage(page, 20));
     } catch {
+        setListError(true);
       // API errors are shown by the shared request handler.
     } finally {
       setLoading(false);
@@ -47,6 +50,8 @@ function SecurityTable<T>({ title, fetchPage, headers, rowKey, cells }: Security
         pages={data.pages}
         total={data.total}
         loading={loading}
+          error={listError}
+          onRetry={() => void load(data.page)}
         empty={data.items.length === 0}
         emptyDescription="Записей нет"
         entity="записей"

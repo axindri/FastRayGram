@@ -8,7 +8,7 @@ import { XuiClientCard } from "@/components/XuiClientCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { XuiClient } from "@/types";
 
-function ProfileGuideCard({ client }: { client: XuiClient }) {
+export function ProfileGuideCard({ client }: { client: XuiClient }) {
   return (
     <Card className="min-w-0 max-w-full">
       <CardHeader>
@@ -35,9 +35,6 @@ function ProfileGuideCard({ client }: { client: XuiClient }) {
 
 export function ProfileSubscriptionSection({ client }: { client: XuiClient }) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
-      <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} includeExpiryDate={false} showExpiryHint />
-      <ProfileGuideCard client={client} />
-    </div>
+    <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} showExpiryHint />
   );
 }

@@ -196,6 +196,7 @@ export async function fetchAdminLinks(): Promise<AdminLinks> {
 }
 
 export type InvoiceListFilters = {
+  status?: "pending" | "processing" | "paid" | "cancelled";
   userId?: number;
   invoiceId?: number;
   id?: number;
@@ -229,6 +230,8 @@ export async function fetchInvoices(page = 1, limit = 3, filters?: InvoiceListFi
   if (filters?.username?.trim()) {
     params.set("username", filters.username.trim());
   }
+
+  if (filters?.status) params.set("status", filters.status);
 
   return request<Paginated<AdminInvoice>>(`${API_PREFIX}/admin/invoices?${params.toString()}`);
 }

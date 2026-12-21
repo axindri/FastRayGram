@@ -4,8 +4,10 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Eye, EyeOff } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 import { ApiError } from "@/api";
 import { useAuth } from "@/auth";
@@ -19,12 +21,14 @@ export function LoginPage() {
   const [token, setToken] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!token.trim()) {
       setFieldError("Введите токен");
+      document.getElementById("token")?.focus();
       toast.error("Введите токен");
       return;
     }
@@ -38,6 +42,7 @@ export function LoginPage() {
       navigate(from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/profile", { replace: true });
     } catch (error) {
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        setFieldError("Неверный токен");
         toast.error("Неверный токен");
       } else {
         toastFetchError(error);
@@ -59,14 +64,24 @@ export function LoginPage() {
             <FieldGroup>
               <Field data-invalid={Boolean(fieldError)}>
                 <FieldLabel htmlFor="token">Токен</FieldLabel>
-                <Input id="token" type="password" autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} aria-invalid={Boolean(fieldError)} />
+                <InputGroup>
+                  <InputGroupInput id="token" name="token" type={visible ? "text" : "password"} autoComplete="current-password"
+                    spellCheck={false} value={token} disabled={loading} onChange={(event) => { setToken(event.target.value); setFieldError(""); }}
+                    aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "token-error" : undefined} />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-sm" aria-label={visible ? "Скрыть токен" : "Показать токен"} onClick={() => setVisible((value) => !value)}>
+                      {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+                {fieldError ? <FieldError id="token-error">{fieldError}</FieldError> : null}
               </Field>
             </FieldGroup>
           </form>
         </CardContent>
         <CardFooter>
           <Button type="submit" form="login-form" disabled={loading} className="w-full">
-            {loading ? "Вход…" : "Войти"}
+            {loading ? <><Spinner data-icon="inline-start" /> Вход…</> : "Войти"}
           </Button>
         </CardFooter>
       </Card>

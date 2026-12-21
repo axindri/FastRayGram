@@ -8,7 +8,7 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel, FieldDescription, FieldSet, FieldLegend } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription, FieldSet, FieldLegend } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FLOW_NONE, FLOW_OPTIONS, MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH } from "@/constants";
 import { useAppConfig } from "@/hooks/useAppConfig";
@@ -85,6 +85,8 @@ export function UsersCreatePage() {
             <FieldLabel htmlFor="create-username">Username</FieldLabel>
             <Input
               id="create-username"
+                  name="username"
+                  spellCheck={false}
               placeholder="Alex"
               maxLength={USERNAME_MAX_LENGTH}
               value={form.username}
@@ -92,6 +94,7 @@ export function UsersCreatePage() {
               onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
             />
             <FieldDescription>{USERNAME_HINT}</FieldDescription>
+                  {fieldErrors.username ? <FieldError>{fieldErrors.username}</FieldError> : null}
           </Field>
 
           <Field>
@@ -116,6 +119,8 @@ export function UsersCreatePage() {
             <FieldLabel htmlFor="create-mark">Заметка</FieldLabel>
             <Input
               id="create-mark"
+                  name="mark"
+                  spellCheck={false}
               placeholder="Заметка или комментарий"
               maxLength={MARK_MAX_LENGTH}
               value={form.mark ?? ""}
@@ -123,6 +128,7 @@ export function UsersCreatePage() {
               onChange={(event) => setForm((prev) => ({ ...prev, mark: event.target.value }))}
             />
             <FieldDescription>{MARK_HINT}</FieldDescription>
+                  {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
           </Field>
 
           <FieldSet>

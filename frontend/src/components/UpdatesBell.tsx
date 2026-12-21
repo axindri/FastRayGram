@@ -1,11 +1,16 @@
-import { Bell, Eye } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchMyNotifications } from "@/api";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Item, ItemContent, ItemTitle, ItemDescription, ItemFooter, ItemGroup, ItemSeparator } from "@/components/ui/item";
+import { Badge } from "@/components/ui/badge";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { RequestError } from "@/components/RequestError";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Fragment } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/datetime";
 import {
   APP_LAST_READ_KEY,
@@ -17,11 +22,6 @@ import {
   setFeedLastReadId,
   type FeedItem,
 } from "@/utils/changelog";
-
-function hasTextSelection(): boolean {
-  const selection = window.getSelection();
-  return Boolean(selection && selection.toString().length > 0);
-}
 
 type FeedTab = "profile" | "app";
 
@@ -38,71 +38,50 @@ function formatChangelogDate(value: string): string {
   });
 }
 
-function FeedList({
-  items,
-  lastReadId,
-  loading,
-  emptyText,
-  dateLabel,
-  onReadUntil,
-}: {
+function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onReadUntil, onRetry }: {
   items: FeedItem[];
   lastReadId: string | null;
   loading: boolean;
+  error: boolean;
   emptyText: string;
   dateLabel: (item: FeedItem) => string;
   onReadUntil: (id: string) => void;
+  onRetry: () => void;
 }) {
-  if (loading) {
-    return <p className="px-3 py-6 text-center text-sm text-muted-foreground">Загрузка…</p>;
+  if (loading && !items.length) {
+    return <div className="flex flex-col gap-3 py-4" role="status" aria-label="Загрузка…">
+      {[0, 1, 2].map((index) => <Skeleton key={index} className="h-16 w-full" />)}
+    </div>;
   }
-
-  if (!items.length) {
-    return <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyText}</p>;
-  }
-
+  if (error && !items.length) return <RequestError onRetry={onRetry} busy={loading} />;
+  if (!items.length) return <ListEmptyState description={emptyText} />;
   return (
-    <ul className="divide-y">
-      {items.map((item) => {
-        const unread = isFeedItemUnread(items, item.id, lastReadId);
-
-        return (
-          <li key={item.id}>
-            <div
-              role="button"
-              tabIndex={0}
-              className="w-full cursor-default select-text px-3 py-3 text-left transition hover:bg-muted/50"
-              onClick={() => {
-                if (hasTextSelection()) {
-                  return;
-                }
-                onReadUntil(item.id);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onReadUntil(item.id);
-                }
-              }}
-            >
-              <div className="flex items-start gap-2">
-                <span
-                  className={cn("mt-1.5 size-2 shrink-0 rounded-full", unread ? "bg-primary" : "bg-transparent")}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                    <p className={cn("text-sm font-medium", unread && "text-foreground")}>{item.title}</p>
-                    <span className="text-xs text-muted-foreground">{dateLabel(item)}</span>
+    <div aria-busy={loading}>
+      {error ? <RequestError title="Не удалось обновить уведомления" onRetry={onRetry} busy={loading} /> : null}
+      <ItemGroup>
+        {items.map((item, index) => {
+          const unread = isFeedItemUnread(items, item.id, lastReadId);
+          return (
+            <Fragment key={item.id}>
+              {index > 0 ? <ItemSeparator /> : null}
+              <Item className="px-0">
+                <ItemContent className="min-w-0 basis-full">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <ItemTitle className="min-w-0 wrap-break-word">{item.title}</ItemTitle>
+                    {unread ? <Badge variant="secondary">Новое</Badge> : null}
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.body}</p>
-                </div>
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+                  <ItemDescription>{dateLabel(item)}</ItemDescription>
+                  <p className="whitespace-pre-wrap wrap-break-word text-sm">{item.body}</p>
+                </ItemContent>
+                {unread ? <ItemFooter>
+                  <Button size="sm" variant="ghost" onClick={() => onReadUntil(item.id)}>Прочитано до этого</Button>
+                </ItemFooter> : null}
+              </Item>
+            </Fragment>
+          );
+        })}
+      </ItemGroup>
+    </div>
   );
 }
 
@@ -115,9 +94,12 @@ export function UpdatesBell() {
   const [open, setOpen] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
   const [appLoading, setAppLoading] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const [appError, setAppError] = useState(false);
 
   const loadProfile = useCallback(async () => {
     setProfileLoading(true);
+    setProfileError(false);
     try {
       const rows = await fetchMyNotifications();
       setProfileItems(
@@ -129,7 +111,7 @@ export function UpdatesBell() {
         })),
       );
     } catch {
-      setProfileItems([]);
+      setProfileError(true);
     } finally {
       setProfileLoading(false);
     }
@@ -137,10 +119,11 @@ export function UpdatesBell() {
 
   const loadApp = useCallback(async () => {
     setAppLoading(true);
+    setAppError(false);
     try {
       setAppItems(await fetchChangelog());
     } catch {
-      setAppItems([]);
+      setAppError(true);
     } finally {
       setAppLoading(false);
     }
@@ -181,14 +164,16 @@ export function UpdatesBell() {
   const readUntil = useCallback(
     (id: string) => {
       if (tab === "profile") {
+        if (!isFeedItemUnread(profileItems, id, profileLastReadId)) return;
         setFeedLastReadId(PROFILE_LAST_READ_KEY, id);
         setProfileLastReadId(id);
         return;
       }
+      if (!isFeedItemUnread(appItems, id, appLastReadId)) return;
       setFeedLastReadId(APP_LAST_READ_KEY, id);
       setAppLastReadId(id);
     },
-    [tab],
+    [tab, profileItems, profileLastReadId, appItems, appLastReadId],
   );
 
   const badgeLabel = useMemo(() => {
@@ -199,72 +184,44 @@ export function UpdatesBell() {
   }, [totalUnread]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative"
-          aria-label={badgeLabel}
-        >
-          <Bell />
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="relative" aria-label={badgeLabel}>
+          <Bell aria-hidden />
           {totalUnread > 0 ? (
-            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive" aria-hidden />
+            <Badge variant="destructive" className="absolute -top-1 -right-1 min-w-5 px-1 tabular-nums" aria-hidden>
+              {totalUnread > 99 ? "99+" : totalUnread}
+            </Badge>
           ) : null}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0 sm:w-96">
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
-          <p className="text-sm font-semibold">Уведомления</p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!activeNewestId || activeUnread === 0}
-            onClick={markAllRead}
-            aria-label="Посмотреть все"
-            title="Посмотреть все"
-          >
-            <Eye data-icon="inline-start" />
-            Посмотреть все
-          </Button>
-        </div>
-
-        <Tabs value={tab} onValueChange={(value) => setTab(value as FeedTab)} className="gap-0">
-          <div className="border-b px-2 pt-2">
-            <TabsList variant="line" className="w-full justify-start">
-              <TabsTrigger value="profile" className="gap-1.5">
-                Профиль
-                {profileUnread > 0 ? <span className="size-1.5 rounded-full bg-destructive" aria-hidden /> : null}
-              </TabsTrigger>
-              <TabsTrigger value="app" className="gap-1.5">
-                Приложение
-                {appUnread > 0 ? <span className="size-1.5 rounded-full bg-destructive" aria-hidden /> : null}
-              </TabsTrigger>
+      </SheetTrigger>
+      <SheetContent className="w-full sm:max-w-md">
+        <SheetHeader className="pr-12">
+          <SheetTitle>Уведомления</SheetTitle>
+          <SheetDescription>{totalUnread ? `Непрочитанных: ${totalUnread}` : "Все уведомления прочитаны"}</SheetDescription>
+        </SheetHeader>
+        <Tabs value={tab} onValueChange={(value) => setTab(value as FeedTab)} className="min-h-0 flex-1">
+          <div className="flex flex-col gap-2 px-4">
+            <TabsList aria-label="Тип уведомлений">
+              <TabsTrigger value="profile">Профиль {profileUnread > 0 ? <Badge variant="secondary">{profileUnread}</Badge> : null}</TabsTrigger>
+              <TabsTrigger value="app">Приложение {appUnread > 0 ? <Badge variant="secondary">{appUnread}</Badge> : null}</TabsTrigger>
             </TabsList>
+            <Button variant="outline" size="sm" className="self-end" disabled={!activeNewestId || activeUnread === 0} onClick={markAllRead}>
+              <CheckCheck data-icon="inline-start" aria-hidden /> Прочитать все
+            </Button>
           </div>
-
-          <div className="max-h-80 overflow-y-auto">
-            <TabsContent value="profile" className="mt-0">
-              <FeedList
-                items={profileItems}
-                lastReadId={profileLastReadId}
-                loading={profileLoading}
-                emptyText="Пока нет уведомлений"
-                dateLabel={(item) => formatDate(item.date)}
-                onReadUntil={readUntil}
-              />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+            <TabsContent value="profile">
+              <FeedList items={profileItems} lastReadId={profileLastReadId} loading={profileLoading} error={profileError}
+                emptyText="Пока нет уведомлений" dateLabel={(item) => formatDate(item.date)} onReadUntil={readUntil} onRetry={() => void loadProfile()} />
             </TabsContent>
-            <TabsContent value="app" className="mt-0">
-              <FeedList
-                items={appItems}
-                lastReadId={appLastReadId}
-                loading={appLoading}
-                emptyText="Пока нет обновлений"
-                dateLabel={(item) => formatChangelogDate(item.date)}
-                onReadUntil={readUntil}
-              />
+            <TabsContent value="app">
+              <FeedList items={appItems} lastReadId={appLastReadId} loading={appLoading} error={appError}
+                emptyText="Пока нет обновлений" dateLabel={(item) => formatChangelogDate(item.date)} onReadUntil={readUntil} onRetry={() => void loadApp()} />
             </TabsContent>
           </div>
         </Tabs>
-      </PopoverContent>
-    </Popover>
+      </SheetContent>
+    </Sheet>
   );
 }

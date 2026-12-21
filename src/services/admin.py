@@ -53,6 +53,7 @@ class AdminService:
         invoice_id: int | None = None,
         invoice_db_id: int | None = None,
         username: str | None = None,
+        status: InvoiceStatus | None = None,
     ) -> tuple[list[AdminInvoiceResponse], int, int]:
         filters = []
         if user_id is not None:
@@ -63,6 +64,9 @@ class AdminService:
             filters.append(Invoice.id == invoice_db_id)
         if username is not None:
             filters.append(User.username.ilike(f"%{username.strip()}%"))
+
+        if status is not None:
+            filters.append(Invoice.status == status.value)
 
         needs_user_join = username is not None
         total_query = select(func.count()).select_from(Invoice)
@@ -81,6 +85,7 @@ class AdminService:
             .order_by(
                 case((Invoice.status.in_((InvoiceStatus.PENDING, InvoiceStatus.PROCESSING)), 0), else_=1),
                 Invoice.created_at.desc(),
+                Invoice.id.desc(),
             )
             .offset(offset)
             .limit(limit)
