@@ -11,7 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/c
 import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
 import { PaginatedList } from "@/components/PaginatedList";
-import { RegistrationCodeCard, RegistrationStatusBadge, formatRegistrationLimit } from "@/components/RegistrationCodeCard";
+import { RegistrationCodeCard, RegistrationStatusBadge, RegistrationLimit } from "@/components/RegistrationCodeCard";
 import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDate } from "@/utils/datetime";
@@ -183,7 +183,7 @@ export function RegistrationPage() {
             columns={[
               { label: "Код", render: (item) => <span className="block max-w-48 truncate font-medium" title={item.code}>{item.code}</span> },
               { label: "Статус", render: (item) => <RegistrationStatusBadge item={item} /> },
-              { label: "Регистраций", render: (item) => formatRegistrationLimit(item) },
+              { label: "Регистраций", render: (item) => <RegistrationLimit item={item} /> },
               { label: "Действует до", render: (item) => formatDate(item.expires_at) },
               { label: "Создан", render: (item) => formatDate(item.created_at) },
               { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailId(item.id)}><Eye data-icon="inline-start" /> Открыть</Button> },

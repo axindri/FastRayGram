@@ -40,7 +40,7 @@ function codeStatus(item: RegistrationCode): { label: string; active: boolean } 
   return { label: "Активен", active: true };
 }
 
-export function formatRegistrationLimit(item: RegistrationCode): string {
+export function RegistrationLimit({ item }: { item: RegistrationCode }) {
   if (item.max_registrations === 0) {
     return `${item.registrations_count} / без лимита`;
   }
@@ -88,7 +88,7 @@ export function RegistrationCodeCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <UsageProgress label="Регистраций" used={item.registrations_count} limit={item.max_registrations}>
-          {formatRegistrationLimit(item)}
+          <RegistrationLimit item={item} />
         </UsageProgress>
         <DetailGrid items={[
           { label: "Действует до", value: formatDate(item.expires_at) },
