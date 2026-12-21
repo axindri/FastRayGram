@@ -1,12 +1,15 @@
+import { DetailGrid } from "@/components/DetailValue";
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Ban, Loader2 } from "lucide-react";
+import { Ban } from "lucide-react";
 
 import { buildRegistrationLink } from "@/api";
 import { formatDate, isUtcDatePast } from "@/utils/datetime";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
+import { UsageProgress } from "@/components/UsageProgress";
 import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import type { RegistrationCode } from "@/types";
@@ -85,33 +88,38 @@ export function RegistrationCodeCard({
           </div>
         </CardAction>
       </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">
-        <p>Действует до: {formatDate(item.expires_at)}</p>
-        <p>Регистраций: {formatRegistrationLimit(item)}</p>
-        <p>Создан: {formatDate(item.created_at)}</p>
+      <CardContent className="flex flex-col gap-3">
+        <UsageProgress label="Регистраций" used={item.registrations_count} limit={item.max_registrations}>
+          {formatRegistrationLimit(item)}
+        </UsageProgress>
+        <DetailGrid items={[
+          { label: "Действует до", value: formatDate(item.expires_at) },
+          { label: "Создан", value: formatDate(item.created_at) },
+        ]} />
+        <CopyableInput label="Ссылка для регистрации" value={registrationLink} />
       </CardContent>
-      <CardFooter className="flex-col items-stretch gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
+      <CardFooter className="flex-wrap gap-2">
+        <InputGroup className="w-32">
+          <InputGroupInput
             type="number"
             min={1}
             max={365}
             value={extendDays}
             onChange={(event) => setExtendDays(Number(event.target.value) || 1)}
-            className="w-16"
+            aria-label="Продлить на количество дней"
+            disabled={isDisabled || extendLoading}
           />
-          <span className="text-sm text-muted-foreground">дней</span>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={extendLoading || isDisabled}
-            onClick={() => onExtend(item.id, extendDays)}
-          >
-            {extendLoading ? <Loader2 className="animate-spin" /> : null}
-            Продлить
-          </Button>
-        </div>
-        <CopyableInput label="Ссылка для регистрации" value={registrationLink} />
+          <InputGroupAddon align="inline-end"><InputGroupText>дней</InputGroupText></InputGroupAddon>
+        </InputGroup>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={extendLoading || isDisabled}
+          onClick={() => onExtend(item.id, extendDays)}
+        >
+          {extendLoading ? <Spinner data-icon="inline-start" /> : null}
+          Продлить
+        </Button>
       </CardFooter>
     </Card>
   );

@@ -1,8 +1,8 @@
-import { Loader2, RefreshCw, Search } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { RefreshCw, Search } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 type SearchInputGroupProps = {
   value: string;
@@ -13,7 +13,7 @@ type SearchInputGroupProps = {
   placeholder?: string;
   maxLength?: number;
   leading?: ReactNode;
-  input?: ReactNode;
+  input?: (addon: ReactNode) => ReactNode;
 };
 
 export function SearchInputGroup({
@@ -27,33 +27,35 @@ export function SearchInputGroup({
   leading,
   input,
 }: SearchInputGroupProps) {
-  const inputClassName = leading ? "rounded-r-none sm:rounded-none" : "rounded-r-none";
+  const actions = (
+    <InputGroupAddon align="inline-end">
+      <InputGroupButton size="icon-xs" aria-label="Обновить" disabled={loading} onClick={onRefresh}>
+        {loading ? <Spinner /> : <RefreshCw />}
+      </InputGroupButton>
+      <InputGroupButton size="icon-xs" aria-label="Поиск" onClick={onSearch}>
+        <Search />
+      </InputGroupButton>
+    </InputGroupAddon>
+  );
 
   return (
-    <div className={`flex w-full ${leading ? "flex-col gap-2 sm:flex-row sm:gap-0" : ""}`}>
+    <div className="flex w-full flex-col gap-2 sm:flex-row">
       {leading}
-      <div className={`flex min-w-0 ${leading ? "flex-1" : "w-full"}`}>
-        {input ?? (
-          <Input
+      {input ? input(actions) : (
+        <InputGroup className="min-w-0 flex-1">
+          <InputGroupInput
             value={value}
             placeholder={placeholder}
+            aria-label={placeholder}
             maxLength={maxLength}
-            className={inputClassName}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                onSearch();
-              }
+              if (event.key === "Enter") onSearch();
             }}
           />
-        )}
-        <Button type="button" variant="outline" className="shrink-0 rounded-none" disabled={loading} onClick={onRefresh}>
-          {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-        </Button>
-        <Button type="button" variant="outline" className="shrink-0 rounded-l-none" onClick={onSearch}>
-          <Search />
-        </Button>
-      </div>
+          {actions}
+        </InputGroup>
+      )}
     </div>
   );
 }

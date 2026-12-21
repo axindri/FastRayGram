@@ -3,13 +3,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 import { ApiError } from "@/api";
 import { useAuth } from "@/auth";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthPageShell } from "@/components/AuthPageShell";
 import { toastFetchError } from "@/utils/apiError";
 
 export function LoginPage() {
@@ -48,37 +48,29 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-8 pt-16">
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <img src="/frg_dark.png" alt="" aria-hidden className="h-12 dark:hidden" />
-        <img src="/frg_light_on_dark.png" alt="" aria-hidden className="hidden h-12 dark:block" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Fast Ray Gram</h1>
-        </div>
-      </div>
-
-      <Card className="w-full max-w-sm">
+    <AuthPageShell title="Fast Ray Gram" brand>
+      <Card>
         <CardHeader>
           <CardTitle>Войти</CardTitle>
           <CardDescription>Вставьте токен, который вы получили при регистрации</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="token">Токен</Label>
-              <Input id="token" type="password" autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} aria-invalid={Boolean(fieldError)} />
-            </div>
-
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? "Вход…" : "Войти"}
-            </Button>
+          <form id="login-form" onSubmit={onSubmit}>
+            <FieldGroup>
+              <Field data-invalid={Boolean(fieldError)}>
+                <FieldLabel htmlFor="token">Токен</FieldLabel>
+                <Input id="token" type="password" autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} aria-invalid={Boolean(fieldError)} />
+              </Field>
+            </FieldGroup>
           </form>
         </CardContent>
+        <CardFooter>
+          <Button type="submit" form="login-form" disabled={loading} className="w-full">
+            {loading ? "Вход…" : "Войти"}
+          </Button>
+        </CardFooter>
       </Card>
 
-      <div className="mt-8">
-        <ThemeToggle block />
-      </div>
-    </main>
+    </AuthPageShell>
   );
 }

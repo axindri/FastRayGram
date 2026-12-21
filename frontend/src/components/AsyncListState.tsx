@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -35,7 +35,7 @@ export function AsyncListState({
         className={cn("flex items-center justify-center", size === "large" ? "py-6" : undefined)}
         style={{ minHeight }}
       >
-        <Loader2 className={cn("animate-spin text-muted-foreground", size === "large" ? "size-8" : "size-6")} />
+        <Spinner className={cn("text-muted-foreground", size === "large" ? "size-8" : "size-6")} />
       </div>
     );
   }

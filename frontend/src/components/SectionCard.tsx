@@ -7,7 +7,7 @@ type SectionCardProps = {
   hint?: ReactNode;
   extra?: ReactNode;
   footer?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function SectionCard({ title, hint, extra, footer, children }: SectionCardProps) {
@@ -15,17 +15,11 @@ export function SectionCard({ title, hint, extra, footer, children }: SectionCar
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        {hint ? (
-          typeof hint === "string" ? (
-            <CardDescription>{hint}</CardDescription>
-          ) : (
-            <div className="col-span-2 text-sm text-muted-foreground">{hint}</div>
-          )
-        ) : null}
+        {hint ? <CardDescription>{hint}</CardDescription> : null}
         {extra ? <CardAction>{extra}</CardAction> : null}
       </CardHeader>
-      <CardContent>{children}</CardContent>
-      {footer ? <CardFooter>{footer}</CardFooter> : null}
+      {children ? <CardContent className="flex flex-col gap-3">{children}</CardContent> : null}
+      {footer ? <CardFooter className="flex-wrap gap-2">{footer}</CardFooter> : null}
     </Card>
   );
 }

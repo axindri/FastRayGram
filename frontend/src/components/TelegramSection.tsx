@@ -1,4 +1,11 @@
-import { ChevronDown, ExternalLink, Loader2, X } from "lucide-react";
+import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { ChevronDown, ExternalLink, X, MessageCircle, Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -8,8 +15,6 @@ import { useAuth } from "@/auth";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 
@@ -77,97 +82,105 @@ export function TelegramSection() {
     }
   };
 
+  const canLink = !user.telegram_verified && Boolean(botUrl);
+
   return (
-    <SectionCard
-      title="Привязка Telegram"
-      extra={(
-        <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
-          {user.telegram_verified ? "Подключён" : busy ? "Подключаем…" : "Не подключён"}
-        </Badge>
-      )}
-      footer={user.telegram_id ? (
-        <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>
-      ) : null}
-    >
-      <div className="flex flex-col gap-3">
-        {user.telegram_id ? (
-          <div className="space-y-1 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
-            {user.telegram_username ? (
-              <p>Telegram: <span className="font-semibold text-foreground">@{user.telegram_username}</span></p>
-            ) : (
-              <p>Telegram ID: <span className="font-semibold text-foreground">{user.telegram_id}</span></p>
-            )}
-            {!user.telegram_verified ? <p>Подтвердите прежнюю привязку</p> : null}
-          </div>
+    <Collapsible open={manualOpen} onOpenChange={setManualOpen}>
+      <SectionCard
+        title="Привязка Telegram"
+        hint={canLink ? "Откройте бота, нажмите «Старт» и перейдите по полученной ссылке." : undefined}
+        extra={
+          <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
+            {user.telegram_verified ? "Подключён" : busy ? "Подключаем…" : "Не подключён"}
+          </Badge>
+        }
+        footer={canLink || user.telegram_id ? (
+          <>
+            {canLink ? (
+              <>
+                {manualOpen ? (
+                  <Button type="submit" form="telegram-manual-link" disabled={busy || !code.trim()}>
+                    {busy ? <Spinner data-icon="inline-start" /> : null}
+                    Привязать
+                  </Button>
+                ) : busy ? (
+                  <Button disabled><Spinner data-icon="inline-start" /> Подключаем Telegram…</Button>
+                ) : (
+                  <Button asChild>
+                    <a href={botUrl} target="_blank" rel="noopener noreferrer">
+                      Открыть Telegram-бота <ExternalLink data-icon="inline-end" />
+                    </a>
+                  </Button>
+                )}
+                {manualOpen && !busy ? (
+                  <Button variant="outline" asChild>
+                    <a href={botUrl} target="_blank" rel="noopener noreferrer">
+                      Открыть бота <ExternalLink data-icon="inline-end" />
+                    </a>
+                  </Button>
+                ) : null}
+                <CollapsibleTrigger asChild>
+                  <Button type="button" variant="ghost" disabled={busy}>
+                    {manualOpen ? "Скрыть код" : "Ввести код вручную"}
+                    <ChevronDown data-icon="inline-end" className={cn(manualOpen && "rotate-180")} />
+                  </Button>
+                </CollapsibleTrigger>
+              </>
+            ) : null}
+            {user.telegram_id ? (
+              <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>
+            ) : null}
+          </>
         ) : null}
-        {!user.telegram_verified && botUrl ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Откройте бота, нажмите «Старт» и перейдите по полученной ссылке. Telegram подключится автоматически.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {busy ? (
-                <Button disabled><Loader2 className="animate-spin" /> Подключаем Telegram…</Button>
-              ) : (
-                <Button asChild>
-                  <a href={botUrl} target="_blank" rel="noopener noreferrer">Открыть Telegram-бота <ExternalLink /></a>
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-muted-foreground"
-                aria-expanded={manualOpen}
-                aria-controls="telegram-manual-link"
-                onClick={() => setManualOpen((open) => !open)}
-              >
-                Ввести код вручную
-                <ChevronDown className={manualOpen ? "rotate-180" : undefined} />
-              </Button>
-            </div>
-            {manualOpen ? (
-              <form
-                id="telegram-manual-link"
-                className="flex max-w-sm flex-col items-start gap-2 border-t pt-3"
-                onSubmit={(event) => {
+      >
+        {user.telegram_id || (canLink && manualOpen) || (!user.telegram_verified && !botUrl && !loading) ? (
+          <>
+            {user.telegram_id ? (
+              <Item variant="outline">
+                <ItemMedia variant="icon"><MessageCircle /></ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle>{user.telegram_username ? `Telegram: @${user.telegram_username}` : `Telegram ID: ${user.telegram_id}`}</ItemTitle>
+                  {!user.telegram_verified ? <ItemDescription>Подтвердите прежнюю привязку</ItemDescription> : null}
+                </ItemContent>
+              </Item>
+            ) : null}
+            {canLink ? (
+              <CollapsibleContent>
+                <form id="telegram-manual-link" className="max-w-sm" onSubmit={(event) => {
                   event.preventDefault();
                   void submit("link");
-                }}
-              >
-                <Label htmlFor="telegram-code">Код привязки</Label>
-                <div className="relative w-full">
-                  <Input
-                    id="telegram-code"
-                    className="h-9 pr-10"
-                    autoComplete="off"
-                    maxLength={512}
-                    value={code}
-                    disabled={busy}
-                    onChange={(event) => setCode(event.target.value)}
-                  />
-                  {code ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      aria-label="Очистить код"
-                      disabled={busy}
-                      onClick={() => setCode("")}
-                    >
-                      <X />
-                    </Button>
-                  ) : null}
-                </div>
-                <Button type="submit" variant="outline" disabled={busy || !code.trim()}>Привязать</Button>
-              </form>
+                }}>
+                  <FieldGroup>
+                    <Field data-disabled={busy}>
+                      <FieldLabel htmlFor="telegram-code">Код привязки</FieldLabel>
+                      <InputGroup>
+                        <InputGroupInput
+                          id="telegram-code"
+                          autoComplete="off"
+                          maxLength={512}
+                          value={code}
+                          disabled={busy}
+                          onChange={(event) => setCode(event.target.value)}
+                        />
+                        {code ? (
+                          <InputGroupAddon align="inline-end">
+                            <InputGroupButton size="icon-xs" aria-label="Очистить код" disabled={busy} onClick={() => setCode("")}>
+                              <X />
+                            </InputGroupButton>
+                          </InputGroupAddon>
+                        ) : null}
+                      </InputGroup>
+                    </Field>
+                  </FieldGroup>
+                </form>
+              </CollapsibleContent>
             ) : null}
-          </div>
+            {!user.telegram_verified && !botUrl && !loading ? (
+              <Alert><Info /><AlertDescription>Привязка временно недоступна.</AlertDescription></Alert>
+            ) : null}
+          </>
         ) : null}
-        {!user.telegram_verified && !botUrl && !loading ? (
-          <p className="text-sm text-muted-foreground">Привязка временно недоступна.</p>
-        ) : null}
-      </div>
-    </SectionCard>
+      </SectionCard>
+    </Collapsible>
   );
 }

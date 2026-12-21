@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { HelpCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -11,13 +12,11 @@ export function HintTooltip({ title }: HintTooltipProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex text-muted-foreground hover:text-foreground"
+        <Button type="button" variant="ghost" size="icon-xs"
           aria-label="Подсказка"
         >
-          <HelpCircle className="size-3.5" />
-        </button>
+          <HelpCircle />
+        </Button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-auto max-w-xs">
         {title}

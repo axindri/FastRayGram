@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -38,14 +39,12 @@ function MobileSidebarTrigger() {
   const { toggleSidebar } = useSidebar();
 
   return (
-    <button
-      type="button"
-      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    <Button type="button" variant="ghost" size="icon"
       aria-label="Меню"
       onClick={toggleSidebar}
     >
-      <Menu className="size-5" />
-    </button>
+      <Menu />
+    </Button>
   );
 }
 
@@ -60,7 +59,7 @@ export function AppLayout() {
           <AppSidebar />
           <SidebarInset className="min-w-0">
             <header className="flex h-16 shrink-0 items-center px-4 lg:px-8">
-              <div className="app-main-inner flex w-full items-center gap-2">
+              <div className="mx-auto flex w-full min-w-0 max-w-[960px] items-center gap-2">
                 <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">{title}</h1>
                 <div className="flex shrink-0 items-center gap-1">
                   <UserAccountMenu />
@@ -73,7 +72,7 @@ export function AppLayout() {
             </header>
 
             <div className="flex flex-1 flex-col px-4 pt-2 pb-24 lg:px-8">
-              <div className="app-main-inner flex w-full flex-col gap-6">
+              <div className="mx-auto flex w-full min-w-0 max-w-[960px] flex-col gap-4">
                 <Outlet />
               </div>
             </div>

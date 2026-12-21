@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
@@ -51,22 +52,20 @@ function SecurityTable<T>({ title, fetchPage, headers, rowKey, cells }: Security
         entity="записей"
         onPageChange={(page) => void load(page)}
       >
-        <div className="w-full min-w-0 overflow-x-auto rounded-md border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/50 text-muted-foreground">
-              <tr>
-                {headers.map((header) => <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{header}</th>)}
-              </tr>
-            </thead>
-            <tbody>
+        <Table>
+            <TableHeader>
+              <TableRow>
+                {headers.map((header) => <TableHead key={header} scope="col">{header}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.items.map((item) => (
-                <tr key={rowKey(item)} className="border-b last:border-b-0 hover:bg-muted/30">
-                  {cells(item).map((cell, index) => <td key={headers[index]} className="whitespace-nowrap px-3 py-3">{cell}</td>)}
-                </tr>
+                <TableRow key={rowKey(item)}>
+                  {cells(item).map((cell, index) => <TableCell key={headers[index]}>{cell}</TableCell>)}
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
       </PaginatedList>
     </SectionCard>
   );

@@ -1,10 +1,13 @@
+import { Info } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageShell } from "@/components/PageShell";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 
 import { updateNotificationSettings } from "@/api";
 import { useAuth } from "@/auth";
 import { TelegramSection } from "@/components/TelegramSection";
 import { SectionCard } from "@/components/SectionCard";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 export function SettingsNotificationsPage() {
@@ -34,27 +37,25 @@ export function SettingsNotificationsPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <TelegramSection />
       <SectionCard title="Куда доставлять">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="telegram-notifications">Доставка в Telegram</Label>
-              <p className="text-sm text-muted-foreground">{enabled ? "Включена" : "Отключена"}</p>
-            </div>
-            <Switch id="telegram-notifications" checked={enabled} disabled={saving} onCheckedChange={(checked) => void save(checked)} />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Личные уведомления и напоминания за 24, 12 и 1 час до окончания подписки.
-          </p>
-          {enabled && !user.telegram_verified ? (
-            <p className="text-sm text-muted-foreground">
-              Новые уведомления будут приходить после привязки Telegram.
-            </p>
-          ) : null}
-        </div>
+        <Field orientation="horizontal" data-disabled={saving}>
+          <FieldContent>
+            <FieldLabel htmlFor="telegram-notifications">Доставка в Telegram</FieldLabel>
+            <FieldDescription>
+              Личные уведомления и напоминания за 24, 12 и 1 час до окончания подписки.
+            </FieldDescription>
+          </FieldContent>
+          <Switch id="telegram-notifications" checked={enabled} disabled={saving} onCheckedChange={(checked) => void save(checked)} />
+        </Field>
+        {enabled && !user.telegram_verified ? (
+          <Alert>
+            <Info />
+            <AlertDescription>Новые уведомления будут приходить после привязки Telegram.</AlertDescription>
+          </Alert>
+        ) : null}
       </SectionCard>
-    </div>
+    </PageShell>
   );
 }

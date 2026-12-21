@@ -115,11 +115,11 @@ export const CONTACT_MESSAGE = "По всем вопросам обращайт�
 export type ProfileResultStatus = "success" | "error" | "403" | "404" | "500" | "info" | "warning";
 
 export const PROFILE_RESULT_STATUS_CARD_CLASS: Record<ProfileResultStatus, string> = {
-  success: "border-green-500/40 bg-green-50/80 dark:border-green-500/30 dark:bg-green-950/30",
-  error: "border-destructive/40 bg-destructive/5 dark:border-destructive/30 dark:bg-destructive/10",
-  "403": "border-destructive/40 bg-destructive/5 dark:border-destructive/30 dark:bg-destructive/10",
-  "404": "border-destructive/40 bg-destructive/5 dark:border-destructive/30 dark:bg-destructive/10",
-  "500": "border-destructive/40 bg-destructive/5 dark:border-destructive/30 dark:bg-destructive/10",
+  success: "border-success-text/25 bg-success-bg",
+  error: "border-error-text/25 bg-error-bg",
+  "403": "border-error-text/25 bg-error-bg",
+  "404": "border-error-text/25 bg-error-bg",
+  "500": "border-error-text/25 bg-error-bg",
   info: "",
-  warning: "border-amber-500/40 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-950/30",
+  warning: "border-warning-text/25 bg-warning-bg",
 };

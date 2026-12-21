@@ -201,16 +201,14 @@ export function UpdatesBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground"
+        <Button type="button" variant="ghost" size="icon" className="relative"
           aria-label={badgeLabel}
         >
-          <Bell className="size-5" />
+          <Bell />
           {totalUnread > 0 ? (
             <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive" aria-hidden />
           ) : null}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0 sm:w-96">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
@@ -219,13 +217,12 @@ export function UpdatesBell() {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2"
             disabled={!activeNewestId || activeUnread === 0}
             onClick={markAllRead}
             aria-label="Посмотреть все"
             title="Посмотреть все"
           >
-            <Eye className="size-4" />
+            <Eye data-icon="inline-start" />
             Посмотреть все
           </Button>
         </div>

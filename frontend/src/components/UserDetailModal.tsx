@@ -1,17 +1,18 @@
+import { Spinner } from "@/components/ui/spinner";
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { FileText } from "lucide-react";
 
 import { fetchInvoices, fetchXuiClient } from "@/api";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { emptyPaginated } from "@/utils/pagination";
-import { INVOICES_PAGE_LIMIT, ROLE_LABELS } from "@/constants";
+import { INVOICES_PAGE_LIMIT } from "@/constants";
 import type { AdminInvoice, AdminUser, Paginated, XuiClient } from "@/types";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
-import { UserAvatar } from "@/components/UserAvatar";
+import { UserCard } from "@/components/UserCard";
 import { XuiClientCard } from "@/components/XuiClientCard";
 
 type UserDetailModalProps = {
@@ -88,42 +89,17 @@ export function UserDetailModal({ open, user, onClose }: UserDetailModalProps) {
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100%-2rem)] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-2xl">
-        <DialogHeader className="min-w-0" />
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>Пользователь</DialogTitle></DialogHeader>
 
         {user ? (
           <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
-            <Card className="min-w-0 max-w-full">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserAvatar username={user.username} />
-                  <span>{user.username}</span>
-                </CardTitle>
-                <CardDescription>
-                  ID {user.id} · {ROLE_LABELS[user.role]}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
-                {user.mark ? (
-                  <p>
-                    Заметка: <span className="font-semibold text-foreground">{user.mark}</span>
-                  </p>
-                ) : null}
-                <p>
-                  Telegram: <span className="font-semibold text-foreground">
-                    {user.telegram_username ? `@${user.telegram_username}` : "—"}
-                  </span>
-                </p>
-                <p>
-                  Telegram ID: <span className="font-semibold text-foreground">{user.telegram_id ?? "—"}</span>
-                </p>
-              </CardContent>
-            </Card>
+            <UserCard user={user} compact />
 
             {xuiLoading ? (
               <Card className="min-w-0 max-w-full">
                 <CardContent className="flex items-center justify-center py-8">
-                  <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                  <Spinner className="size-8 text-muted-foreground" />
                 </CardContent>
               </Card>
             ) : xuiClient ? (

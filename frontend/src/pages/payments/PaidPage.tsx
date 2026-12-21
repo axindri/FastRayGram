@@ -1,4 +1,6 @@
-import { FileSearch, Loader2, Receipt } from "lucide-react";
+import { PageShell } from "@/components/PageShell";
+import { Spinner } from "@/components/ui/spinner";
+import { FileSearch, Receipt } from "lucide-react";
 import { useState } from "react";
 import { checkInvoices } from "@/api";
 import { InvoiceCard } from "@/components/InvoiceCard";
@@ -21,7 +23,7 @@ export function PaymentsPaidPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       {checkedInvoices === null ? (
         <ListEmptyState icon={FileSearch} title="Проверка не запускалась" description="Нажмите «Проверить», чтобы найти оплаченные счета у хостинга" />
       ) : checkedInvoices.length === 0 ? (
@@ -30,9 +32,9 @@ export function PaymentsPaidPage() {
         checkedInvoices.map((item) => <InvoiceCard key={item.id} item={item} />)
       )}
       <Button type="button" disabled={checkLoading} onClick={() => void onCheck()}>
-        {checkLoading ? <Loader2 className="animate-spin" /> : null}
+        {checkLoading ? <Spinner data-icon="inline-start" /> : null}
         Проверить
       </Button>
-    </div>
+    </PageShell>
   );
 }

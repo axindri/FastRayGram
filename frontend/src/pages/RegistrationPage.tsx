@@ -1,10 +1,11 @@
-import { Loader2 } from "lucide-react";
+import { PageShell } from "@/components/PageShell";
+import { Spinner } from "@/components/ui/spinner";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
 import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
@@ -108,32 +109,34 @@ export function RegistrationPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-      <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю">
-        <form className="flex flex-col gap-4" onSubmit={onCreate} noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="valid-days">Срок действия кода, дней</Label>
-            <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
-          </div>
+    <PageShell>
+      <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю" footer={
+        <Button type="submit" form="create-registration-code" disabled={createLoading}>
+          {createLoading ? <Spinner data-icon="inline-start" /> : null}
+          Создать
+        </Button>
+      }>
+        <form id="create-registration-code" onSubmit={onCreate} noValidate>
+          <FieldGroup>
+            <Field data-invalid={Boolean(validDaysError)}>
+              <FieldLabel htmlFor="valid-days">Срок действия кода, дней</FieldLabel>
+              <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
+            </Field>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="max-registrations">Макс. регистраций по коду</Label>
-            <Input
-              id="max-registrations"
-              type="number"
-              min={0}
-              max={10000}
-              value={maxRegistrations}
-              aria-invalid={Boolean(maxRegistrationsError)}
-              onChange={(event) => setMaxRegistrations(Number(event.target.value))}
-            />
-            <p className="text-sm text-muted-foreground">0 — без ограничения</p>
-          </div>
-
-          <Button type="submit" disabled={createLoading}>
-            {createLoading ? <Loader2 className="animate-spin" /> : null}
-            Создать
-          </Button>
+            <Field data-invalid={Boolean(maxRegistrationsError)}>
+              <FieldLabel htmlFor="max-registrations">Макс. регистраций по коду</FieldLabel>
+              <Input
+                id="max-registrations"
+                type="number"
+                min={0}
+                max={10000}
+                value={maxRegistrations}
+                aria-invalid={Boolean(maxRegistrationsError)}
+                onChange={(event) => setMaxRegistrations(Number(event.target.value))}
+              />
+              <FieldDescription>0 — без ограничения</FieldDescription>
+            </Field>
+          </FieldGroup>
         </form>
 
         {createdLink ? <CopyableInput label="Ссылка для регистрации" value={createdLink} /> : null}
@@ -155,6 +158,6 @@ export function RegistrationPage() {
           ))}
         </PaginatedList>
       </div>
-    </div>
+    </PageShell>
   );
 }

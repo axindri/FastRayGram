@@ -1,5 +1,12 @@
-import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { CardMetric } from "@/components/CardMetric";
+import { DetailGrid } from "@/components/DetailValue";
+import { Item, ItemGroup, ItemContent, ItemTitle, ItemDescription, ItemActions, ItemSeparator } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { PageShell } from "@/components/PageShell";
+import { Spinner } from "@/components/ui/spinner";
+import { ExternalLink, RefreshCw } from "lucide-react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -85,15 +92,6 @@ function resolveHref(href: string): string {
   }
 }
 
-function EntityInfoRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <span className="shrink-0 text-muted-foreground">{label}:</span>
-      <div className="min-w-0 font-medium text-foreground">{children}</div>
-    </div>
-  );
-}
-
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getNextCharge(servers: HostingServers | null): { at: string; amount: number; soon: boolean } | null {
@@ -124,51 +122,54 @@ function getNextCharge(servers: HostingServers | null): { at: string; amount: nu
   };
 }
 
-function EntityInfo({ status, href, balance, nextCharge, nextChargeAmount }: { status: ServiceStatusItem | null; href?: string; balance?: string; nextCharge?: string; nextChargeAmount?: string }) {
+function ServiceCard({ title, status, href, actionLabel, balance, nextCharge, nextChargeAmount, loading = false }: {
+  title: string;
+  status: ServiceStatusItem | null;
+  href?: string;
+  actionLabel: string;
+  balance?: string;
+  nextCharge?: string;
+  nextChargeAmount?: string;
+  loading?: boolean;
+}) {
   const badge = status ? serviceStatusBadge(status.status) : null;
   const version = status?.status === "ok" ? status.version : undefined;
-  const link = href ? resolveHref(href) : undefined;
   const nextChargeDate = parseUtcDate(nextCharge);
   const nextChargeSoon = Boolean(nextChargeDate && nextChargeDate.getTime() - Date.now() < WEEK_MS);
 
-  if (!badge && !link && !balance && !nextCharge) {
-    return null;
-  }
-
   return (
-    <div className="flex w-fit max-w-full flex-col items-start gap-2">
-      {badge ? (
-        <EntityInfoRow label="Статус">
-          <Badge variant={badge.variant} className={cn(badge.className)}>
-            {badge.label}
-          </Badge>
-        </EntityInfoRow>
-      ) : null}
-      {version ? <EntityInfoRow label="Версия">{version}</EntityInfoRow> : null}
-      {balance ? <EntityInfoRow label="Баланс">{balance}</EntityInfoRow> : null}
-      {nextCharge ? (
-        <EntityInfoRow label="Дата ближайшего списания">
-          <span className="inline-flex max-w-full flex-wrap items-center gap-2">
-            {nextChargeSoon ? (
-              <Badge variant="outline" className={cn(BADGE_STYLES.warning)}>
-                {formatDate(nextCharge)}
-              </Badge>
-            ) : (
-              formatDate(nextCharge)
-            )}
-            {nextChargeAmount ? <span>{nextChargeAmount}</span> : null}
-          </span>
-        </EntityInfoRow>
-      ) : null}
-      {link ? (
-        <EntityInfoRow label="Ссылка">
-          <a href={link} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-start gap-1 break-all text-left text-primary hover:underline">
-            <ExternalLink className="mt-0.5 size-3.5 shrink-0" />
-            {link}
+    <SectionCard
+      title={title}
+      hint={version ? `Версия ${version}` : undefined}
+      extra={badge ? <Badge variant={badge.variant} className={badge.className}>{badge.label}</Badge> : null}
+      footer={href ? (
+        <Button variant="outline" asChild>
+          <a href={resolveHref(href)} target="_blank" rel="noreferrer">
+            {actionLabel}
+            <ExternalLink data-icon="inline-end" />
           </a>
-        </EntityInfoRow>
+        </Button>
       ) : null}
-    </div>
+    >
+      {loading ? (
+        <CardMetric label="Баланс" value="—" size="large" loading />
+      ) : balance || nextCharge ? (
+        <>
+          {balance ? <CardMetric label="Баланс" value={balance} size="large" /> : null}
+          {nextCharge ? (
+            <>
+              {balance ? <Separator /> : null}
+              <DetailGrid items={[
+                { label: "Ближайшее списание", value: nextChargeSoon ? (
+                  <Badge variant="outline" className={BADGE_STYLES.warning}>{formatDate(nextCharge)}</Badge>
+                ) : formatDate(nextCharge) },
+                ...(nextChargeAmount ? [{ label: "Сумма", value: nextChargeAmount }] : []),
+              ]} />
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </SectionCard>
   );
 }
 
@@ -191,7 +192,9 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        <CardMetric label="Цена / месяц" value={formatMoneyMinor(monthPrice, currency, decimalPlaces)} />
+        <Separator />
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
           {server.ip ? (
             <div className="min-w-0">
               <dt className="text-muted-foreground">IP</dt>
@@ -211,13 +214,11 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
             <dt className="text-muted-foreground">Действует до</dt>
             <dd className="font-medium text-foreground">{formatDate(server.expires_at)}</dd>
           </div>
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">Цена / месяц</dt>
-            <dd className="font-medium text-foreground">{formatMoneyMinor(monthPrice, currency, decimalPlaces)}</dd>
-          </div>
+
         </dl>
 
-        <div className="flex items-center gap-2 text-sm">
+        <Separator />
+        <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">Автопродление</span>
           <Badge variant="outline" className={cn("pointer-events-none w-fit", server.auto_prolong ? BADGE_STYLES.success : BADGE_STYLES.muted)}>
             {server.auto_prolong ? "Включено" : "Выключено"}
@@ -297,7 +298,7 @@ export function MonitoringPage() {
   const nextCharge = showHostingData ? getNextCharge(servers) : null;
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <SectionCard
         title="Статусы"
         extra={
@@ -308,67 +309,60 @@ export function MonitoringPage() {
         }
       >
         {status ? (
-          <div className="flex flex-col gap-3">
-            {getStatusServices(status).map(([name, item]) => {
+          <ItemGroup>
+            {getStatusServices(status).map(([name, item], index) => {
               const badge = serviceStatusBadge(item.status);
 
               return (
-                <div key={name} className="flex flex-wrap items-center gap-2">
-                  <Badge variant={badge.variant} className={cn(badge.className)}>
-                    {badge.label}
-                  </Badge>
-                  <span className="font-medium">{name}</span>
-                  {item.status === "ok" && item.version ? <span className="text-sm text-muted-foreground">· v{item.version}</span> : null}
-                </div>
+                <Fragment key={name}>
+                  {index > 0 ? <ItemSeparator /> : null}
+                  <Item size="sm" className="px-0">
+                    <ItemContent className="min-w-0">
+                      <ItemTitle>{name}</ItemTitle>
+                      {item.status === "ok" && item.version ? <ItemDescription>v{item.version}</ItemDescription> : null}
+                    </ItemContent>
+                    <ItemActions>
+                      <Badge variant={badge.variant} className={badge.className}>{badge.label}</Badge>
+                    </ItemActions>
+                  </Item>
+                </Fragment>
               );
             })}
-          </div>
+          </ItemGroup>
         ) : null}
         {!status && loading ? (
           <div className="flex justify-center py-6">
-            <Loader2 className="size-8 animate-spin text-muted-foreground" />
+            <Spinner className="size-8 text-muted-foreground" />
           </div>
         ) : null}
       </SectionCard>
 
-      <SectionCard title="API">
-        <EntityInfo status={apiStatus} href={links?.swagger_url} />
-      </SectionCard>
-
-      <SectionCard title="XUI Panel">
-        <EntityInfo status={xuiStatus} href={links?.xui_panel_url} />
-      </SectionCard>
+      <ServiceCard title="API" status={apiStatus} href={links?.swagger_url} actionLabel="Открыть Swagger" />
+      <ServiceCard title="XUI Panel" status={xuiStatus} href={links?.xui_panel_url} actionLabel="Открыть панель" />
 
       <section aria-label="Хостинг" className="flex min-w-0 flex-col gap-3">
-        <SectionCard title="Hosting">
-          <div className="flex flex-col gap-4">
-            <EntityInfo
-              status={hostingStatus}
-              href={links?.servers_url}
-              balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
-              nextCharge={nextCharge?.at}
-              nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
-            />
-
-            {!showHostingData && loading ? (
-              <div className="flex justify-center py-6">
-                <Loader2 className="size-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : null}
-          </div>
-        </SectionCard>
+        <ServiceCard
+          title="Hosting"
+          status={hostingStatus}
+          href={links?.servers_url}
+          actionLabel="Открыть хостинг"
+          loading={!showHostingData && loading}
+          balance={showHostingData && finances ? formatMoney(finances.balance, finances.currency, finances.decimal_places) : undefined}
+          nextCharge={nextCharge?.at}
+          nextChargeAmount={nextCharge && servers ? formatMoneyMinor(nextCharge.amount, servers.currency, servers.decimal_places) : undefined}
+        />
 
         {showHostingData && servers ? (
           <>
-            <h3 className="px-1 pt-1 text-sm font-medium text-muted-foreground">Серверы хостинга</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Серверы хостинга</h3>
             {servers.items.length ? servers.items.map((server) => (
               <HostingServerCard key={server.id} server={server} currency={servers.currency} decimalPlaces={servers.decimal_places} />
             )) : (
-              <p className="px-1 text-sm text-muted-foreground">Серверов пока нет</p>
+              <ListEmptyState description="Серверов пока нет" />
             )}
           </>
         ) : null}
       </section>
-    </div>
+    </PageShell>
   );
 }

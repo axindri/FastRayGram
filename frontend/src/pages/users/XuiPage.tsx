@@ -1,3 +1,4 @@
+import { PageShell } from "@/components/PageShell";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -87,7 +88,7 @@ export function UsersXuiPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <Card>
         <CardContent>
           <LookupActionForm
@@ -110,7 +111,6 @@ export function UsersXuiPage() {
             }
             loading={getLoading}
             onGet={() => void onFetch()}
-            rules={[{ required: true, message: "Введите имя пользователя" }]}
           />
         </CardContent>
       </Card>
@@ -127,6 +127,6 @@ export function UsersXuiPage() {
       ) : searchAttempted && !getLoading ? (
         <SubscriptionNotFound embedded />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

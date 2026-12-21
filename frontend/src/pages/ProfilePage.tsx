@@ -1,4 +1,10 @@
-import { FileText, Loader2, MessageCircle, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
+import { CardMetric } from "@/components/CardMetric";
+import { Separator } from "@/components/ui/separator";
+import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from "@/components/ui/item";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Slider } from "@/components/ui/slider";
+import { Spinner } from "@/components/ui/spinner";
+import { ChevronRight, FileText, MessageCircle, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -66,15 +72,16 @@ function toPaymentConfig(config: AppConfig): PaymentConfig | null {
 
 function QuickLinkButton({ path, label, hint, Icon }: { path: string; label: string; hint: string; Icon: NavItem["Icon"] }) {
   return (
-    <Button variant="outline" className="h-auto justify-start px-4 py-3" asChild>
+    <Item variant="outline" size="sm" asChild>
       <Link to={path}>
-        <Icon />
-        <span className="flex flex-col items-start gap-0.5 text-left">
-          <span className="font-medium">{label}</span>
-          <span className="text-xs font-normal text-muted-foreground">{hint}</span>
-        </span>
+        <ItemMedia variant="icon"><Icon /></ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle>{label}</ItemTitle>
+          <ItemDescription>{hint}</ItemDescription>
+        </ItemContent>
+        <ItemActions><ChevronRight className="size-4 text-muted-foreground" /></ItemActions>
       </Link>
-    </Button>
+    </Item>
   );
 }
 
@@ -242,13 +249,13 @@ export function ProfilePage() {
   };
 
   return (
-    <PageShell title="Профиль">
+    <PageShell>
       {user.role !== "superuser" ? (
         <>
           {xuiLoading && !xuiClient ? (
             <Card className="min-h-48">
               <CardContent className="flex min-h-48 items-center justify-center">
-                <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                <Spinner className="size-8 text-muted-foreground" />
               </CardContent>
             </Card>
           ) : xuiClient ? (
@@ -261,11 +268,12 @@ export function ProfilePage() {
             <SectionCard
               title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
               hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
-            >
-              <Button asChild variant="outline">
-                <Link to="/settings/notifications">Настроить уведомления</Link>
-              </Button>
-            </SectionCard>
+              footer={
+                <Button asChild>
+                  <Link to="/settings/notifications">Настроить уведомления</Link>
+                </Button>
+              }
+            />
           ) : null}
 
           {showPaymentBlock && paymentConfig ? (
@@ -277,45 +285,36 @@ export function ProfilePage() {
                 <CardDescription>Создайте счёт для оплаты подписки</CardDescription>
               </CardHeader>
               <CardContent>
-                <form id="profile-payment-form" className="flex flex-col gap-5" onSubmit={onCreatePayment}>
-                  <div className="rounded-lg border bg-muted/40 p-4">
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                      <div>
-                        <p className="text-sm text-muted-foreground">К оплате</p>
-                        <p className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{formatAmount(amount)}</p>
+                <form id="profile-payment-form" onSubmit={onCreatePayment}>
+                  <FieldGroup>
+                    <CardMetric label="К оплате" value={formatAmount(amount)} size="large" hint={`${formatAmount(dayPrice)} за день`} />
+                    <Separator />
+                    <Field data-invalid={Boolean(daysError)}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <FieldLabel htmlFor="payment-days">Срок подписки</FieldLabel>
+                        <span className="font-medium tabular-nums">{days} дн.</span>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Срок подписки</p>
-                        <p className="text-xl font-semibold text-foreground tabular-nums">{days} дн.</p>
+                      <Slider id="payment-days"
+                        min={minDays}
+                        max={maxDays}
+                        step={1}
+                        value={[Math.min(Math.max(days, minDays), maxDays)]}
+                        disabled={paymentsDisabled}
+                        onValueChange={([value]) => onDaysChange(value)}
+                        aria-label="Выбор количества дней"
+                        aria-invalid={Boolean(daysError)}
+                      />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>{minDays} дн.</span>
+                        <span>{maxDays} дн.</span>
                       </div>
-                    </div>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      {days} × {formatAmount(dayPrice)}/день = {formatAmount(amount)}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <input
-                      type="range"
-                      min={minDays}
-                      max={maxDays}
-                      step={1}
-                      value={Math.min(Math.max(days, minDays), maxDays)}
-                      disabled={paymentsDisabled}
-                      onChange={(event) => onDaysChange(Number(event.target.value))}
-                      className="w-full accent-foreground"
-                      aria-label="Выбор количества дней"
-                      aria-invalid={Boolean(daysError)}
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{minDays} дн.</span>
-                      <span>{maxDays} дн.</span>
-                    </div>
-                  </div>
+                    </Field>
+                  </FieldGroup>
                 </form>
               </CardContent>
               <CardFooter>
-                <Button type="submit" form="profile-payment-form" disabled={paymentsDisabled || paymentLoading}>
-                  {paymentLoading ? <Loader2 className="animate-spin" /> : null}
+                <Button type="submit" form="profile-payment-form" className="w-full sm:w-auto" disabled={paymentsDisabled || paymentLoading}>
+                  {paymentLoading ? <Spinner data-icon="inline-start" /> : null}
                   Оплатить {formatAmount(amount)}
                 </Button>
               </CardFooter>
@@ -334,14 +333,14 @@ export function ProfilePage() {
           }
           extra={
             <Button type="button" variant="outline" size="sm" disabled={profileLoading} onClick={() => void loadProfile()}>
-              {profileLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              {profileLoading ? <Spinner data-icon="inline-start" /> : <RefreshCw />}
               Обновить
             </Button>
           }
         >
           {hasActiveInvoice ? (
-            <Alert className="mb-4 border-amber-500/50 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-50">
-              <TriangleAlert className="text-amber-600 dark:text-amber-400" />
+            <Alert variant="warning">
+              <TriangleAlert />
               <AlertTitle>Обработка платежа</AlertTitle>
               <AlertDescription>После оплаты статус может оставаться «В обработке» до минуты. Нажмите «Обновить», если статус не изменился.</AlertDescription>
             </Alert>

@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -8,8 +8,8 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldGroup, FieldLabel, FieldDescription, FieldSet, FieldLegend } from "@/components/ui/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FLOW_NONE, FLOW_OPTIONS, MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH } from "@/constants";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import type { UserRole } from "@/types";
@@ -73,126 +73,137 @@ export function UsersCreatePage() {
   };
 
   return (
-    <SectionCard title="Создать пользователя" hint="Будет создан пользователь и его XUI-клиент">
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="create-username">Username</Label>
-          <Input
-            id="create-username"
-            placeholder="Alex"
-            maxLength={USERNAME_MAX_LENGTH}
-            value={form.username}
-            aria-invalid={Boolean(fieldErrors.username)}
-            onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
-          />
-          <p className="text-xs text-muted-foreground">{USERNAME_HINT}</p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="create-role">Роль</Label>
-          <Select value={form.role} onValueChange={(value) => setForm((prev) => ({ ...prev, role: value as UserRole }))}>
-            <SelectTrigger id="create-role" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {roleOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="create-mark">Заметка</Label>
-          <Input
-            id="create-mark"
-            placeholder="Заметка или комментарий"
-            maxLength={MARK_MAX_LENGTH}
-            value={form.mark ?? ""}
-            aria-invalid={Boolean(fieldErrors.mark)}
-            onChange={(event) => setForm((prev) => ({ ...prev, mark: event.target.value }))}
-          />
-          <p className="text-xs text-muted-foreground">{MARK_HINT}</p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="create-flow">Flow</Label>
-          <Select
-            value={form.flow || FLOW_NONE}
-            onValueChange={(value) =>
-              setForm((prev) => ({
-                ...prev,
-                flow: value === FLOW_NONE ? "" : value,
-              }))
-            }
-          >
-            <SelectTrigger id="create-flow" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {FLOW_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="create-limit-ips">Лимит IP</Label>
-            <Input
-              id="create-limit-ips"
-              type="number"
-              placeholder={String(defaultLimitIps)}
-              value={form.limit_ips ?? ""}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  limit_ips: event.target.value === "" ? undefined : Number(event.target.value),
-                }))
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="create-total-gb">Объем трафика</Label>
-            <Input
-              id="create-total-gb"
-              type="number"
-              placeholder="0"
-              value={form.total_gb ?? ""}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  total_gb: event.target.value === "" ? undefined : Number(event.target.value),
-                }))
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="create-expiry">Срок действия</Label>
-            <Input
-              id="create-expiry"
-              type="number"
-              placeholder={String(defaultExpiryDays)}
-              value={form.expiry_time_days ?? ""}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  expiry_time_days: event.target.value === "" ? undefined : Number(event.target.value),
-                }))
-              }
-            />
-          </div>
-        </div>
-
-        <Button type="submit" disabled={loading}>
-          {loading ? <Loader2 className="animate-spin" /> : null}
+    <SectionCard title="Создать пользователя" hint="Будет создан пользователь и его XUI-клиент" footer={
+        <Button type="submit" form="create-user-form" disabled={loading}>
+          {loading ? <Spinner data-icon="inline-start" /> : null}
           Создать
         </Button>
+      }>
+      <form id="create-user-form" onSubmit={onSubmit}>
+        <FieldGroup>
+          <Field data-invalid={Boolean(fieldErrors.username)}>
+            <FieldLabel htmlFor="create-username">Username</FieldLabel>
+            <Input
+              id="create-username"
+              placeholder="Alex"
+              maxLength={USERNAME_MAX_LENGTH}
+              value={form.username}
+              aria-invalid={Boolean(fieldErrors.username)}
+              onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
+            />
+            <FieldDescription>{USERNAME_HINT}</FieldDescription>
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="create-role">Роль</FieldLabel>
+            <Select value={form.role} onValueChange={(value) => setForm((prev) => ({ ...prev, role: value as UserRole }))}>
+              <SelectTrigger id="create-role" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {roleOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+
+          <Field data-invalid={Boolean(fieldErrors.mark)}>
+            <FieldLabel htmlFor="create-mark">Заметка</FieldLabel>
+            <Input
+              id="create-mark"
+              placeholder="Заметка или комментарий"
+              maxLength={MARK_MAX_LENGTH}
+              value={form.mark ?? ""}
+              aria-invalid={Boolean(fieldErrors.mark)}
+              onChange={(event) => setForm((prev) => ({ ...prev, mark: event.target.value }))}
+            />
+            <FieldDescription>{MARK_HINT}</FieldDescription>
+          </Field>
+
+          <FieldSet>
+            <FieldLegend>Подписка</FieldLegend>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="create-flow">Flow</FieldLabel>
+                <Select
+                  value={form.flow || FLOW_NONE}
+                  onValueChange={(value) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      flow: value === FLOW_NONE ? "" : value,
+                    }))
+                  }
+                >
+                  <SelectTrigger id="create-flow" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {FLOW_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Field>
+                  <FieldLabel htmlFor="create-limit-ips">Лимит IP</FieldLabel>
+                  <Input
+                    id="create-limit-ips"
+                    type="number"
+                    placeholder={String(defaultLimitIps)}
+                    value={form.limit_ips ?? ""}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        limit_ips: event.target.value === "" ? undefined : Number(event.target.value),
+                      }))
+                    }
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="create-total-gb">Трафик, ГБ</FieldLabel>
+                  <Input
+                    id="create-total-gb"
+                    type="number"
+                    placeholder="0"
+                    value={form.total_gb ?? ""}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        total_gb: event.target.value === "" ? undefined : Number(event.target.value),
+                      }))
+                    }
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="create-expiry">Срок действия, дней</FieldLabel>
+                  <Input
+                    id="create-expiry"
+                    type="number"
+                    placeholder={String(defaultExpiryDays)}
+                    value={form.expiry_time_days ?? ""}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        expiry_time_days: event.target.value === "" ? undefined : Number(event.target.value),
+                      }))
+                    }
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+          </FieldSet>
+        </FieldGroup>
       </form>
 
       {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} /> : null}

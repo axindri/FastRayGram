@@ -1,3 +1,4 @@
+import { PageShell } from "@/components/PageShell";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,7 +10,7 @@ import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH, USER_SEARCH_FIELD_LABELS, type UserSearchField } from "@/constants";
 import type { AdminUser, Paginated, UserRole, UserStats } from "@/types";
 import { emptyPaginated } from "@/utils/pagination";
@@ -180,7 +181,7 @@ export function UsersAllPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <UserStatsSummary stats={stats} loading={statsLoading} />
 
       <SearchInputGroup
@@ -188,8 +189,9 @@ export function UsersAllPage() {
         placeholder="Поиск"
         maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
         loading={loading}
-        input={
+        input={(addon) => (
           <UsernameAutocomplete
+            addon={addon}
             key={searchField}
             id="users-search"
             value={searchValue}
@@ -198,7 +200,6 @@ export function UsersAllPage() {
             showRole
             placeholder="Поиск"
             maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
-            className="rounded-r-none sm:rounded-none"
             onChange={(next) => {
               setSearchValue(next);
               if (!next && searchField !== "role") {
@@ -211,7 +212,7 @@ export function UsersAllPage() {
               }
             }}
           />
-        }
+        )}
         leading={
           <Select
             value={searchField}
@@ -225,15 +226,17 @@ export function UsersAllPage() {
               }
             }}
           >
-            <SelectTrigger className="w-full sm:w-[168px] sm:rounded-r-none">
+            <SelectTrigger className="w-full sm:w-[168px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(USER_SEARCH_FIELD_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {Object.entries(USER_SEARCH_FIELD_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         }
@@ -254,11 +257,13 @@ export function UsersAllPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ROLE_SEARCH_OPTIONS.map((role) => (
-                <SelectItem key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {ROLE_SEARCH_OPTIONS.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {ROLE_LABELS[role]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -291,6 +296,6 @@ export function UsersAllPage() {
       </PaginatedList>
 
       <UserDetailModal open={detailUser !== null} user={detailUser} onClose={() => setDetailUser(null)} />
-    </div>
+    </PageShell>
   );
 }

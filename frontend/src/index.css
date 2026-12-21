@@ -20,6 +20,8 @@
   --color-destructive: var(--destructive);
   --color-success-bg: var(--success-bg);
   --color-success-text: var(--success-text);
+  --color-unlimited-bg: var(--unlimited-bg);
+  --color-unlimited-text: var(--unlimited-text);
   --color-info-bg: var(--info-bg);
   --color-info-text: var(--info-text);
   --color-warning-bg: var(--warning-bg);
@@ -62,6 +64,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --success-bg: hsl(143, 85%, 96%);
   --success-text: hsl(140, 100%, 27%);
+  --unlimited-bg: hsl(270, 90%, 97%);
+  --unlimited-text: hsl(270, 70%, 42%);
   --info-bg: hsl(208, 100%, 97%);
   --info-text: hsl(210, 92%, 45%);
   --warning-bg: hsl(49, 100%, 97%);
@@ -99,6 +103,8 @@
   --destructive: oklch(0.704 0.191 22.216);
   --success-bg: hsl(150, 100%, 6%);
   --success-text: hsl(150, 86%, 65%);
+  --unlimited-bg: hsl(270, 60%, 12%);
+  --unlimited-text: hsl(270, 80%, 78%);
   --info-bg: hsl(215, 100%, 6%);
   --info-text: hsl(216, 87%, 65%);
   --warning-bg: hsl(64, 100%, 6%);
@@ -134,28 +140,6 @@
 #root {
   position: relative;
   padding-top: var(--app-banner-height, 0px);
-}
-
-/* Snow sits above cards and below interactive controls. */
-#root :is(a, button, input, select, textarea, [role="button"], [role="slider"], [role="link"]) {
-  z-index: 30;
-}
-
-/* Keep fixed, absolute, and sticky controls in their intended place. */
-#root :is(a, button, input, select, textarea, [role="button"], [role="slider"], [role="link"]):not(.fixed):not(.absolute):not(.sticky) {
-  position: relative;
-}
-
-/* Help stays fixed above snow and the generic control layer. */
-#root a.fixed[aria-label="Помощь"] {
-  z-index: 50;
-}
-
-.app-main-inner {
-  width: 100%;
-  min-width: 0;
-  max-width: 960px;
-  margin-inline: auto;
 }
 
 @keyframes banner-hide-progress {

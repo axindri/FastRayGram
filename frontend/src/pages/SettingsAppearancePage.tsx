@@ -1,18 +1,19 @@
+import { PageShell } from "@/components/PageShell";
 import { SeasonalModePicker, ThemeModePicker } from "@/components/AppearanceSettings";
 import { SectionCard } from "@/components/SectionCard";
 
 export function SettingsAppearancePage() {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-      <SectionCard title="Тема" hint="Выберите светлую, тёмную или системную тему. Настройка сохраняется в браузере.">
+    <PageShell>
+      <SectionCard title="Тема" hint="Выберите оформление интерфейса.">
         <ThemeModePicker />
       </SectionCard>
       <SectionCard
         title="Сезонное оформление"
-        hint="По умолчанию сезонное оформление включается по календарю. Его можно включить кнопкой «Зима» или выключить кнопкой «Выкл». Настройка сохраняется в браузере."
+        hint="Включите сезонные эффекты автоматически или вручную."
       >
         <SeasonalModePicker />
       </SectionCard>
-    </div>
+    </PageShell>
   );
 }

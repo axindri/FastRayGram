@@ -1,8 +1,9 @@
-import { Loader2 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { fetchUsers, type UserListFilters } from "@/api";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH, type UserSearchField } from "@/constants";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -22,6 +23,7 @@ type UsernameAutocompleteProps = {
   placeholder?: string;
   maxLength?: number;
   className?: string;
+  addon?: ReactNode;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 };
 
@@ -64,6 +66,7 @@ export function UsernameAutocomplete({
   placeholder,
   maxLength = field === "username" ? USERNAME_MAX_LENGTH : undefined,
   className,
+  addon,
   onKeyDown,
 }: UsernameAutocompleteProps) {
   const listId = useId();
@@ -126,12 +129,14 @@ export function UsernameAutocomplete({
     <div className="min-w-0 flex-1">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
-          <Input
+          <InputGroup>
+          <InputGroupInput
             id={id}
             value={value}
             maxLength={maxLength}
             placeholder={placeholder}
             autoComplete="off"
+            aria-label={placeholder ?? "Имя пользователя"}
             role="combobox"
             aria-expanded={open}
             aria-controls={listId}
@@ -150,6 +155,8 @@ export function UsernameAutocomplete({
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}
           />
+          {addon}
+          </InputGroup>
         </PopoverAnchor>
         <PopoverContent
           id={listId}
@@ -160,17 +167,17 @@ export function UsernameAutocomplete({
         >
           {loading ? (
             <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+              <Spinner className="size-4" />
               Поиск…
             </div>
           ) : users.length ? (
             <ul className="flex max-h-56 flex-col overflow-y-auto" role="listbox">
               {users.map((user) => (
                 <li key={user.id}>
-                  <button
-                    type="button"
+                  <Button
+                    type="button" variant="ghost"
                     role="option"
-                    className="flex w-full items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                    className="w-full justify-between"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectUser(user)}
                   >
@@ -179,7 +186,7 @@ export function UsernameAutocomplete({
                       ID {user.id}
                       {showRole ? ` · ${ROLE_LABELS[user.role]}` : ""}
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

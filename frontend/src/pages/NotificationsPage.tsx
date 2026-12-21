@@ -1,5 +1,7 @@
+import { CountedField } from "@/components/CountedField";
+import { PageShell } from "@/components/PageShell";
 import { ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { createNotification, fetchAdminNotifications } from "@/api";
@@ -7,13 +9,14 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle, CardHeader, CardDescription } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Badge } from "@/components/ui/badge";
+import { Item, ItemContent, ItemTitle, ItemDescription, ItemHeader, ItemFooter, ItemGroup, ItemSeparator } from "@/components/ui/item";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import type { Paginated, UserNotification, UserNotificationGroup } from "@/types";
 import { formatDate } from "@/utils/datetime";
 import { emptyPaginated } from "@/utils/pagination";
@@ -59,14 +62,6 @@ function sortNotificationsNewestFirst(items: UserNotification[]): UserNotificati
   });
 }
 
-function CharacterCount({ value, max }: { value: number; max: number }) {
-  return (
-    <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-      {value} / {max}
-    </span>
-  );
-}
-
 const TELEGRAM_ERRORS: Record<string, string> = {
   telegram_400: "Чат недоступен",
   telegram_403: "Бот заблокирован или чат недоступен",
@@ -79,13 +74,23 @@ const TELEGRAM_ERRORS: Record<string, string> = {
 
 function TelegramDelivery({ item }: { item: UserNotification }) {
   if (item.telegram_sent_at) {
-    return <p className="text-sm text-muted-foreground">Telegram · отправлено {formatDate(item.telegram_sent_at)}</p>;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="outline" className={BADGE_STYLES.success}>Telegram · доставлено</Badge>
+        <span className="text-xs text-muted-foreground">{formatDate(item.telegram_sent_at)}</span>
+      </div>
+    );
   }
   if (item.telegram_failed_at) {
     const reason = TELEGRAM_ERRORS[item.telegram_error ?? ""] ?? "Не доставлено";
-    return <p className="text-sm text-muted-foreground">Telegram · {reason} · {formatDate(item.telegram_failed_at)}</p>;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="outline" className={BADGE_STYLES.error}>Telegram · не доставлено</Badge>
+        <span className="text-xs text-muted-foreground">{reason} · {formatDate(item.telegram_failed_at)}</span>
+      </div>
+    );
   }
-  return <p className="text-sm text-muted-foreground">Telegram · {item.telegram_pending ? "Ожидает отправки" : "Нет данных об отправке"}</p>;
+  return <Badge variant="secondary">Telegram · {item.telegram_pending ? "Ожидает отправки" : "Нет данных об отправке"}</Badge>;
 }
 
 export function NotificationsPage() {
@@ -163,26 +168,25 @@ export function NotificationsPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-      <SectionCard title="Создать уведомление" hint="Отправьте сообщение одному пользователю или всем сразу">
-        <form onSubmit={onCreate}>
+    <PageShell>
+      <SectionCard title="Создать уведомление" hint="Отправьте сообщение одному пользователю или всем сразу"
+        footer={<Button type="submit" form="notification-form" disabled={createLoading}>
+          {createLoading ? <Spinner data-icon="inline-start" /> : null}
+          Создать
+        </Button>}>
+        <form id="notification-form" onSubmit={onCreate}>
           <FieldGroup className="gap-4">
             <Field>
-              <FieldLabel htmlFor="notification-recipient">Получатель</FieldLabel>
-              <Select
-                value={form.recipient}
-                onValueChange={(value) => setForm((prev) => ({ ...prev, recipient: value as RecipientMode }))}
-              >
-                <SelectTrigger id="notification-recipient" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="user">Один пользователь</SelectItem>
-                    <SelectItem value="all">Все пользователи</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FieldLabel id="notification-recipient-label">Получатель</FieldLabel>
+              <ToggleGroup type="single" variant="outline" spacing={2} value={form.recipient}
+                aria-labelledby="notification-recipient-label"
+                className="flex-wrap"
+                onValueChange={(value) => {
+                  if (value === "all" || value === "user") setForm((prev) => ({ ...prev, recipient: value }));
+                }}>
+                <ToggleGroupItem value="user">Один пользователь</ToggleGroupItem>
+                <ToggleGroupItem value="all">Все пользователи</ToggleGroupItem>
+              </ToggleGroup>
             </Field>
             {form.recipient === "user" ? (
               <Field>
@@ -194,39 +198,10 @@ export function NotificationsPage() {
                 />
               </Field>
             ) : null}
-            <Field>
-              <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="notification-title">Заголовок</FieldLabel>
-                <CharacterCount value={form.title.length} max={NOTIFICATION_TITLE_MAX_LENGTH} />
-              </div>
-              <Input
-                id="notification-title"
-                value={form.title}
-                maxLength={NOTIFICATION_TITLE_MAX_LENGTH}
-                onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-              />
-              <FieldDescription>Не больше {NOTIFICATION_TITLE_MAX_LENGTH} символов.</FieldDescription>
-            </Field>
-            <Field>
-              <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="notification-body">Текст</FieldLabel>
-                <CharacterCount value={form.body.length} max={bodyMaxLength} />
-              </div>
-              <Textarea
-                id="notification-body"
-                value={form.body}
-                  maxLength={bodyMaxLength}
-                rows={4}
-                onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
-              />
-                <FieldDescription>Не больше {bodyMaxLength} символов.</FieldDescription>
-            </Field>
-            <Field orientation="horizontal">
-              <Button type="submit" disabled={createLoading}>
-                {createLoading ? <Spinner data-icon="inline-start" /> : null}
-                Создать
-              </Button>
-            </Field>
+            <CountedField id="notification-title" label="Заголовок" value={form.title} maxLength={NOTIFICATION_TITLE_MAX_LENGTH}
+              onChange={(title) => setForm((prev) => ({ ...prev, title }))} />
+            <CountedField id="notification-body" label="Текст" value={form.body} maxLength={bodyMaxLength} multiline
+              onChange={(body) => setForm((prev) => ({ ...prev, body }))} />
           </FieldGroup>
         </form>
       </SectionCard>
@@ -257,38 +232,44 @@ export function NotificationsPage() {
               className="group/collapsible"
             >
               <Card>
-                <CollapsibleTrigger asChild>
-                  <button
-                    type="button"
-                    className="flex w-full cursor-pointer items-center gap-3 px-4 text-left"
-                    aria-expanded={open}
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <CardTitle className="text-base">{group.username || `ID ${group.user_id}`}</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        ID {group.user_id}
-                        {" · "}
-                        {count} {pluralRu(count, "уведомление", "уведомления", "уведомлений")}
-                        {" · "}
-                        последнее {formatDate(group.latest_created_at)}
-                      </p>
-                    </div>
-                    <ChevronRight
-                      className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/collapsible:rotate-90"
-                      aria-hidden
-                    />
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <CardContent className="flex flex-col gap-3 pt-2">
-                    {notifications.map((item) => (
-                      <div key={item.id} className="rounded-lg border p-3">
-                        <p className="min-w-0 flex-1 font-medium break-all">{item.title}</p>
-                        <p className="mt-2 select-text whitespace-pre-wrap text-sm text-foreground">{item.body}</p>
-                        <p className="mt-2 text-sm text-muted-foreground">Создано: {formatDate(item.created_at)}</p>
-                        <TelegramDelivery item={item} />
+                <CardHeader>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="h-auto w-full justify-between whitespace-normal text-left">
+                      <div className="flex min-w-0 flex-col gap-2">
+                        <CardTitle>{group.username || `ID ${group.user_id}`}</CardTitle>
+                        <CardDescription>
+                          ID {group.user_id}
+                          {" · "}
+                          {count} {pluralRu(count, "уведомление", "уведомления", "уведомлений")}
+                          {" · "}
+                          последнее {formatDate(group.latest_created_at)}
+                        </CardDescription>
                       </div>
-                    ))}
+                      <ChevronRight className="transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                    </Button>
+                  </CollapsibleTrigger>
+                </CardHeader>
+                <CollapsibleContent>
+                  <CardContent>
+                    <ItemGroup>
+                      {notifications.map((item, index) => (
+                        <Fragment key={item.id}>
+                          {index > 0 ? <ItemSeparator /> : null}
+                          <Item className="px-0">
+                            <ItemHeader className="flex-wrap">
+                              <ItemTitle className="min-w-0 wrap-break-word">{item.title}</ItemTitle>
+                              <ItemDescription>{formatDate(item.created_at)}</ItemDescription>
+                            </ItemHeader>
+                            <ItemContent className="min-w-0 basis-full">
+                              <p className="select-text whitespace-pre-wrap wrap-break-word text-sm">{item.body}</p>
+                            </ItemContent>
+                            <ItemFooter>
+                              <TelegramDelivery item={item} />
+                            </ItemFooter>
+                          </Item>
+                        </Fragment>
+                      ))}
+                    </ItemGroup>
                   </CardContent>
                 </CollapsibleContent>
               </Card>
@@ -297,6 +278,6 @@ export function NotificationsPage() {
         })}
       </PaginatedList>
 
-    </div>
+    </PageShell>
   );
 }

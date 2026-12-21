@@ -1,3 +1,4 @@
+import { PageShell } from "@/components/PageShell";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -5,7 +6,7 @@ import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/api";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PAYMENT_SEARCH_FIELD_LABELS, USERNAME_MAX_LENGTH, type PaymentSearchField } from "@/constants";
 import type { AdminInvoice, Paginated } from "@/types";
 import { emptyPaginated } from "@/utils/pagination";
@@ -81,7 +82,7 @@ export function PaymentsAllPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <SearchInputGroup
         value={searchValue}
         placeholder="Поиск"
@@ -89,15 +90,17 @@ export function PaymentsAllPage() {
         loading={allLoading}
         leading={
           <Select value={searchField} onValueChange={(value) => setSearchField(value as PaymentSearchField)}>
-            <SelectTrigger className="w-full sm:w-[168px] sm:rounded-r-none">
+            <SelectTrigger className="w-full sm:w-[168px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(PAYMENT_SEARCH_FIELD_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {Object.entries(PAYMENT_SEARCH_FIELD_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         }
@@ -126,6 +129,6 @@ export function PaymentsAllPage() {
           <InvoiceCard key={item.id} item={item} access="admin" onCancel={onCancelInvoice} cancelLoadingId={cancelLoadingId} />
         ))}
       </PaginatedList>
-    </div>
+    </PageShell>
   );
 }
