@@ -1,21 +1,14 @@
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { createNotification, fetchAdminNotifications, updateNotification } from "@/api";
+import { createNotification, fetchAdminNotifications } from "@/api";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,13 +27,9 @@ type FormState = {
   body: string;
 };
 
-type EditFormState = {
-  title: string;
-  body: string;
-};
-
 const NOTIFICATION_TITLE_MAX_LENGTH = 80;
-const NOTIFICATION_BODY_MAX_LENGTH = 200;
+const NOTIFICATION_PERSONAL_BODY_MAX_LENGTH = 1000;
+const NOTIFICATION_BROADCAST_BODY_MAX_LENGTH = 200;
 const emptyForm: FormState = { recipient: "user", username: "", title: "", body: "" };
 
 function pluralRu(value: number, one: string, few: string, many: string): string {
@@ -105,9 +94,9 @@ export function NotificationsPage() {
   const [items, setItems] = useState<Paginated<UserNotificationGroup>>(() => emptyPaginated(20));
   const [loading, setLoading] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
-  const [editing, setEditing] = useState<UserNotification | null>(null);
-  const [editForm, setEditForm] = useState<EditFormState>({ title: "", body: "" });
-  const [editLoading, setEditLoading] = useState(false);
+  const bodyMaxLength = form.recipient === "user"
+    ? NOTIFICATION_PERSONAL_BODY_MAX_LENGTH
+    : NOTIFICATION_BROADCAST_BODY_MAX_LENGTH;
 
   const loadItems = useCallback(
     async (page: number) => {
@@ -137,6 +126,10 @@ export function NotificationsPage() {
       toast.error(allUsers ? "Заполните заголовок и текст" : "Заполните имя пользователя, заголовок и текст");
       return;
     }
+    if (body.length > bodyMaxLength) {
+      toast.error(`Текст уведомления должен быть не длиннее ${bodyMaxLength} символов`);
+      return;
+    }
 
     setCreateLoading(true);
     try {
@@ -154,36 +147,6 @@ export function NotificationsPage() {
     } catch {
     } finally {
       setCreateLoading(false);
-    }
-  };
-
-  const openEdit = (item: UserNotification) => {
-    setEditing(item);
-    setEditForm({ title: item.title, body: item.body });
-  };
-
-  const onSaveEdit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!editing) {
-      return;
-    }
-
-    const title = editForm.title.trim();
-    const body = editForm.body.trim();
-    if (!title || !body) {
-      toast.error("Заполните заголовок и текст");
-      return;
-    }
-
-    setEditLoading(true);
-    try {
-      await updateNotification(editing.id, { title, body });
-      toast.success("Уведомление обновлено");
-      setEditing(null);
-      await loadItems(items.page);
-    } catch {
-    } finally {
-      setEditLoading(false);
     }
   };
 
@@ -245,14 +208,18 @@ export function NotificationsPage() {
               <FieldDescription>Не больше {NOTIFICATION_TITLE_MAX_LENGTH} символов.</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel htmlFor="notification-body">Текст</FieldLabel>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="notification-body">Текст</FieldLabel>
+                <CharacterCount value={form.body.length} max={bodyMaxLength} />
+              </div>
               <Textarea
                 id="notification-body"
                 value={form.body}
-                maxLength={NOTIFICATION_BODY_MAX_LENGTH}
+                  maxLength={bodyMaxLength}
                 rows={4}
                 onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
               />
+                <FieldDescription>Не больше {bodyMaxLength} символов.</FieldDescription>
             </Field>
             <Field orientation="horizontal">
               <Button type="submit" disabled={createLoading}>
@@ -316,18 +283,7 @@ export function NotificationsPage() {
                   <CardContent className="flex flex-col gap-3 pt-2">
                     {notifications.map((item) => (
                       <div key={item.id} className="rounded-lg border p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="min-w-0 flex-1 font-medium break-all">{item.title}</p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            aria-label="Изменить"
-                            onClick={() => openEdit(item)}
-                          >
-                            <Pencil />
-                          </Button>
-                        </div>
+                        <p className="min-w-0 flex-1 font-medium break-all">{item.title}</p>
                         <p className="mt-2 select-text whitespace-pre-wrap text-sm text-foreground">{item.body}</p>
                         <p className="mt-2 text-sm text-muted-foreground">Создано: {formatDate(item.created_at)}</p>
                         <TelegramDelivery item={item} />
@@ -341,54 +297,6 @@ export function NotificationsPage() {
         })}
       </PaginatedList>
 
-      <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Изменить уведомление</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={onSaveEdit}>
-            <FieldGroup className="gap-4">
-              {editing ? (
-                <FieldDescription>
-                  Пользователь: <span className="text-foreground">{editing.username}</span>
-                </FieldDescription>
-              ) : null}
-              <Field>
-                <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor="edit-notification-title">Заголовок</FieldLabel>
-                  <CharacterCount value={editForm.title.length} max={NOTIFICATION_TITLE_MAX_LENGTH} />
-                </div>
-                <Input
-                  id="edit-notification-title"
-                  value={editForm.title}
-                  maxLength={NOTIFICATION_TITLE_MAX_LENGTH}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
-                />
-                <FieldDescription>Не больше {NOTIFICATION_TITLE_MAX_LENGTH} символов.</FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="edit-notification-body">Текст</FieldLabel>
-                <Textarea
-                  id="edit-notification-body"
-                  value={editForm.body}
-                  maxLength={NOTIFICATION_BODY_MAX_LENGTH}
-                  rows={4}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, body: event.target.value }))}
-                />
-              </Field>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                  Отмена
-                </Button>
-                <Button type="submit" disabled={editLoading}>
-                  {editLoading ? <Spinner data-icon="inline-start" /> : null}
-                  Сохранить
-                </Button>
-              </DialogFooter>
-            </FieldGroup>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

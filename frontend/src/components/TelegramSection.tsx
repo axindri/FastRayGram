@@ -5,10 +5,12 @@ import { linkTelegram, unlinkTelegram } from "@/api";
 import { useAuth } from "@/auth";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { SectionCard } from "@/components/SectionCard";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppConfig } from "@/hooks/useAppConfig";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 
 export function TelegramSection() {
   const { user, refreshUser } = useAuth();
@@ -44,7 +46,9 @@ export function TelegramSection() {
         {user.telegram_id ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm" role="status">
-              {user.telegram_verified ? "Telegram подключён" : "Подтвердите прежнюю привязку"}
+              {user.telegram_verified ? (
+                <Badge variant="outline" className={BADGE_STYLES.success}>Telegram подключён</Badge>
+              ) : "Подтвердите прежнюю привязку"}
               {user.telegram_username ? ` · @${user.telegram_username}` : ""}
             </span>
             <Button variant="outline" disabled={busy} onClick={() => void submit("unlink")}>Отвязать</Button>

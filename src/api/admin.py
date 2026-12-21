@@ -14,7 +14,6 @@ from src.schemas.notifications import (
     CreateBroadcastNotificationsResponse,
     CreateNotificationRequest,
     NotificationResponse,
-    UpdateNotificationRequest,
     UserNotificationsGroupResponse,
 )
 from src.schemas.registration import (
@@ -267,16 +266,6 @@ async def create_notification(
     notification_service: NotificationService = Depends(get_notification_service),
 ) -> NotificationResponse | CreateBroadcastNotificationsResponse:
     return await notification_service.create(db, payload)
-
-
-@router.post("/notifications/{id}")
-async def update_notification(
-    id: int,
-    payload: UpdateNotificationRequest,
-    db: AsyncSession = Depends(get_db),
-    notification_service: NotificationService = Depends(get_notification_service),
-) -> NotificationResponse:
-    return await notification_service.update(db, id, payload)
 
 
 @router.get("/registration-codes")

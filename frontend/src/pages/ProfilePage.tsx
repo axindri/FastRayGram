@@ -1,4 +1,4 @@
-import { FileText, Loader2, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
+import { FileText, Loader2, MessageCircle, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -352,7 +352,20 @@ export function ProfilePage() {
         </SectionCard>
       ) : null}
 
-      {user.role !== "superuser" ? <TelegramSection /> : null}
+      {user.role !== "superuser" ? (
+        user.telegram_verified ? (
+          <TelegramSection />
+        ) : (
+          <SectionCard
+            title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
+            hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
+          >
+            <Button asChild variant="outline">
+              <Link to="/settings/notifications">Настроить уведомления</Link>
+            </Button>
+          </SectionCard>
+        )
+      ) : null}
       <QuickLinks role={user.role} />
     </PageShell>
   );

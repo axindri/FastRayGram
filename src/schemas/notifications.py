@@ -5,9 +5,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from src.schemas.fields import Username
 
 NOTIFICATION_TITLE_MAX_LENGTH = 80
-NOTIFICATION_BODY_MAX_LENGTH = 200
+NOTIFICATION_BODY_MAX_LENGTH = 1000
+BROADCAST_NOTIFICATION_BODY_MAX_LENGTH = 200
 NOTIFICATION_TITLE_TOO_LONG = "Title must not exceed 80 characters"
-NOTIFICATION_BODY_TOO_LONG = "Notification text must not exceed 200 characters"
+NOTIFICATION_BODY_TOO_LONG = "Notification text must not exceed 1000 characters"
 
 
 def _ensure_notification_lengths(data: object) -> None:
@@ -58,6 +59,9 @@ class CreateNotificationRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_target(self) -> "CreateNotificationRequest":
+        body_limit = BROADCAST_NOTIFICATION_BODY_MAX_LENGTH if self.all_users else NOTIFICATION_BODY_MAX_LENGTH
+        if len(self.body.strip()) > body_limit:
+            raise ValueError(f"Notification text must not exceed {body_limit} characters")
         if self.all_users:
             return self
         if not self.username:
@@ -67,17 +71,6 @@ class CreateNotificationRequest(BaseModel):
 
 class CreateBroadcastNotificationsResponse(BaseModel):
     created: int
-
-
-class UpdateNotificationRequest(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=NOTIFICATION_TITLE_MAX_LENGTH)
-    body: str | None = Field(default=None, min_length=1, max_length=NOTIFICATION_BODY_MAX_LENGTH)
-
-    @model_validator(mode="before")
-    @classmethod
-    def validate_lengths(cls, data: object) -> object:
-        _ensure_notification_lengths(data)
-        return data
 
 
 class NotificationSettings(BaseModel):

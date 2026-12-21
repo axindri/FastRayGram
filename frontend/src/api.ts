@@ -433,16 +433,6 @@ export async function createNotification(payload: {
   });
 }
 
-export async function updateNotification(
-  id: number,
-  payload: { title?: string; body?: string },
-): Promise<UserNotification> {
-  return request<UserNotification>(`${API_PREFIX}/admin/notifications/${id}`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
 export async function createUser(payload: CreateUserPayload): Promise<string> {
   return request<string>(`${API_PREFIX}/admin/users/create`, { method: "POST", body: JSON.stringify(payload) });
 }
