@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 
 import httpx
 from sqlalchemy import delete, func, select
@@ -18,21 +19,43 @@ from src.services.telegram import CODE_TTL, issue_challenge
 
 
 class BotError(Exception):
-    def __init__(self, status: int, retry_after: int = 5):
+    def __init__(self, status: int, retry_after: int = 5, detail: str = ""):
         self.status = status
         self.retry_after = retry_after
+        super().__init__(f"{status}: {detail}" if detail else str(status))
 
 
 async def call(client: httpx.AsyncClient, method: str, **params):
-    # Never log the request URL (contains the token) or the message body.
     try:
-        response = await client.post(method, json=params, timeout=35 if method == "getUpdates" else 10)
+        response = await client.post(method, json=params, timeout=35 if method == "getUpdates" else 15)
+    except httpx.HTTPError as exc:
+        raise BotError(503, detail=type(exc).__name__) from None
+
+    try:
         data = response.json()
-    except (httpx.HTTPError, ValueError):
-        raise BotError(503) from None
+    except ValueError:
+        raise BotError(503, detail=f"Telegram returned HTTP {response.status_code} with a non-JSON response") from None
+
+    if not isinstance(data, dict):
+        raise BotError(503, detail=f"Unexpected Telegram response (HTTP {response.status_code})")
     if not data.get("ok"):
-        raise BotError(data.get("error_code", response.status_code), data.get("parameters", {}).get("retry_after", 5))
+        retry_after = data.get("parameters", {}).get("retry_after", 5)
+        raise BotError(data.get("error_code", response.status_code), retry_after)
+    if "result" not in data:
+        raise BotError(503, detail="Telegram response is missing a result")
     return data["result"]
+
+
+async def wait_for_identity(client: httpx.AsyncClient) -> dict:
+    while True:
+        try:
+            return await call(client, "getMe")
+        except BotError as exc:
+            delay = max(5, exc.retry_after)
+            if exc.status in (401, 403, 404):
+                delay = max(30, delay)
+            logger.warning("Telegram getMe failed (%s); retry in %ss", exc, delay)
+            await asyncio.sleep(delay)
 
 
 async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
@@ -48,10 +71,12 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
         async with SessionLocal() as db:
             code = await issue_challenge(db, telegram_id, sender.get("username"))
         text = (
-            f"Код привязки Fast Ray Gram\n{code}\n\n"
-            f"Действует {int(CODE_TTL.total_seconds() / 60)} минут. "
-            "Вставьте его в свой профиль. Никому не передавайте код."
+            f"*Код привязки Fast Ray Gram*\n\n```\n{code}\n```\n\n"
+            f"Действует {int(CODE_TTL.total_seconds() / 60)} минут\\. "
+            "Вставьте его в свой профиль\\. Никому не передавайте код\\."
         )
+        await call(client, "sendMessage", chat_id=telegram_id, text=text, parse_mode="MarkdownV2")
+        return
     elif command in ("/id", f"/id@{settings.telegram.bot_username.lower()}"):
         text = f"Ваш Telegram ID: {telegram_id}"
     else:
@@ -59,21 +84,25 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
     await call(client, "sendMessage", chat_id=telegram_id, text=text)
 
 
-async def poll(client: httpx.AsyncClient) -> None:
+async def poll(client: httpx.AsyncClient, started_at: int) -> None:
     offset = 0
     while True:
         try:
             updates = await call(client, "getUpdates", offset=offset, timeout=25, allowed_updates=["message"])
             for update in updates:
+                message = update.get("message", {})
+                if message.get("date", 0) < started_at:
+                    offset = update["update_id"] + 1
+                    continue
                 try:
-                    await handle_message(client, update.get("message", {}))
+                    await handle_message(client, message)
                 except BotError as exc:
                     if exc.status not in (400, 403):
                         raise
-                    logger.warning("Telegram rejected a reply (%s)", exc.status)
+                    logger.warning("Telegram rejected a reply (%s)", exc)
                 offset = update["update_id"] + 1
         except BotError as exc:
-            logger.warning("Telegram polling failed (%s)", exc.status)
+            logger.warning("Telegram polling failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
         except SQLAlchemyError:
             logger.error("Database unavailable during Telegram polling")
@@ -136,7 +165,7 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
                 delivered = await deliver_one(db, client)
             await asyncio.sleep(0.05 if delivered else 3)
         except BotError as exc:
-            logger.warning("Telegram delivery failed (%s)", exc.status)
+            logger.warning("Telegram delivery failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
         except SQLAlchemyError:
             logger.error("Database unavailable during Telegram delivery")
@@ -144,18 +173,19 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
 
 
 async def main() -> None:
+    started_at = int(time.time())
     if not settings.telegram.bot_url:
         raise SystemExit("Set TELEGRAM__BOT_TOKEN and TELEGRAM__BOT_USERNAME")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     base_url = f"https://api.telegram.org/bot{settings.telegram.bot_token.strip()}/"
     try:
         async with httpx.AsyncClient(base_url=base_url) as client:
-            identity = await call(client, "getMe")
+            identity = await wait_for_identity(client)
             if identity["username"].lower() != settings.telegram.bot_username.lower():
                 raise SystemExit("TELEGRAM__BOT_USERNAME does not match the token")
             logger.info("Telegram bot started")
             async with asyncio.TaskGroup() as group:
-                group.create_task(poll(client))
+                group.create_task(poll(client, started_at))
                 group.create_task(deliver_notifications(client))
     finally:
         await engine.dispose()
