@@ -92,20 +92,22 @@ class NotificationService:
         self._ensure_lengths(title, body)
 
         if payload.all_users:
-            result = await db.execute(select(User.id))
-            user_ids = list(result.scalars().all())
-            if not user_ids:
+            result = await db.execute(select(User.id, User.telegram_verified_at))
+            recipients = result.all()
+            if not recipients:
                 raise HTTPException(status_code=400, detail="No users found")
 
             db.add_all(
-                [Notification(user_id=user_id, title=title, body=body) for user_id in user_ids]
+                Notification(user_id=user_id, title=title, body=body, telegram_link_version=version)
+                for user_id, version in recipients
             )
             await db.commit()
-            return CreateBroadcastNotificationsResponse(created=len(user_ids))
+            return CreateBroadcastNotificationsResponse(created=len(recipients))
 
         user = await self._get_user_by_username(db, payload.username or "")
         notification = Notification(
             user_id=user.id,
+            telegram_link_version=user.telegram_verified_at,
             title=title,
             body=body,
         )

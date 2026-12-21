@@ -1,50 +1,32 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Security
-from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.deps import get_current_user, get_optional_user, optional_security
+from src.core.deps import require_roles
+from src.core.enums import Role
+from src.core.settings import settings
 from src.models.users import User
-from src.schemas.telegram import (
-    TelegramInitDataRequest,
-    TelegramLinkByIdRequest,
-    TelegramLinkResponse,
-    TelegramRegisterRequest,
-    TelegramSessionResponse,
-)
+from src.schemas.telegram import TelegramLinkRequest
 from src.services.db import get_db
-from src.services.telegram import TelegramAuthService, get_telegram_auth_service
+from src.services.telegram import link_telegram, unlink_telegram
 
 router = APIRouter(prefix="/telegram", tags=["telegram"])
+profile_user = require_roles(Role.USER, Role.ADMIN)
 
 
-@router.post("/session")
-async def create_telegram_session(
-    payload: TelegramInitDataRequest,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(optional_security)] = None,
+@router.post("/link", status_code=204)
+async def link(
+    payload: TelegramLinkRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
-    telegram_service: TelegramAuthService = Depends(get_telegram_auth_service),
-) -> TelegramSessionResponse:
-    current_token = credentials.credentials if credentials is not None else None
-    return await telegram_service.create_session(db, payload.init_data, current_user, current_token)
+    user: User = Depends(profile_user),
+) -> None:
+    if not settings.telegram.bot_url:
+        raise HTTPException(503, "Telegram временно недоступен.")
+    await link_telegram(db, user, payload.code)
 
 
-@router.post("/register")
-async def register_telegram_user(
-    payload: TelegramRegisterRequest,
+@router.delete("/link", status_code=204)
+async def unlink(
     db: AsyncSession = Depends(get_db),
-    telegram_service: TelegramAuthService = Depends(get_telegram_auth_service),
-) -> str:
-    return await telegram_service.register(db, payload)
-
-
-@router.post("/link-by-id")
-async def link_telegram_by_id(
-    payload: TelegramLinkByIdRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-    telegram_service: TelegramAuthService = Depends(get_telegram_auth_service),
-) -> TelegramLinkResponse:
-    return await telegram_service.link_by_id(db, current_user, payload.telegram_id)
+    user: User = Depends(profile_user),
+) -> None:
+    await unlink_telegram(db, user)

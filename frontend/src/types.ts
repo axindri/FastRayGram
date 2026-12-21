@@ -9,6 +9,7 @@ export type UserProfile = {
   role: UserRole;
   sub_url: string;
   invoices: Invoice[];
+  telegram_verified: boolean;
   telegram_id?: number | null;
   telegram_username?: string | null;
 };
@@ -166,6 +167,7 @@ export type AppConfig = {
   boosty_url: string;
   github_url: string;
   help_url: string;
+  telegram_bot_url: string;
 };
 
 export type Finances = {
@@ -195,10 +197,6 @@ export type HostingServers = {
   total: number;
   currency: string;
   decimal_places: number;
-};
-
-export type AppSettings = {
-  telegram_registration_enabled: boolean;
 };
 
 export type RegistrationCode = {

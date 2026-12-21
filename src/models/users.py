@@ -1,4 +1,6 @@
-from sqlalchemy import BigInteger, ForeignKey, Integer, String
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.enums import Role
@@ -18,4 +20,5 @@ class User(Base):
         Integer, ForeignKey("registration_codes.id", ondelete="SET NULL"), nullable=True
     )
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True, index=True)
+    telegram_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     telegram_username: Mapped[str | None] = mapped_column(String, nullable=True)

@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
-from sqlalchemy import text
 
 from src.api.admin import router as admin_router
 from src.api.banners import router as banners_router
@@ -19,8 +18,12 @@ from src.core.handlers import register_exception_handlers
 from src.core.logger import logger
 from src.core.settings import settings
 from src.models import Base
-from src.services.app_settings import AppSettingsService
-from src.services.db import SessionLocal, engine
+from src.services.db import engine
+
+
+async def init_db() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
 
 @asynccontextmanager
@@ -30,21 +33,7 @@ async def lifespan(app: FastAPI):
         prefix=settings.cache.namespace,
         key_builder=request_key_builder,
     )
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.execute(
-            text("ALTER TABLE registration_codes ADD COLUMN IF NOT EXISTS enable BOOLEAN NOT NULL DEFAULT TRUE")
-        )
-        await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT"))
-        await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username VARCHAR"))
-        await conn.execute(
-            text(
-                "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_telegram_id "
-                "ON users (telegram_id) WHERE telegram_id IS NOT NULL"
-            )
-        )
-    async with SessionLocal() as db:
-        await AppSettingsService().get(db)
+    await init_db()
     yield
     await engine.dispose()
 

@@ -4,7 +4,6 @@ import type {
   AdminUser,
   AdminBanner,
   AppBanner,
-  AppSettings,
   AppConfig,
   CreateUserPayload,
   Finances,
@@ -85,12 +84,12 @@ function getValidationMessage(detail: unknown): string | null {
 }
 
 export type ApiRequestOptions = RequestInit & {
+  redirectOnRateLimit?: boolean;
   silent?: boolean;
-  skipUnauthorized?: boolean;
 };
 
 async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { silent = false, skipUnauthorized = false, ...fetchOptions } = options;
+  const { silent = false, redirectOnRateLimit = true, ...fetchOptions } = options;
   const method = (fetchOptions.method ?? "GET").toUpperCase();
   if (!path.endsWith("/user/refresh-token")) {
     const { autoRenewTokenIfNeeded } = await import("@/utils/tokenAutoRenew");
@@ -126,7 +125,7 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
     }
   }
 
-  if (response.status === 429) {
+  if (response.status === 429 && redirectOnRateLimit) {
     rateLimitHandler?.();
     const detail = (data as { detail?: unknown } | null)?.detail;
     const message = getValidationMessage(detail);
@@ -139,7 +138,7 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
     const detail = (data as { detail?: unknown } | null)?.detail;
     const message = getValidationMessage(detail);
 
-    if (response.status === 401 && !skipUnauthorized) {
+    if (response.status === 401) {
       clearAuthToken();
       unauthorizedHandler?.();
     }
@@ -289,42 +288,17 @@ export async function registerUser(payload: { code: string; username: string; ma
   });
 }
 
-export type TelegramSessionResponse = {
-  token: string | null;
-  needs_cabinet_link: boolean;
-};
-
-export async function createTelegramSession(initData: string): Promise<TelegramSessionResponse> {
-  return request<TelegramSessionResponse>(`${API_PREFIX}/telegram/session`, {
+export async function linkTelegram(code: string): Promise<void> {
+  return request<void>(`${API_PREFIX}/telegram/link`, {
     method: "POST",
-    body: JSON.stringify({ init_data: initData }),
+    body: JSON.stringify({ code }),
+    redirectOnRateLimit: false,
     silent: true,
-    skipUnauthorized: true,
   });
 }
 
-export type TelegramLinkResponse = {
-  linked: boolean;
-  telegram_id: number | null;
-  telegram_username: string | null;
-};
-
-export async function linkTelegramById(telegramId: number): Promise<TelegramLinkResponse> {
-  return request<TelegramLinkResponse>(`${API_PREFIX}/telegram/link-by-id`, {
-    method: "POST",
-    body: JSON.stringify({ telegram_id: telegramId }),
-  });
-}
-
-export async function fetchAppSettings(): Promise<AppSettings> {
-  return request<AppSettings>(`${API_PREFIX}/admin/app-settings`);
-}
-
-export async function updateAppSettings(payload: AppSettings): Promise<AppSettings> {
-  return request<AppSettings>(`${API_PREFIX}/admin/app-settings`, {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
+export async function unlinkTelegram(): Promise<void> {
+  return request<void>(`${API_PREFIX}/telegram/link`, { method: "DELETE", silent: true });
 }
 
 export async function fetchRegistrationCodes(page = 1, limit = 4): Promise<Paginated<RegistrationCode>> {

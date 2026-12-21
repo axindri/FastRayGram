@@ -18,6 +18,7 @@
 
 - Личный кабинет: подписка, deep-link в VPN-клиенты, оплата, вход по ссылке
 - Регистрация по одноразовому коду
+- Привязка Telegram в профиле и доставка уведомлений
 - Админка: пользователи, XUI, счета, уведомления, мониторинг
 - Платежи через хостинг-API (Aeza), воркер проверяет оплату и продлевает XUI
 
@@ -31,6 +32,8 @@
 
 ## Quick start
 
+Для существующей базы сначала выполните [SQL-миграцию](migrations/20261221_telegram.sql).
+
 **Need:** Docker Compose v2, панель 3X-UI, токен хостинга для платежей.
 
 ```bash
@@ -38,7 +41,13 @@ git clone <repository-url>
 cd FastRayGram
 cp .env.example .env
 # смените секреты, укажите XUI и HOSTING
-docker compose up -d --build
+make start
+```
+
+```bash
+make update    # скачать обновление, остановить, пересобрать и запустить
+make restart   # остановить, пересобрать и запустить текущий код
+make stop      # остановить контейнеры
 ```
 
 Откройте `http://<server>/` (порт `FRONTEND_PORT`, по умолчанию `80`).
@@ -63,6 +72,7 @@ API снаружи только через nginx. Прямой `:8000` слуш�
 | `PAYMENT__*` | цена дня, срок, валюта |
 | `DB__*` | PostgreSQL |
 | `FRONTEND_PORT` / `APP_PORT` | порты на хосте |
+| `TELEGRAM__BOT_TOKEN` / `TELEGRAM__BOT_USERNAME` | токен и имя бота без @ |
 | `CHECK_INTERVAL_SEC` | интервал проверки оплат |
 
 Полный список: [`.env.example`](.env.example).

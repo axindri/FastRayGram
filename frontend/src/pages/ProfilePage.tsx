@@ -17,6 +17,7 @@ import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
 import { ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
 import { SectionCard } from "@/components/SectionCard";
+import { TelegramSection } from "@/components/TelegramSection";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { filterNavItems, type NavItem } from "@/config/navigation";
 import { useAppConfig } from "@/hooks/useAppConfig";
@@ -350,6 +351,7 @@ export function ProfilePage() {
         </SectionCard>
       ) : null}
 
+      {user.role !== "superuser" ? <TelegramSection /> : null}
       <QuickLinks role={user.role} />
     </PageShell>
   );

@@ -6,7 +6,6 @@ from src.core.enums import Role
 from src.core.payments import renewal_days_or_default
 from src.core.settings import settings
 from src.schemas.admin import AdminInvoiceResponse
-from src.schemas.app_settings import AppSettingsResponse, UpdateAppSettingsRequest
 from src.schemas.banners import AdminBannerResponse, CreateBannerRequest, UpdateBannerRequest
 from src.schemas.common import PaginatedResponse, build_paginated_response
 from src.schemas.fields import USERNAME_MAX_LENGTH
@@ -33,7 +32,6 @@ from src.schemas.users import (
 )
 from src.models.users import User
 from src.services.admin import AdminService, get_admin_service
-from src.services.app_settings import AppSettingsService, get_app_settings_service
 from src.services.banners import BannerService, get_banner_service
 from src.services.db import get_db
 from src.services.hosting import HostingService, get_hosting_service
@@ -263,23 +261,6 @@ async def update_notification(
     notification_service: NotificationService = Depends(get_notification_service),
 ) -> NotificationResponse:
     return await notification_service.update(db, id, payload)
-
-
-@router.get("/app-settings")
-async def get_app_settings(
-    db: AsyncSession = Depends(get_db),
-    app_settings_service: AppSettingsService = Depends(get_app_settings_service),
-) -> AppSettingsResponse:
-    return await app_settings_service.get(db)
-
-
-@router.put("/app-settings")
-async def update_app_settings(
-    payload: UpdateAppSettingsRequest,
-    db: AsyncSession = Depends(get_db),
-    app_settings_service: AppSettingsService = Depends(get_app_settings_service),
-) -> AppSettingsResponse:
-    return await app_settings_service.update(db, payload)
 
 
 @router.get("/registration-codes")

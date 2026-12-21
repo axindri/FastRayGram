@@ -23,6 +23,7 @@ class UserProfileResponse(BaseModel):
     role: Role = Field(default=Role.USER)
     sub_url: str = Field(default="")
     invoices: list[InvoiceResponse]
+    telegram_verified: bool = False
     telegram_id: int | None = None
     telegram_username: str | None = None
 

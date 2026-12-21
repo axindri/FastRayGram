@@ -84,7 +84,13 @@ class HostingSettings(BaseModel):
 
 class TelegramSettings(BaseModel):
     bot_token: str = Field(default="")
-    init_data_max_age_seconds: int = Field(default=86400, ge=60)
+    bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
+
+    @property
+    def bot_url(self) -> str:
+        if not self.bot_token.strip() or not self.bot_username:
+            return ""
+        return f"https://t.me/{self.bot_username}?start=link"
 
 
 class Settings(BaseSettings):

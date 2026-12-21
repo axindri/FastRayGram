@@ -44,6 +44,11 @@ services:
     <<: *postgres
 
   app:
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     build:
       context: .
       dockerfile: docker/Dockerfile.dev
@@ -68,6 +73,26 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    command: [".venv/bin/python", "-m", "src.bot"]
+    environment:
+      DB__HOST: postgres
+      DB__PORT: 5432
+      DB__USER: ${DB__USER:-fastraygram}
+      DB__PASSWORD: ${DB__PASSWORD:-change-me}
+      DB__DB: ${DB__DB:-fastraygram}
+      TELEGRAM__BOT_TOKEN: ${TELEGRAM__BOT_TOKEN:-}
+      TELEGRAM__BOT_USERNAME: ${TELEGRAM__BOT_USERNAME:-}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./src:/app/src
 
   frontend:
     build:
