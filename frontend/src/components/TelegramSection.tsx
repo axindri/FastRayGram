@@ -1,9 +1,8 @@
-import { ExternalLink, MessageCircle } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { useState } from "react";
 
 import { linkTelegram, unlinkTelegram } from "@/api";
 import { useAuth } from "@/auth";
-import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +41,7 @@ export function TelegramSection() {
 
   return (
     <SectionCard
-      title={<CardTitleWithIcon icon={MessageCircle}>Привязка Telegram</CardTitleWithIcon>}
+      title="Привязка Telegram"
       extra={(
         <Badge variant="outline" className={user.telegram_verified ? BADGE_STYLES.success : BADGE_STYLES.muted}>
           {user.telegram_verified ? "Подключён" : "Не подключён"}
@@ -75,15 +74,29 @@ export function TelegramSection() {
               <a href={botUrl} target="_blank" rel="noopener noreferrer">Открыть Telegram-бота <ExternalLink /></a>
             </Button>
             <Label htmlFor="telegram-code">Вставьте сюда сообщение, полученное от Telegram-бота.</Label>
-            <Textarea
-              id="telegram-code"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={512}
-              value={code}
-              disabled={busy}
-              onChange={(event) => setCode(event.target.value)}
-            />
+            <div className="relative w-full">
+              <Textarea
+                id="telegram-code"
+                className="resize-none pr-10"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={512}
+                value={code}
+                disabled={busy}
+                onChange={(event) => setCode(event.target.value)}
+              />
+              {code ? (
+                <button
+                  type="button"
+                  className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+                  aria-label="Очистить код"
+                  disabled={busy}
+                  onClick={() => setCode("")}
+                >
+                  <X className="size-4" />
+                </button>
+              ) : null}
+            </div>
             <Button type="submit" disabled={busy || !code.trim()}>Привязать</Button>
           </form>
         ) : null}
