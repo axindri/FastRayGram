@@ -5,6 +5,7 @@ import logging
 import time
 
 import httpx
+from asyncpg import InterfaceError, PostgresError
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,8 +106,11 @@ async def poll(client: httpx.AsyncClient, started_at: int) -> None:
         except BotError as exc:
             logger.warning("Telegram polling failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
-        except SQLAlchemyError:
-            logger.error("Database unavailable during Telegram polling")
+        except (SQLAlchemyError, PostgresError, InterfaceError, OSError) as exc:
+            logger.error(
+                "Database unavailable during Telegram polling (%s)",
+                exc if isinstance(exc, OSError) else type(exc).__name__,
+            )
             await asyncio.sleep(5)
 
 
@@ -164,12 +168,15 @@ async def deliver_notifications(client: httpx.AsyncClient) -> None:
                     await db.commit()
                     next_cleanup = loop.time() + 60
                 delivered = await deliver_one(db, client)
-            await asyncio.sleep(0.05 if delivered else 3)
+            await asyncio.sleep(0.05 if delivered else 60)
         except BotError as exc:
             logger.warning("Telegram delivery failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
-        except SQLAlchemyError:
-            logger.error("Database unavailable during Telegram delivery")
+        except (SQLAlchemyError, PostgresError, InterfaceError, OSError) as exc:
+            logger.error(
+                "Database unavailable during Telegram delivery (%s)",
+                exc if isinstance(exc, OSError) else type(exc).__name__,
+            )
             await asyncio.sleep(5)
 
 
