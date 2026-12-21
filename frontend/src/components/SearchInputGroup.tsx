@@ -30,7 +30,7 @@ export function SearchInputGroup({
   input,
 }: SearchInputGroupProps) {
   const actions = (
-    <InputGroupAddon align="inline-end">
+    <InputGroupAddon align="inline-end" className="py-0">
       {value ? <InputGroupButton size="icon-sm" aria-label="Очистить поиск" onClick={() => onChange("")}><X aria-hidden /></InputGroupButton> : null}
       <InputGroupButton size="icon-sm" aria-label="Обновить" disabled={loading} onClick={onRefresh}>
         {loading ? <Spinner /> : <RefreshCw />}

@@ -30,8 +30,10 @@ export function usePaginatedResource<T, F>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const requestId = useRef(0);
+  const query = useRef({ fetchPage, page, limit, filters });
   const reload = useCallback(async () => {
     const id = ++requestId.current;
+    const { fetchPage, page, limit, filters } = query.current;
     setLoading(true);
     setError(false);
     try {
@@ -42,11 +44,12 @@ export function usePaginatedResource<T, F>(
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [fetchPage, page, limit, filters]);
+  }, []);
   useEffect(() => {
+    query.current = { fetchPage, page, limit, filters };
     setData(emptyPaginated(limit));
     void reload();
     return () => { requestId.current++; };
-  }, [reload, limit]);
+  }, [fetchPage, page, limit, filters, reload]);
   return { data, setData, loading, error, reload };
 }

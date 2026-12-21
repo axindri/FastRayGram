@@ -220,7 +220,7 @@ export function ProfilePage() {
   }
 
   const storedInvoices = user.invoices ?? [];
-  const invoices = createdInvoice && !storedInvoices.some((item) => item.id === createdInvoice.id)
+  const invoices = createdInvoice && createdInvoice.user_id === user.id && !storedInvoices.some((item) => item.id === createdInvoice.id)
     ? [createdInvoice, ...storedInvoices] : storedInvoices;
   const activeInvoices = invoices.filter((item) => isInvoiceActive(item.status));
   const history = invoices.filter((item) => !isInvoiceActive(item.status));
@@ -245,9 +245,10 @@ export function ProfilePage() {
       return;
     }
 
-    if (!Number.isInteger(days) || days < minDays || days > maxDays) {
+    if (!validDays) {
       setDaysError(`От ${minDays} до ${maxDays} дней`);
       toast.error(`От ${minDays} до ${maxDays} дней`);
+      event.currentTarget.querySelector<HTMLInputElement>("#payment-days-input")?.focus();
       return;
     }
 
@@ -295,7 +296,7 @@ export function ProfilePage() {
                 <CardDescription>Выберите срок продления подписки</CardDescription>
               </CardHeader>
               <CardContent>
-                <form id="profile-payment-form" onSubmit={onCreatePayment}>
+                <form id="profile-payment-form" onSubmit={onCreatePayment} noValidate>
                   <FieldGroup>
                     <CardMetric label="К оплате" value={validDays ? formatAmount(amount) : "—"} size="large" hint={`${formatAmount(dayPrice)} за день`} />
                     <Separator />
@@ -316,6 +317,7 @@ export function ProfilePage() {
                           value={days || ""} autoComplete="off"
                           disabled={paymentsDisabled || paymentLoading}
                           aria-invalid={Boolean(daysError)}
+                          aria-describedby={daysError ? "payment-days-error" : undefined}
                           onChange={(event) => onDaysChange(Number(event.target.value))}
                         />
                         <InputGroupAddon align="inline-end"><InputGroupText>дней</InputGroupText></InputGroupAddon>
@@ -334,13 +336,13 @@ export function ProfilePage() {
                         <span>{minDays} дн.</span>
                         <span>{maxDays} дн.</span>
                       </div>
-                      {daysError ? <FieldError>{daysError}</FieldError> : null}
+                      {daysError ? <FieldError id="payment-days-error">{daysError}</FieldError> : null}
                     </Field>
                   </FieldGroup>
                 </form>
               </CardContent>
               <CardFooter>
-                <Button type="submit" form="profile-payment-form" className="w-full sm:w-auto" disabled={paymentsDisabled || paymentLoading || !validDays}>
+                <Button type="submit" form="profile-payment-form" className="w-full sm:w-auto" disabled={paymentsDisabled || paymentLoading}>
                   {paymentLoading ? <Spinner data-icon="inline-start" /> : null}
                   {validDays ? `Оплатить ${formatAmount(amount)}` : "Оплатить"}
                 </Button>
@@ -366,8 +368,6 @@ export function ProfilePage() {
               }
             />
           ) : null}
-
-
         </>
       ) : null}
 
