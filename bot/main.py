@@ -70,26 +70,35 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
     parts = message.get("text", "").split(maxsplit=1)
     command = parts[0].lower() if parts else ""
     if command in ("/start", f"/start@{bot_settings.bot_username.lower()}"):
+        web_app_url = bot_settings.web_app_url.strip().rstrip("/")
+        if not web_app_url:
+            await call(client, "sendMessage", chat_id=telegram_id, text="Привязка Telegram временно недоступна.")
+            return
+
         async with SessionLocal() as db:
             code = await issue_challenge(db, telegram_id, sender.get("username"))
-        link = ""
-        if bot_settings.web_app_url.strip():
-            query = urlencode({"telegram_code": code})
-            link_url = f"{bot_settings.web_app_url.rstrip('/')}/settings/notifications?{query}"
-            link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
-            link = f"\n\n[Привязать Telegram автоматически]({link_url})"
+        query = urlencode({"telegram_code": code})
+        link_url = f"{web_app_url}/settings/notifications?{query}"
+        link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
         text = (
-            f"*Привязка Telegram к Fast Ray Gram*{link}\n\n"
-            f"Код для ручной привязки:\n```\n{code}\n```\n\n"
-            f"Действует {int(CODE_TTL.total_seconds() / 60)} минут\\. "
-            "Никому не передавайте код\\."
+            "Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
+            f"🔗 [Привязать Telegram]({link_url})\n\n"
+            f"⏳ Ссылка действует *{int(CODE_TTL.total_seconds() / 60)} минут*\\.\n"
+            "🔒 Никому не передавайте эту ссылку\\."
         )
-        await call(client, "sendMessage", chat_id=telegram_id, text=text, parse_mode="MarkdownV2")
+        await call(
+            client,
+            "sendMessage",
+            chat_id=telegram_id,
+            text=text,
+            parse_mode="MarkdownV2",
+            link_preview_options={"is_disabled": True},
+        )
         return
     elif command in ("/id", f"/id@{bot_settings.bot_username.lower()}"):
         text = f"Ваш Telegram ID: {telegram_id}"
     else:
-        text = "Отправьте /start, чтобы получить код привязки, или /id, чтобы узнать Telegram ID."
+        text = "Отправьте /start, чтобы получить ссылку для привязки, или /id, чтобы узнать Telegram ID."
     await call(client, "sendMessage", chat_id=telegram_id, text=text)
 
 
