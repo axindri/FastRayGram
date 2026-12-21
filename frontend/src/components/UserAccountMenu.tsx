@@ -6,7 +6,8 @@ import { LogOut, RefreshCw } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { buildAuthLink, refreshMyToken } from "@/api";
+import { buildAuthLink } from "@/features/accounts/links";
+import { refreshMyToken } from "@/features/accounts/api";
 import { useAuth } from "@/auth";
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";

@@ -10,7 +10,8 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
-import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
+import { buildAuthLink } from "@/features/accounts/links";
+import { registerUser, validateRegistrationCode } from "@/features/accounts/api";
 import { useAuth } from "@/auth";
 import { HintTooltip } from "@/components/HintTooltip";
 import { AuthPageShell } from "@/components/AuthPageShell";

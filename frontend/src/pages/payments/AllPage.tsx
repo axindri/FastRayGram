@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Ban, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/api";
+import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/features/billing/api";
 import { useAdminListQuery, usePaginatedResource } from "@/hooks/useAdminList";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { PageShell } from "@/components/PageShell";

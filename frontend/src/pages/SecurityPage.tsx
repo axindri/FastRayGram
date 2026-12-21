@@ -2,7 +2,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { fetchChallenges } from "@/api";
+import { fetchChallenges } from "@/features/security/api";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";

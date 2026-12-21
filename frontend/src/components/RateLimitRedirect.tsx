@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { RATE_LIMIT_RETURN_KEY, TOO_MANY_REQUESTS_PATH } from "@/constants";
-import { setRateLimitHandler } from "@/api";
+import { setRateLimitHandler } from "@/shared/api/client";
 
 export function RateLimitRedirect() {
   const navigate = useNavigate();

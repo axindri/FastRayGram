@@ -9,7 +9,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { Spinner } from "@/components/ui/spinner";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 
-import { ApiError } from "@/api";
+import { ApiError } from "@/shared/api/client";
 import { useAuth } from "@/auth";
 import { AuthPageShell } from "@/components/AuthPageShell";
 import { toastFetchError } from "@/utils/apiError";

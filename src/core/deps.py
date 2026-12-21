@@ -4,13 +4,13 @@ from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.app.accounts.model.users import User
+from src.app.accounts.service.users import UserService, get_user_service
 from src.core.enums import Role
+from src.core.jwt import JwtService, get_jwt_service
 from src.core.logger import get_logger
 from src.core.settings import settings
-from src.models.users import User
-from src.services.db import get_db
-from src.services.jwt import JwtService, get_jwt_service
-from src.services.users import UserService, get_user_service
+from src.database.session import get_db
 
 security = HTTPBearer()
 

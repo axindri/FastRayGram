@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { fetchBanner } from "@/api";
+import { fetchBanner } from "@/features/system/api";
 import { useAuth } from "@/auth";
 import type { AppBanner } from "@/types";
 

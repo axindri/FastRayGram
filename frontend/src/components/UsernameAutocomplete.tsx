@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { fetchUsers } from "@/api";
+import { fetchUsers } from "@/features/accounts/api";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSeparator } from "@/components/ui/combobox";
 import { Spinner } from "@/components/ui/spinner";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH } from "@/constants";

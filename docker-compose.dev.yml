@@ -64,11 +64,7 @@ services:
       DB__PORT: 5432
     volumes:
       - ./main.py:/app/main.py
-      - ./src/api:/app/src/api
-      - ./src/core:/app/src/core
-      - ./src/models:/app/src/models
-      - ./src/schemas:/app/src/schemas
-      - ./src/services:/app/src/services
+      - ./src:/app/src
     depends_on:
       postgres:
         condition: service_healthy

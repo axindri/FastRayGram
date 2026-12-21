@@ -2,7 +2,7 @@ import { CountedField } from "@/components/CountedField";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/api";
+import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/features/system/api";
 import { BannerBadge, BANNER_COLOR_OPTIONS } from "@/components/BannerBadge";
 import { Separator } from "@/components/ui/separator";
 import { SectionCard } from "@/components/SectionCard";

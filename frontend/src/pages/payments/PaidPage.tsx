@@ -3,7 +3,7 @@ import { SectionCard } from "@/components/SectionCard";
 import { Spinner } from "@/components/ui/spinner";
 import { FileSearch, Receipt, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { checkInvoices } from "@/api";
+import { checkInvoices } from "@/features/billing/api";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { RequestError } from "@/components/RequestError";

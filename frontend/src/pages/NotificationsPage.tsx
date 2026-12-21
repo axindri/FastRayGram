@@ -8,7 +8,7 @@ import { Eye, RefreshCw, UserRound, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { createNotification, fetchAdminNotifications } from "@/api";
+import { createNotification, fetchAdminNotifications } from "@/features/notifications/api";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";

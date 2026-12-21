@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { refreshMyToken } from "@/api";
+import { refreshMyToken } from "@/features/accounts/api";
 import { TOKEN_AUTO_RENEW_KEY, TOKEN_AUTO_RENEW_MS, TOKEN_KEY } from "@/constants";
 import { isJwtToken, parseJwtExp, parseJwtRole } from "@/utils/jwt";
 

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
-import { fetchConfig } from "@/api";
+import { fetchConfig } from "@/features/system/api";
 import type { AppConfig } from "@/types";
 
 type AppConfigContextValue = {

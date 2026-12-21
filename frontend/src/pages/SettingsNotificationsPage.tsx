@@ -4,7 +4,7 @@ import { PageShell } from "@/components/PageShell";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 
-import { updateNotificationSettings } from "@/api";
+import { updateNotificationSettings } from "@/features/notifications/api";
 import { useAuth } from "@/auth";
 import { TelegramSection } from "@/components/TelegramSection";
 import { SectionCard } from "@/components/SectionCard";

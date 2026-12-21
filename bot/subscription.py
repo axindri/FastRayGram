@@ -3,10 +3,10 @@
 import asyncio
 
 from bot.config import subscription_settings
+from src.app.notifications.service.subscription_reminders import check_reminders
+from src.app.subscriptions.service.xui import get_xui_service
 from src.core.logger import logger
-from src.services.db import engine
-from src.services.subscription_reminders import check_reminders
-from src.services.xui import get_xui_service
+from src.database.session import engine
 
 
 async def main() -> None:

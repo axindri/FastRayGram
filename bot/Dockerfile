@@ -14,6 +14,6 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src/ ./src/
-COPY bot/main.py bot/subscription.py bot/config.py ./bot/
+COPY bot/main.py bot/subscription.py bot/config.py bot/client.py bot/polling.py bot/delivery.py ./bot/
 
 CMD [".venv/bin/python", "-m", "bot.main"]

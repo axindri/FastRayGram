@@ -2,7 +2,9 @@ import { PageShell } from "@/components/PageShell";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, updateUserTelegram, type UserListFilters } from "@/api";
+import { buildAuthLink } from "@/features/accounts/links";
+import { deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, type UserListFilters } from "@/features/accounts/api";
+import { updateUserTelegram } from "@/features/security/api";
 import { useAuth } from "@/auth";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";

@@ -3,7 +3,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { Ban } from "lucide-react";
 
-import { buildRegistrationLink } from "@/api";
+import { buildRegistrationLink } from "@/features/accounts/links";
 import { formatDate, isUtcDatePast } from "@/utils/datetime";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

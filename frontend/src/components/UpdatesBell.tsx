@@ -1,7 +1,7 @@
 import { Bell, CheckCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { fetchMyNotifications } from "@/api";
+import { fetchMyNotifications } from "@/features/notifications/api";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Item, ItemContent, ItemTitle, ItemDescription, ItemFooter, ItemGroup, ItemSeparator } from "@/components/ui/item";

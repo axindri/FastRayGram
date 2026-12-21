@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ApiError, fetchInvoices, fetchXuiClient } from "@/api";
+import { ApiError } from "@/shared/api/client";
+import { fetchInvoices } from "@/features/billing/api";
+import { fetchXuiClient } from "@/features/subscriptions/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

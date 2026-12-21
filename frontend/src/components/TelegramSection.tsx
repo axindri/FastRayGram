@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { linkTelegram, unlinkTelegram } from "@/api";
+import { linkTelegram, unlinkTelegram } from "@/features/security/api";
 import { useAuth } from "@/auth";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
