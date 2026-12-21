@@ -1,199 +1,141 @@
-import { Loader2 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { fetchUsers, type UserListFilters } from "@/api";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { Spinner } from "@/components/ui/spinner";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH, type UserSearchField } from "@/constants";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
 import type { AdminUser, UserRole } from "@/types";
-import { getApiErrorMessage } from "@/utils/apiError";
-
-const SEARCH_DEBOUNCE_MS = 300;
-const SEARCH_LIMIT = 10;
 
 type UsernameAutocompleteProps = {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  onSelect?: (value: string) => void;
   field?: UserSearchField;
   role?: UserRole;
   showRole?: boolean;
   placeholder?: string;
   maxLength?: number;
   className?: string;
+  addon?: ReactNode;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  invalid?: boolean;
 };
 
-function parseUserId(value: string): number | null {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    return null;
-  }
-  return parsed;
-}
-
 function buildSearchFilters(field: UserSearchField, query: string, role?: UserRole): UserListFilters | null {
-  if (field === "username") {
-    return query ? { search: query } : null;
-  }
-
+  if (!query) return null;
   if (field === "id") {
-    const userId = parseUserId(query);
-    return userId ? { user_id: userId } : null;
+    const id = Number(query);
+    return Number.isSafeInteger(id) && id > 0 ? { user_id: id, role } : null;
   }
-
-  if (!role) {
-    return null;
-  }
-
-  return query ? { role, search: query } : { role };
-}
-
-function suggestionValue(field: UserSearchField, user: AdminUser): string {
-  return field === "id" ? String(user.id) : user.username;
+  return { search: query, role };
 }
 
 export function UsernameAutocomplete({
-  id,
-  value,
-  onChange,
-  field = "username",
-  role,
-  showRole = false,
-  placeholder,
-  maxLength = field === "username" ? USERNAME_MAX_LENGTH : undefined,
-  className,
-  onKeyDown,
+  id, value, onChange, onSelect, field = "username", role, showRole = false,
+  placeholder = "Имя пользователя…", maxLength = field === "username" ? USERNAME_MAX_LENGTH : undefined,
+  className, addon, onKeyDown, invalid = false,
 }: UsernameAutocompleteProps) {
-  const listId = useId();
   const [open, setOpen] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<AdminUser | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [error, setError] = useState("");
-  const selectedValueRef = useRef<string | null>(null);
-  const debouncedValue = useDebouncedValue(value.trim(), SEARCH_DEBOUNCE_MS);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [highlighted, setHighlighted] = useState<AdminUser | undefined>();
+  const query = useDebouncedValue(value.trim(), 300);
+  const waiting = query !== value.trim();
+  const toLabel = (user: AdminUser) => field === "id" ? String(user.id) : user.username;
 
   useEffect(() => {
-    const filters = buildSearchFilters(field, debouncedValue, role);
-    const shouldSearch =
-      selectedValueRef.current !== value.trim() &&
-      Boolean(filters) &&
-      (Boolean(debouncedValue) || (field === "role" && focused));
-
-    if (!shouldSearch || !filters) {
+    const filters = buildSearchFilters(field, query, role);
+    if (!open || !filters || waiting) {
       setUsers([]);
-      setError("");
       setLoading(false);
-      setOpen(false);
+      setFailed(false);
       return;
     }
-
     let cancelled = false;
     setLoading(true);
-    setError("");
-    setOpen(true);
-
-    void fetchUsers(1, SEARCH_LIMIT, filters)
-      .then((result) => {
-        if (!cancelled) {
-          setUsers(result.items);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setUsers([]);
-          setError(getApiErrorMessage(err, "Не удалось найти пользователей"));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedValue, field, focused, role, value]);
-
-  const selectUser = (user: AdminUser) => {
-    const nextValue = suggestionValue(field, user);
-    selectedValueRef.current = nextValue;
-    onChange(nextValue);
-    setOpen(false);
-  };
+    setFailed(false);
+    setUsers([]);
+    void fetchUsers(1, 10, filters)
+      .then((result) => { if (!cancelled) setUsers(result.items); })
+      .catch(() => { if (!cancelled) setFailed(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [open, field, role, query, waiting]);
 
   return (
     <div className="min-w-0 flex-1">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverAnchor asChild>
-          <Input
-            id={id}
-            value={value}
-            maxLength={maxLength}
-            placeholder={placeholder}
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            className={cn("w-full", className)}
-            onChange={(event) => {
-              selectedValueRef.current = null;
-              onChange(event.target.value);
-            }}
-            onFocus={() => {
-              setFocused(true);
-              if (debouncedValue || (field === "role" && role)) {
-                setOpen(true);
-              }
-            }}
-            onBlur={() => setFocused(false)}
-            onKeyDown={onKeyDown}
-          />
-        </PopoverAnchor>
-        <PopoverContent
-          id={listId}
-          align="start"
-          className="w-[var(--radix-popper-anchor-width)] p-1"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onCloseAutoFocus={(event) => event.preventDefault()}
+      <Combobox<AdminUser>
+        items={waiting ? [] : users}
+        filter={null}
+        inputValue={value}
+        value={selected && toLabel(selected) === value ? selected : null}
+        itemToStringLabel={toLabel}
+        itemToStringValue={(user) => String(user.id)}
+        isItemEqualToValue={(first, second) => first.id === second.id}
+        open={open}
+        onOpenChange={(next) => { setOpen(next); if (!next) setHighlighted(undefined); }}
+        onItemHighlighted={setHighlighted}
+        onInputValueChange={(next, details) => {
+          if (details.reason === "input-change" || details.reason === "input-clear" || details.reason === "clear-press") {
+            setSelected(null);
+            onChange(next);
+          }
+        }}
+        onValueChange={(user) => {
+          if (!user) return;
+          setSelected(user);
+          const next = toLabel(user);
+          onChange(next);
+          onSelect?.(next);
+          setOpen(false);
+        }}
+      >
+        <ComboboxInput
+          id={id}
+          name={id}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={placeholder}
+          aria-invalid={invalid}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          inputMode={field === "id" ? "numeric" : undefined}
+          className={cn("w-full", className)}
+          showTrigger={false}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && open && highlighted) return;
+            onKeyDown?.(event);
+          }}
         >
-          {loading ? (
-            <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Поиск…
+          {addon}
+        </ComboboxInput>
+        <ComboboxContent>
+          {(loading || waiting) ? (
+            <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground" role="status">
+              <Spinner /> Поиск…
             </div>
-          ) : error ? (
-            <p className="px-2 py-1.5 text-sm text-destructive">{error}</p>
-          ) : users.length ? (
-            <ul className="flex max-h-56 flex-col overflow-y-auto" role="listbox">
-              {users.map((user) => (
-                <li key={user.id}>
-                  <button
-                    type="button"
-                    role="option"
-                    className="flex w-full items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectUser(user)}
-                  >
-                    <span className="min-w-0 truncate font-medium">{user.username}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      ID {user.id}
-                      {showRole ? ` · ${ROLE_LABELS[user.role]}` : ""}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           ) : (
-            <p className="px-2 py-1.5 text-sm text-muted-foreground">Пользователи не найдены</p>
+            <ComboboxEmpty>{failed ? "Не удалось загрузить пользователей" : query ? "Пользователи не найдены" : "Введите имя или ID"}</ComboboxEmpty>
           )}
-        </PopoverContent>
-      </Popover>
+          <ComboboxList>
+            <ComboboxGroup>
+              {(waiting || loading ? [] : users).map((user) => (
+                <ComboboxItem key={user.id} value={user}>
+                  <span className="min-w-0 flex-1 truncate">{user.username}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    ID {user.id}{showRole ? ` · ${ROLE_LABELS[user.role]}` : ""}
+                  </span>
+                </ComboboxItem>
+              ))}
+            </ComboboxGroup>
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
     </div>
   );
 }

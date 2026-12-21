@@ -1,0 +1,31 @@
+name: fastraygram-bot-standalone
+
+services:
+  telegram-bot:
+    build:
+      context: ..
+      dockerfile: bot/Dockerfile
+    env_file:
+      - .env
+    network_mode: ${BOT_NETWORK_MODE:-bridge}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "2"
+
+  subscription-worker:
+    build:
+      context: ..
+      dockerfile: bot/Dockerfile
+    command: [".venv/bin/python", "-m", "bot.subscription"]
+    env_file:
+      - .env
+    network_mode: ${BOT_NETWORK_MODE:-bridge}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "2"

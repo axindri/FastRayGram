@@ -1,16 +1,20 @@
+import { UsageProgress } from "@/components/UsageProgress";
+import { Separator } from "@/components/ui/separator";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
+import { DetailValue } from "@/components/DetailValue";
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
-import { Ellipsis, HelpCircle, Infinity as InfinityIcon, Loader2, Pencil, RotateCcw, Trash2, Wifi } from "lucide-react";
+import { Ellipsis, Infinity as InfinityIcon, Pencil, RotateCcw, Trash2, Wifi } from "lucide-react";
 
 import { formatDate, formatExpiryHint, formatExpiryRemaining, isUnlimitedExpiry } from "@/utils/datetime";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/badge-styles";
@@ -108,7 +112,7 @@ function SubscriptionStatusBadge({
   const hint = showExpiryHint ? formatExpiryHint(expiryDatetime) : null;
   const badge = (
     <Badge variant="outline" className={cn("gap-1", statusBadgeClassName(status.color), hint && "cursor-pointer")}>
-      {status.showInfinity ? <InfinityIcon className="size-3.5" /> : null}
+      {status.showInfinity ? <InfinityIcon /> : null}
       {status.label}
     </Badge>
   );
@@ -120,15 +124,17 @@ function SubscriptionStatusBadge({
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
+        <Badge asChild variant="outline" className={cn(statusBadgeClassName(status.color), "cursor-pointer")}>
         <button
           type="button"
-          className="inline-flex rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           aria-label={`${status.label}. Точный срок подписки`}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
-          {badge}
+          {status.showInfinity ? <InfinityIcon /> : null}
+          {status.label}
         </button>
+        </Badge>
       </TooltipTrigger>
       <TooltipContent side="top">{hint}</TooltipContent>
     </Tooltip>
@@ -150,16 +156,7 @@ function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: Ac
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-semibold text-foreground">Ссылка подписки</p>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" className="inline-flex shrink-0 text-muted-foreground hover:text-foreground" aria-label="Как добавить подписку">
-                  <HelpCircle className="size-3.5" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent side="top" align="start" className="w-72">
-                <p className="text-sm text-popover-foreground">Скопируйте ссылку и добавьте её в VPN-клиент вручную.</p>
-              </PopoverContent>
-            </Popover>
+            <HintTooltip title="Скопируйте ссылку и добавьте её в VPN-клиент вручную." />
           </div>
           <CopyableInput value={subUrl} buttonVariant="icon" />
         </div>
@@ -167,22 +164,7 @@ function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: Ac
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5">
               <p className="text-sm font-semibold text-foreground">Добавить в приложении</p>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex shrink-0 text-muted-foreground hover:text-foreground"
-                    aria-label="Как добавить в приложение"
-                  >
-                    <HelpCircle className="size-3.5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent side="top" align="start" className="w-72">
-                  <p className="text-sm text-popover-foreground">
-                    Если нажать «Добавить», конфиг подписки откроется и добавится в выбранном приложении автоматически.
-                  </p>
-                </PopoverContent>
-              </Popover>
+              <HintTooltip title="Если нажать «Добавить», конфиг подписки откроется и добавится в выбранном приложении автоматически." />
             </div>
             <SubscriptionApps subUrl={subUrl} name={email} />
           </div>
@@ -251,80 +233,64 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="outline" size="icon-sm" aria-label="Действия" disabled={editing || actionLoading}>
-                      {actionLoading ? <Loader2 className="animate-spin" /> : <Ellipsis />}
+                      {actionLoading ? <Spinner data-icon="inline-start" /> : <Ellipsis />}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
-                    {onUpdate && !editing ? (
-                      <DropdownMenuItem onClick={() => setEditing(true)}>
-                        <Pencil />
-                        Срок и статус подписки
-                      </DropdownMenuItem>
-                    ) : null}
-                    {onResetTraffic ? (
-                      <DropdownMenuItem
-                        onSelect={(event) => {
-                          event.preventDefault();
-                          setPendingConfirm("reset");
-                        }}
-                      >
-                        <RotateCcw />
-                        Сбросить трафик
-                      </DropdownMenuItem>
-                    ) : null}
-                    {onDelete ? (
-                      <>
-                        <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      {onUpdate && !editing ? (
+                        <DropdownMenuItem onClick={() => setEditing(true)}>
+                          <Pencil />
+                          Срок и статус подписки
+                        </DropdownMenuItem>
+                      ) : null}
+                      {onResetTraffic ? (
                         <DropdownMenuItem
-                          variant="destructive"
                           onSelect={(event) => {
                             event.preventDefault();
-                            setPendingConfirm("delete");
+                            setPendingConfirm("reset");
                           }}
                         >
-                          <Trash2 />
-                          Удалить
+                          <RotateCcw />
+                          Сбросить трафик
                         </DropdownMenuItem>
-                      </>
-                    ) : null}
+                      ) : null}
+                      {onDelete ? (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={(event) => {
+                              event.preventDefault();
+                              setPendingConfirm("delete");
+                            }}
+                          >
+                            <Trash2 />
+                            Удалить
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
+                    </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
 
                 <AlertDialog open={pendingConfirm === "reset"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Сбросить трафик?</AlertDialogTitle>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Нет</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => {
-                          void onResetTraffic?.(client.email).finally(() => setPendingConfirm(null));
-                        }}
-                      >
-                        Да
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
+                  <ConfirmationContent
+                    title="Сбросить трафик?"
+                    onConfirm={() => {
+                      void onResetTraffic?.(client.email).finally(() => setPendingConfirm(null));
+                    }}
+                  />
                 </AlertDialog>
 
                 <AlertDialog open={pendingConfirm === "delete"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Удалить XUI-клиента?</AlertDialogTitle>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Нет</AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        onClick={() => {
-                          void onDelete?.(client.email).finally(() => setPendingConfirm(null));
-                        }}
-                      >
-                        Да
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
+                  <ConfirmationContent
+                    title="Удалить XUI-клиента?"
+                    destructive
+                    onConfirm={() => {
+                      void onDelete?.(client.email).finally(() => setPendingConfirm(null));
+                    }}
+                  />
                 </AlertDialog>
               </>
             ) : null}
@@ -333,50 +299,53 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
       </CardHeader>
       <CardContent className="min-w-0 max-w-full">
         {editing ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`expiry-${client.email}`}>Срок действия, дней</Label>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor={`expiry-${client.email}`}>Срок действия, дней</FieldLabel>
               <Input id={`expiry-${client.email}`} type="number" min={1} value={expiryDays} onChange={(event) => setExpiryDays(Number(event.target.value) || defaultExpiryDays)} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label>Включён</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`enabled-${client.email}`}>Включён</FieldLabel>
               <Select value={enabled ? "true" : "false"} onValueChange={(value) => setEnabled(value === "true")}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id={`enabled-${client.email}`} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="true">Да</SelectItem>
-                  <SelectItem value="false">Нет</SelectItem>
+                  <SelectGroup>
+                    <SelectItem value="true">Да</SelectItem>
+                    <SelectItem value="false">Нет</SelectItem>
+                  </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
         ) : (
-          <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <p>
-              Трафик: <span className="font-semibold text-foreground">{formatTraffic(client.used_traffic, client.total_gb)}</span>
-            </p>
+          <div className="flex flex-col gap-4">
+            <UsageProgress label="Трафик" used={client.used_traffic / 1024 ** 3} limit={client.total_gb}>
+              {formatTraffic(client.used_traffic, client.total_gb)}
+            </UsageProgress>
             {!isAdmin ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <p>
-                  Лимит IP: <span className="font-semibold text-foreground">{formatLimitIps(client.limit_ips)}</span>
-                </p>
+                <DetailValue label="Лимит IP">{formatLimitIps(client.limit_ips)}</DetailValue>
                 <HintTooltip title={LIMIT_IP_HINT} />
               </div>
             ) : null}
             {includeExpiryDate ? (
-              <p>
-                Действует до: <span className="font-semibold text-foreground">{formatDate(client.expiry_datetime)}</span>
-              </p>
+              <DetailValue label="Действует до">{formatDate(client.expiry_datetime)}</DetailValue>
             ) : null}
-            {includeSubUrl && client.sub_url ? <SubUrlBlock access={access} subUrl={client.sub_url} email={client.email} includeApps={includeApps} /> : null}
+            {includeSubUrl && client.sub_url ? (
+              <>
+                <Separator />
+                <SubUrlBlock access={access} subUrl={client.sub_url} email={client.email} includeApps={includeApps} />
+              </>
+            ) : null}
           </div>
         )}
       </CardContent>
       {editing ? (
         <CardFooter className="gap-2">
           <Button type="button" disabled={saving || actionLoading} onClick={() => void handleSave()}>
-            {saving || actionLoading ? <Loader2 className="animate-spin" /> : null}
+            {saving || actionLoading ? <Spinner data-icon="inline-start" /> : null}
             Сохранить
           </Button>
           <Button

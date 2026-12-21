@@ -3,14 +3,8 @@ from collections.abc import AsyncGenerator
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
 
 from src.core.settings import settings
-
-
-class Base(DeclarativeBase):
-    pass
-
 
 engine = create_async_engine(
     settings.database.url,
@@ -18,7 +12,7 @@ engine = create_async_engine(
     pool_size=3,
     max_overflow=2,
     pool_pre_ping=True,
-    connect_args={"ssl": False},
+    connect_args={"ssl": settings.database.ssl_mode},
 )
 
 SessionLocal = async_sessionmaker(

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.deps import get_current_user
 from src.core.enums import Role
-from src.schemas.notifications import NotificationResponse
+from src.schemas.notifications import NotificationResponse, NotificationSettings
 from src.schemas.users import UserProfileResponse
 from src.schemas.xui import ClientResponse
 from src.models.users import User
@@ -25,7 +25,6 @@ async def get_me(
             id=0,
             username=Role.SUPERUSER,
             role=Role.SUPERUSER,
-            sub_url="",
             invoices=[],
         )
     return await user_service.get_user_profile_by_id(db, user.id)
@@ -60,3 +59,16 @@ async def list_my_notifications(
     if user.role == Role.SUPERUSER:
         return []
     return await notification_service.list_for_user(db, user.id)
+
+
+@router.put("/notification-settings")
+async def update_notification_settings(
+    payload: NotificationSettings,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> NotificationSettings:
+    if user.role == Role.SUPERUSER:
+        raise HTTPException(403, "Forbidden")
+    await notification_service.set_telegram_enabled(db, user.id, payload.telegram_enabled)
+    return payload

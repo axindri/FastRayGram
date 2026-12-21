@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { PageShell } from "@/components/PageShell";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, type UserListFilters } from "@/api";
+import { buildAuthLink, deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, updateUserTelegram, type UserListFilters } from "@/api";
 import { useAuth } from "@/auth";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
@@ -9,10 +10,18 @@ import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ROLE_LABELS, USERNAME_MAX_LENGTH, USER_SEARCH_FIELD_LABELS, type UserSearchField } from "@/constants";
-import type { AdminUser, Paginated, UserRole, UserStats } from "@/types";
-import { emptyPaginated } from "@/utils/pagination";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ROLE_LABELS, USERNAME_MAX_LENGTH } from "@/constants";
+import type { AdminUser, UserRole, UserStats } from "@/types";
+import { useAdminListQuery, usePaginatedResource } from "@/hooks/useAdminList";
+import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
+import { ListPageSize } from "@/components/ListPageSize";
+import { UserAvatar } from "@/components/UserAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { Eye, Plus, X } from "lucide-react";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 import { getAssignableRoleOptions } from "@/utils/username";
 
 const ROLE_SEARCH_OPTIONS: UserRole[] = ["user", "admin", "superuser"];
@@ -21,19 +30,27 @@ export function UsersAllPage() {
   const { user: currentUser } = useAuth();
   const roleOptions = getAssignableRoleOptions(currentUser?.role);
 
-  const [users, setUsers] = useState<Paginated<AdminUser>>(emptyPaginated);
+  const { params, page, limit, update } = useAdminListQuery();
+  const searchField = params.get("by") === "id" ? "id" : "username";
+  const appliedSearch = params.get("q") ?? "";
+  const roleParam = params.get("role");
+  const roleSearch = ROLE_SEARCH_OPTIONS.find((role) => role === roleParam);
+  const [searchValue, setSearchValue] = useState(appliedSearch);
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [statsLoading, setStatsLoading] = useState(false);
-  const [searchField, setSearchField] = useState<UserSearchField>("username");
-  const [searchValue, setSearchValue] = useState("");
-  const [roleSearch, setRoleSearch] = useState<UserRole>("user");
-  const [userFilters, setUserFilters] = useState<UserListFilters>({});
-  const userFiltersRef = useRef(userFilters);
-  userFiltersRef.current = userFilters;
-
+  const [statsLoading, setStatsLoading] = useState(true);
   const [actionUserId, setActionUserId] = useState<number | null>(null);
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
+  const [view, setView] = useState<ListViewMode>("table");
+
+  const filters = useMemo<UserListFilters>(() => ({
+    ...(roleSearch ? { role: roleSearch } : {}),
+    ...(appliedSearch && searchField === "username" ? { search: appliedSearch } : {}),
+    ...(appliedSearch && searchField === "id" && Number.isSafeInteger(Number(appliedSearch)) && Number(appliedSearch) > 0
+      ? { user_id: Number(appliedSearch) } : {}),
+  }), [roleSearch, appliedSearch, searchField]);
+  const { data: users, setData: setUsers, loading, error, reload: loadUsers } = usePaginatedResource(fetchUsers, page, limit, filters);
+
+  useEffect(() => setSearchValue(appliedSearch), [appliedSearch, searchField]);
 
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
@@ -46,67 +63,18 @@ export function UsersAllPage() {
     }
   }, []);
 
-  const loadUsers = useCallback(
-    async (page: number, filters?: UserListFilters) => {
-      const query = filters ?? userFiltersRef.current;
-      setLoading(true);
-
-      try {
-        setUsers(await fetchUsers(page, users.limit, Object.keys(query).length ? query : undefined));
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    },
-    [users.limit],
-  );
-
-  useEffect(() => {
-    void loadUsers(1);
-    void loadStats();
-  }, [loadUsers, loadStats]);
-
-  const refreshPage = useCallback(
-    async (page: number, filters?: UserListFilters) => {
-      await Promise.all([loadUsers(page, filters), loadStats()]);
-    },
-    [loadUsers, loadStats],
-  );
+  useEffect(() => { void loadStats(); }, [loadStats]);
+  const refreshPage = async () => { await Promise.all([loadUsers(), loadStats()]); };
 
   const onSearch = (value: string) => {
-    if (searchField === "role") {
-      const filters: UserListFilters = { role: roleSearch };
-      setSearchValue("");
-      setUserFilters(filters);
-      void loadUsers(1, filters);
-      return;
-    }
-
     const trimmed = value.trim();
-    setSearchValue(value);
-
-    if (!trimmed) {
-      setUserFilters({});
-      void loadUsers(1, {});
-      return;
-    }
-
-    if (searchField === "username") {
-      const filters: UserListFilters = { search: trimmed };
-      setUserFilters(filters);
-      void loadUsers(1, filters);
-      return;
-    }
-
-    const parsed = Number(trimmed);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
+    if (searchField === "id" && trimmed && (!Number.isSafeInteger(Number(trimmed)) || Number(trimmed) <= 0)) {
       toast.warning("Введите целое число больше 0");
       return;
     }
-
-    const filters: UserListFilters = { user_id: parsed };
-    setUserFilters(filters);
-    void loadUsers(1, filters);
+    setSearchValue(trimmed);
+    if (trimmed === appliedSearch && page === 1) void loadUsers();
+    else update({ q: trimmed, page: 1 });
   };
 
   const onDeleteUser = async (id: number) => {
@@ -114,8 +82,9 @@ export function UsersAllPage() {
 
     try {
       await deleteUser(id);
+      if (detailUser?.id === id) setDetailUser(null);
       toast.success("Пользователь удалён");
-      await refreshPage(users.page);
+      await refreshPage();
     } catch {
     } finally {
       setActionUserId(null);
@@ -142,7 +111,8 @@ export function UsersAllPage() {
     try {
       const result = await updateUserRole(id, role);
       toast.success("Роль обновлена");
-      await refreshPage(users.page);
+      setDetailUser((previous) => previous?.id === id ? result.user : previous);
+      await refreshPage();
       return {
         user: result.user,
         authLink: buildAuthLink(result.token),
@@ -159,8 +129,9 @@ export function UsersAllPage() {
 
     try {
       await updateUserMark(id, mark);
+      setDetailUser((previous) => previous?.id === id ? { ...previous, mark } : previous);
       toast.success("Заметка обновлена");
-      await loadUsers(users.page);
+      await loadUsers();
     } catch (error) {
       throw error;
     } finally {
@@ -168,117 +139,104 @@ export function UsersAllPage() {
     }
   };
 
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-      <UserStatsSummary stats={stats} loading={statsLoading} />
+  const onUpdateUserTelegram = async (id: number, telegramId: number | null) => {
+    setActionUserId(id);
+    try {
+      const updated = await updateUserTelegram(id, telegramId);
+      setUsers((previous) => ({ ...previous, items: previous.items.map((item) => item.id === id ? updated : item) }));
+      setDetailUser((previous) => previous?.id === id ? updated : previous);
+      toast.success(telegramId === null ? "Telegram отвязан" : "Telegram привязан");
+    } finally {
+      setActionUserId(null);
+    }
+  };
 
+  const cardFor = (item: AdminUser, preview = false) => (
+    <UserCard
+      key={item.id}
+      user={item}
+      roleOptions={roleOptions}
+      actionUserId={actionUserId}
+      onView={preview ? undefined : setDetailUser}
+      onDelete={onDeleteUser}
+      onRefreshLink={onRefreshUserLink}
+      onUpdateRole={onUpdateUserRole}
+      onUpdateMark={onUpdateUserMark}
+      onUpdateTelegram={currentUser?.role === "superuser" || (currentUser?.role === "admin" && (item.role === "user" || item.id === currentUser.id)) ? onUpdateUserTelegram : undefined}
+    />
+  );
+
+  return (
+    <PageShell>
+      <UserStatsSummary stats={stats} loading={statsLoading} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ListPageSize limit={limit} onChange={(value) => update({ limit: value, page: 1 })} />
+        <Button asChild><Link to="/users/create"><Plus data-icon="inline-start" /> Создать пользователя</Link></Button>
+      </div>
       <SearchInputGroup
         value={searchValue}
-        placeholder="Поиск"
+        placeholder={searchField === "id" ? "ID пользователя…" : "Имя пользователя…"}
         maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
         loading={loading}
-        input={
+        input={(addon) => (
           <UsernameAutocomplete
-            key={searchField}
-            id="users-search"
-            value={searchValue}
-            field={searchField}
-            role={roleSearch}
-            showRole
-            placeholder="Поиск"
-            maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
-            className="rounded-r-none sm:rounded-none"
-            onChange={(next) => {
-              setSearchValue(next);
-              if (!next && searchField !== "role") {
-                onSearch("");
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                searchField === "role" ? onSearch("") : onSearch(event.currentTarget.value);
-              }
-            }}
+            addon={addon} key={searchField} id="users-search" value={searchValue}
+            field={searchField} role={roleSearch} showRole
+            placeholder={searchField === "id" ? "ID пользователя…" : "Имя пользователя…"}
+            onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }}
+            onSelect={onSearch}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onSearch(event.currentTarget.value); } }}
           />
-        }
+        )}
         leading={
-          <Select
-            value={searchField}
-            onValueChange={(value) => {
-              const field = value as UserSearchField;
-              setSearchField(field);
-              setSearchValue("");
-              if (field !== "role") {
-                setUserFilters({});
-                void loadUsers(1, {});
-              }
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-[168px] sm:rounded-r-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(USER_SEARCH_FIELD_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
+          <Select value={searchField} onValueChange={(value) => update({ by: value, q: null, page: 1 })}>
+            <SelectTrigger className="w-full sm:w-40" aria-label="Искать по"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              <SelectItem value="username">Имя</SelectItem>
+              <SelectItem value="id">ID</SelectItem>
+            </SelectGroup></SelectContent>
           </Select>
         }
-        onChange={(next) => {
-          setSearchValue(next);
-          if (!next && searchField !== "role") {
-            onSearch("");
-          }
-        }}
-        onSearch={() => (searchField === "role" ? onSearch("") : onSearch(searchValue))}
-        onRefresh={() => void refreshPage(users.page)}
+        onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }}
+        onSearch={() => onSearch(searchValue)}
+        onRefresh={() => void refreshPage()}
       />
-
-      {searchField === "role" ? (
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={roleSearch} onValueChange={(value) => setRoleSearch(value as UserRole)}>
-            <SelectTrigger className="w-full sm:w-[220px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ROLE_SEARCH_OPTIONS.map((role) => (
-                <SelectItem key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </SelectItem>
-              ))}
-            </SelectContent>
+          <Select value={roleSearch ?? "all"} onValueChange={(value) => update({ role: value === "all" ? null : value, page: 1 })}>
+            <SelectTrigger aria-label="Роль пользователя"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              <SelectItem value="all">Все роли</SelectItem>
+              {ROLE_SEARCH_OPTIONS.map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}
+            </SelectGroup></SelectContent>
           </Select>
+          {appliedSearch || roleSearch ? (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, role: null, page: 1 }); }}>
+              <X data-icon="inline-start" /> Сбросить фильтры
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-
+        <ListViewToggle value={view} onChange={setView} />
+      </div>
       <PaginatedList
-        page={users.page}
-        pages={users.pages}
-        total={users.total}
-        loading={loading}
-        empty={!users.items.length}
-        emptyDescription="Пользователей нет"
-        entity="польз."
-        onPageChange={(page) => void loadUsers(page)}
+        page={users.page} pages={users.pages} total={users.total}
+        loading={loading} error={error} onRetry={() => void loadUsers()}
+        empty={!users.items.length} emptyDescription={appliedSearch || roleSearch ? "Измените фильтры поиска" : "Пользователей пока нет"}
+        entity="польз." onPageChange={(next) => update({ page: next })}
       >
-        {users.items.map((item) => (
-          <UserCard
-            key={item.id}
-            user={item}
-            roleOptions={roleOptions}
-            actionUserId={actionUserId}
-            onView={setDetailUser}
-            onDelete={onDeleteUser}
-            onRefreshLink={onRefreshUserLink}
-            onUpdateRole={onUpdateUserRole}
-            onUpdateMark={onUpdateUserMark}
-          />
-        ))}
+        <ResponsiveDataList
+          items={users.items} rowKey={(item) => item.id} label="Пользователи" view={view}
+          renderCard={(item) => cardFor(item)}
+          columns={[
+            { label: "Пользователь", render: (item) => <div className="flex items-center gap-2"><UserAvatar username={item.username} /><div className="min-w-0"><p className="max-w-44 truncate font-medium" title={item.username}>{item.username}</p><p className="text-xs text-muted-foreground">ID {item.id}</p></div></div> },
+            { label: "Роль", render: (item) => <Badge variant="outline">{ROLE_LABELS[item.role]}</Badge> },
+            { label: "Telegram", render: (item) => <Badge variant="outline" className={item.telegram_verified_at ? BADGE_STYLES.success : BADGE_STYLES.muted}>{item.telegram_verified_at ? "Подключён" : "Не подключён"}</Badge> },
+            { label: "Заметка", render: (item) => <span className="block max-w-40 truncate" title={item.mark}>{item.mark || "—"}</span> },
+            { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailUser(item)}><Eye data-icon="inline-start" /> Открыть</Button> },
+          ]}
+        />
       </PaginatedList>
-
-      <UserDetailModal open={detailUser !== null} user={detailUser} onClose={() => setDetailUser(null)} />
-    </div>
+      <UserDetailModal open={detailUser !== null} user={detailUser} onClose={() => setDetailUser(null)} accountContent={detailUser ? cardFor(detailUser, true) : undefined} />
+    </PageShell>
   );
 }

@@ -1,17 +1,21 @@
-import { useMemo, useState } from "react";
-import { Loader2, LogOut, RefreshCw, TimerReset } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useMemo, useState } from "react";
+import { LogOut, RefreshCw } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { buildAuthLink, refreshMyToken } from "@/api";
 import { useAuth } from "@/auth";
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { cn } from "@/lib/utils";
@@ -38,6 +42,11 @@ export function UserAccountMenu() {
   const [tokenRefreshLoading, setTokenRefreshLoading] = useState(false);
   const [confirmRefresh, setConfirmRefresh] = useState(false);
   const [autoRenew, setAutoRenew] = useState(() => isTokenAutoRenewEnabled());
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) setAuthToken(localStorage.getItem(TOKEN_KEY) || "");
+  }, [open, user?.id]);
 
   const authLink = useMemo(() => (authToken ? buildAuthLink(authToken) : ""), [authToken]);
   const tokenExpiryLabel = useMemo(() => formatJwtExpiryRemaining(authToken), [authToken]);
@@ -60,6 +69,7 @@ export function UserAccountMenu() {
       const token = await refreshMyToken();
       await login(token);
       setAuthToken(token);
+      setOpen(true);
       toast.success("Ссылка обновлена — старая больше не действует");
     } catch {
     } finally {
@@ -72,107 +82,69 @@ export function UserAccountMenu() {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="flex h-11 max-w-[12rem] cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-0 text-sm font-medium outline-none hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:max-w-none"
-            aria-label="Меню пользователя"
-          >
-            <UserAvatar username={user.username} size="lg" className="size-10" />
-            <span className="hidden truncate text-muted-foreground md:inline">{name}</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" collisionPadding={12} className="w-[calc(100vw-1.5rem)] sm:w-96">
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm leading-none font-medium">{name}</p>
-              <p className="text-xs text-muted-foreground">
-                ID {user.id} · {ROLE_LABELS[user.role]}
-              </p>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="ghost" size="lg" className="min-w-0 shrink px-2 sm:px-4" aria-label={`Аккаунт ${name}`}>
+            <UserAvatar username={user.username} size="lg" />
+            <span className="min-w-0 truncate text-muted-foreground">{name}</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" collisionPadding={12} className="flex w-96 max-w-[calc(100vw-1.5rem)] flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <UserAvatar username={user.username} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate font-medium">{name}</p>
+              <p className="text-sm text-muted-foreground">ID {user.id} · {ROLE_LABELS[user.role]}</p>
             </div>
-          </DropdownMenuLabel>
-
-          {authLink || canRefreshToken ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm leading-none font-medium">Ссылка для входа</p>
-                  {canRefreshToken && tokenExpiryLabel ? (
-                    <Badge variant="outline" className={cn("w-fit shrink-0", expiryBadgeClassName(tokenExpiryColor))}>
-                      {tokenExpiryColor === "success" ? `Активна ${tokenExpiryLabel}` : tokenExpiryLabel}
-                    </Badge>
-                  ) : null}
-                </div>
-              </DropdownMenuLabel>
-              {authLink ? (
-                <div
-                  className="px-2 pb-1.5"
-                  onPointerDown={(event) => {
-                    // Keep the menu open so the visible input stays selectable on iOS.
-                    event.preventDefault();
-                  }}
-                >
-                  <CopyableInput value={authLink} buttonVariant="icon" />
-                </div>
-              ) : null}
+          </div>
+          <Separator />
+          {authLink ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">Ссылка для входа</p>
+                {canRefreshToken && tokenExpiryLabel ? (
+                  <Badge variant="outline" className={cn(expiryBadgeClassName(tokenExpiryColor))}>
+                    {tokenExpiryColor === "success" ? `Активна ${tokenExpiryLabel}` : tokenExpiryLabel}
+                  </Badge>
+                ) : null}
+              </div>
+              <CopyableInput value={authLink} buttonVariant="icon" />
               {canRefreshToken ? (
                 <>
-                  <div
-                    className="flex items-center justify-between gap-3 px-2 py-1.5"
-                    onPointerDown={(event) => {
-                      event.preventDefault();
-                    }}
-                  >
-                    <Label htmlFor="token-auto-renew" className="font-normal">
-                      <TimerReset className="size-4 text-muted-foreground" />
-                      Автопродление
-                    </Label>
-                    <Switch
-                      id="token-auto-renew"
-                      checked={autoRenew}
-                      onCheckedChange={(checked) => {
-                        setTokenAutoRenewEnabled(checked);
-                        setAutoRenew(checked);
-                      }}
-                    />
-                  </div>
-                  <DropdownMenuItem
-                    disabled={tokenRefreshLoading}
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      setConfirmRefresh(true);
-                    }}
-                  >
-                    {tokenRefreshLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                    Обновить
-                  </DropdownMenuItem>
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="token-auto-renew">Автопродление ссылки</FieldLabel>
+                      <FieldDescription>Автоматически обновлять срок действия токена.</FieldDescription>
+                    </FieldContent>
+                    <Switch id="token-auto-renew" checked={autoRenew} onCheckedChange={(checked) => {
+                      setTokenAutoRenewEnabled(checked);
+                      setAutoRenew(checked);
+                    }} />
+                  </Field>
+                  <Button variant="outline" size="sm" disabled={tokenRefreshLoading} onClick={() => { setOpen(false); setConfirmRefresh(true); }}>
+                    {tokenRefreshLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Получить новую ссылку
+                  </Button>
                 </>
               ) : null}
-            </>
+            </div>
           ) : null}
-
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={onLogout}>
-            <LogOut />
-            Выйти
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Separator />
+          <div className="flex gap-2">
+            <Button variant="outline" asChild className="flex-1">
+              <Link to="/profile" onClick={() => setOpen(false)}>Профиль</Link>
+            </Button>
+            <Button variant="ghost" onClick={onLogout}><LogOut data-icon="inline-start" /> Выйти</Button>
+          </div>
+        </PopoverContent>
+      </Popover>
 
       <AlertDialog open={confirmRefresh} onOpenChange={setConfirmRefresh}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Получить новую ссылку для входа?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={tokenRefreshLoading}>Нет</AlertDialogCancel>
-            <AlertDialogAction disabled={tokenRefreshLoading} onClick={() => void onRefreshAuthToken()}>
-              Да
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <ConfirmationContent
+          title="Получить новую ссылку для входа?"
+          description="Предыдущая ссылка перестанет действовать."
+          disabled={tokenRefreshLoading}
+          onConfirm={() => void onRefreshAuthToken()}
+        />
       </AlertDialog>
     </>
   );

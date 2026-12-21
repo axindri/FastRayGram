@@ -1,49 +1,33 @@
 import { BookOpen } from "lucide-react";
-import type { ReactNode } from "react";
+import { Separator } from "@/components/ui/separator";
 
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { CopyableInput } from "@/components/CopyableInput";
 import { SubscriptionApps } from "@/components/SubscriptionApps";
 import { XuiClientCard } from "@/components/XuiClientCard";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { XuiClient } from "@/types";
 
-function Term({ children }: { children: ReactNode }) {
-  return <strong className="font-semibold text-foreground">{children}</strong>;
-}
-
-function GuideStep({ children }: { children: ReactNode }) {
-  return <li className="text-sm leading-6 text-muted-foreground">{children}</li>;
-}
-
-function ProfileGuideCard({ client }: { client: XuiClient }) {
+export function ProfileGuideCard({ client }: { client: XuiClient }) {
   return (
     <Card className="min-w-0 max-w-full">
       <CardHeader>
         <CardTitle>
           <CardTitleWithIcon icon={BookOpen}>Как воспользоваться</CardTitleWithIcon>
         </CardTitle>
+        <CardDescription>Нажмите «Добавить» в нужном приложении, чтобы автоматически подключить подписку.</CardDescription>
       </CardHeader>
-      <CardContent>
-        <ul className="flex list-none flex-col gap-4">
-          <GuideStep>
-            Нажмите <Term>Добавить</Term> в нужном приложении — откроется приложение, и ссылка вставится автоматически.
-            {client.sub_url ? (
-              <span className="mt-3 block">
-                <SubscriptionApps subUrl={client.sub_url} name={client.email} prioritizeGuideApps />
-              </span>
-            ) : null}
-          </GuideStep>
-          <GuideStep>
-            Или скопируйте <Term>ссылку подписки</Term>, вставьте из <Term>буфера обмена</Term> в приложение с
-            поддержкой <Term>VLESS</Term>.
-            {client.sub_url ? (
-              <span className="mt-3 block">
-                <CopyableInput value={client.sub_url} buttonVariant="icon" />
-              </span>
-            ) : null}
-          </GuideStep>
-        </ul>
+      <CardContent className="flex flex-col gap-3">
+        {client.sub_url ? (
+          <>
+            <SubscriptionApps subUrl={client.sub_url} name={client.email} prioritizeGuideApps />
+            <Separator />
+            <CopyableInput label="Ссылка для ручного подключения" value={client.sub_url} buttonVariant="icon" />
+            <p className="text-sm text-muted-foreground">Скопируйте ссылку в любое приложение с поддержкой VLESS.</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Ссылка подписки пока недоступна.</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -51,9 +35,6 @@ function ProfileGuideCard({ client }: { client: XuiClient }) {
 
 export function ProfileSubscriptionSection({ client }: { client: XuiClient }) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-      <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} includeExpiryDate={false} showExpiryHint />
-      <ProfileGuideCard client={client} />
-    </div>
+    <XuiClientCard client={client} access="user" includeApps={false} includeSubUrl={false} showExpiryHint />
   );
 }

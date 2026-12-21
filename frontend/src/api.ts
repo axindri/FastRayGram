@@ -5,6 +5,7 @@ import type {
   AdminBanner,
   AppBanner,
   AppConfig,
+  Challenge,
   CreateUserPayload,
   Finances,
   HostingServers,
@@ -84,11 +85,12 @@ function getValidationMessage(detail: unknown): string | null {
 }
 
 export type ApiRequestOptions = RequestInit & {
+  redirectOnRateLimit?: boolean;
   silent?: boolean;
 };
 
 async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { silent = false, ...fetchOptions } = options;
+  const { silent = false, redirectOnRateLimit = true, ...fetchOptions } = options;
   const method = (fetchOptions.method ?? "GET").toUpperCase();
   if (!path.endsWith("/user/refresh-token")) {
     const { autoRenewTokenIfNeeded } = await import("@/utils/tokenAutoRenew");
@@ -124,7 +126,7 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
     }
   }
 
-  if (response.status === 429) {
+  if (response.status === 429 && redirectOnRateLimit) {
     rateLimitHandler?.();
     const detail = (data as { detail?: unknown } | null)?.detail;
     const message = getValidationMessage(detail);
@@ -194,6 +196,7 @@ export async function fetchAdminLinks(): Promise<AdminLinks> {
 }
 
 export type InvoiceListFilters = {
+  status?: "pending" | "processing" | "paid" | "cancelled";
   userId?: number;
   invoiceId?: number;
   id?: number;
@@ -227,6 +230,8 @@ export async function fetchInvoices(page = 1, limit = 3, filters?: InvoiceListFi
   if (filters?.username?.trim()) {
     params.set("username", filters.username.trim());
   }
+
+  if (filters?.status) params.set("status", filters.status);
 
   return request<Paginated<AdminInvoice>>(`${API_PREFIX}/admin/invoices?${params.toString()}`);
 }
@@ -285,6 +290,18 @@ export async function registerUser(payload: { code: string; username: string; ma
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function linkTelegram(code: string): Promise<void> {
+  return request<void>(`${API_PREFIX}/telegram/link`, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+    redirectOnRateLimit: false,
+  });
+}
+
+export async function unlinkTelegram(): Promise<void> {
+  return request<void>(`${API_PREFIX}/telegram/link`, { method: "DELETE" });
 }
 
 export async function fetchRegistrationCodes(page = 1, limit = 4): Promise<Paginated<RegistrationCode>> {
@@ -390,6 +407,13 @@ export async function deactivateBanner(id: number): Promise<AdminBanner> {
   return request<AdminBanner>(`${API_PREFIX}/admin/banner/${id}/deactivate`, { method: "POST" });
 }
 
+export async function updateNotificationSettings(telegramEnabled: boolean): Promise<{ telegram_enabled: boolean }> {
+  return request<{ telegram_enabled: boolean }>(`${API_PREFIX}/user/notification-settings`, {
+    method: "PUT",
+    body: JSON.stringify({ telegram_enabled: telegramEnabled }),
+  });
+}
+
 export async function fetchMyNotifications(): Promise<UserNotification[]> {
   return request<UserNotification[]>(`${API_PREFIX}/user/notifications`);
 }
@@ -405,16 +429,6 @@ export async function createNotification(payload: {
   body: string;
 }): Promise<UserNotification | { created: number }> {
   return request<UserNotification | { created: number }>(`${API_PREFIX}/admin/notifications`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function updateNotification(
-  id: number,
-  payload: { title?: string; body?: string },
-): Promise<UserNotification> {
-  return request<UserNotification>(`${API_PREFIX}/admin/notifications/${id}`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -470,4 +484,16 @@ export async function resetXuiClientTraffic(email: string): Promise<string> {
 
 export async function deleteXuiClient(email: string): Promise<string> {
   return request<string>(`${API_PREFIX}/xui/clients/delete/${encodeURIComponent(email)}`, { method: "DELETE" });
+}
+
+
+export async function updateUserTelegram(id: number, telegramId: number | null): Promise<AdminUser> {
+  return request<AdminUser>(`${API_PREFIX}/admin/users/${id}/telegram`, {
+    method: "PUT",
+    body: JSON.stringify({ telegram_id: telegramId }),
+  });
+}
+
+export function fetchChallenges(page: number, limit: number): Promise<Paginated<Challenge>> {
+  return request<Paginated<Challenge>>(`${API_PREFIX}/admin/security/challenges?page=${page}&limit=${limit}`);
 }

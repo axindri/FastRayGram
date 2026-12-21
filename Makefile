@@ -1,50 +1,51 @@
 .DEFAULT_GOAL := help
 
-COMPOSE := docker compose
+MODE ?= prod
 
 ifeq ($(MODE),dev)
   COMPOSE_FILE := docker-compose.dev.yml
+else ifeq ($(MODE),bot)
+  COMPOSE_FILE := bot/docker-compose.yml
+  COMPOSE_ENV := --env-file bot/.env
 else
   COMPOSE_FILE := docker-compose.yml
 endif
 
-COMPOSE_ARGS := -f $(COMPOSE_FILE)
+COMPOSE := docker compose $(COMPOSE_ENV) -f $(COMPOSE_FILE)
 
-.PHONY: help pull build update start stop restart
+.PHONY: help update restart stop start build pull start-logs
 
 help:
 	@echo "Fast Ray Gram"
 	@echo ""
-	@echo "  make pull            git pull"
-	@echo "  make build           пересборка Docker-образов (frontend собирается внутри образа)"
-	@echo "  make update          pull + build"
-	@echo "  make start           запуск в фоне (prod: docker-compose.yml)"
-	@echo "  make start-logs      запуск в фоне с логированием"
-	@echo "  make stop            остановка и удаление контейнеров"
-	@echo "  make restart         stop, затем start"
+	@echo "  make update      скачать обновления, остановить, пересобрать и запустить"
+	@echo "  make restart     остановить, пересобрать и запустить"
+	@echo "  make stop        остановить контейнеры"
+	@echo "  make start       запустить с пересборкой при необходимости"
+	@echo "  make build       пересобрать образы"
+	@echo "  make pull        скачать обновления из Git"
+	@echo "  make start-logs  запустить с выводом логов в терминал"
 	@echo ""
-	@echo "Dev-режим: добавьте MODE=dev к любой команде"
-	@echo "  make build MODE=dev"
-	@echo "  make start MODE=dev"
-	@echo "  make start-logs MODE=dev"
-	@echo "  make stop MODE=dev"
-	@echo "  make restart MODE=dev"
+	@echo "Для dev-режима добавьте MODE=dev, для отдельного бота — MODE=bot."
+
+update: pull
+	$(MAKE) restart
+
+restart: stop
+	$(MAKE) build
+	$(COMPOSE) up -d --remove-orphans
+
+stop:
+	$(COMPOSE) stop
+
+start:
+	$(COMPOSE) up -d --build --remove-orphans
+
+build:
+	$(COMPOSE) build --pull
 
 pull:
 	git pull --ff-only
 
-build:
-	$(COMPOSE) $(COMPOSE_ARGS) build --pull
-
-update: pull build
-
-start:
-	$(COMPOSE) $(COMPOSE_ARGS) up -d --build
-
 start-logs:
-	$(COMPOSE) $(COMPOSE_ARGS) up --build
-
-stop:
-	$(COMPOSE) $(COMPOSE_ARGS) down
-
-restart: stop start
+	$(COMPOSE) up --build --remove-orphans

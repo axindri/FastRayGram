@@ -1,23 +1,14 @@
-import { Loader2 } from "lucide-react";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
+import { Spinner } from "@/components/ui/spinner";
 import type { ReactNode } from "react";
 
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-
-type ValidationRule = {
-  required?: boolean;
-  message?: string;
-};
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 type LookupActionFormProps = {
   label: string;
@@ -27,7 +18,6 @@ type LookupActionFormProps = {
   onGet: () => void;
   onDelete?: () => void;
   deleteConfirmTitle?: string;
-  rules?: ValidationRule[];
   result?: ReactNode;
 };
 
@@ -39,41 +29,34 @@ export function LookupActionForm({
   onGet,
   onDelete,
   deleteConfirmTitle,
-  rules: _rules,
   result,
 }: LookupActionFormProps) {
   return (
-    <div className="flex w-full flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <div className="flex w-full flex-wrap gap-0 sm:flex-nowrap">
-        <div className="min-w-0 flex-1 [&_[data-slot=input]]:rounded-r-none [&_input]:rounded-r-none">{input}</div>
-        <Button type="button" variant="outline" className="rounded-l-none shrink-0" disabled={loading} onClick={onGet}>
-          {loading ? <Loader2 className="animate-spin" /> : null}
+    <Field>
+      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <ButtonGroup className="w-full">
+        {input}
+        <Button type="button" variant="outline" disabled={loading} onClick={onGet}>
+          {loading ? <Spinner data-icon="inline-start" /> : null}
           Получить
         </Button>
         {onDelete ? (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button" variant="destructive" className="rounded-l-none shrink-0 sm:ml-0" disabled={loading}>
-                {loading ? <Loader2 className="animate-spin" /> : null}
+              <Button type="button" variant="destructive" disabled={loading}>
+                {loading ? <Spinner data-icon="inline-start" /> : null}
                 Удалить
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{deleteConfirmTitle ?? "Удалить?"}</AlertDialogTitle>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Нет</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={onDelete}>
-                  Да
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
+            <ConfirmationContent
+              title={deleteConfirmTitle ?? "Удалить?"}
+              destructive
+              onConfirm={onDelete}
+            />
           </AlertDialog>
         ) : null}
-      </div>
+      </ButtonGroup>
       {result}
-    </div>
+    </Field>
   );
 }

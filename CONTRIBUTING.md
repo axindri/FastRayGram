@@ -28,6 +28,8 @@ make start MODE=dev
 make help
 make start MODE=dev
 make stop MODE=dev
+make restart MODE=dev
+make update MODE=dev
 make build          # prod images
 ```
 
@@ -51,7 +53,7 @@ uv sync
 uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Таблицы создаются при старте (`create_all`). Миграций Alembic нет — редкие изменения схемы через `ALTER … IF NOT EXISTS` в `lifespan`.
+Для новой базы `init_db` создаёт таблицы по моделям SQLAlchemy. Для существующей базы применяйте SQL из `migrations/` вручную до запуска новой версии.
 
 ## Layout
 
@@ -60,9 +62,10 @@ uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ├── src/
 │   ├── api/          # routes
 │   ├── core/         # settings, deps
-│   ├── models/       # Pydantic DTO
-│   ├── schemas/      # SQLAlchemy
+│   ├── models/       # SQLAlchemy
+│   ├── schemas/      # Pydantic DTO
 │   └── services/
+├── bot/              # отдельный Telegram-бот и Docker Compose
 ├── frontend/         # React SPA
 ├── docker/           # Dockerfiles, nginx, worker
 ├── docker-compose.yml

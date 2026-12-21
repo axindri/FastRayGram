@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
-from sqlalchemy import text
 
 from src.api.admin import router as admin_router
 from src.api.banners import router as banners_router
 from src.api.hosting import router as hosting_router
 from src.api.register import router as register_router
 from src.api.root import router as root_router
+from src.api.telegram import router as telegram_router
 from src.api.user import router as user_router
 from src.api.xui import router as xui_router
 from src.core.cache import request_key_builder
@@ -21,6 +21,11 @@ from src.models import Base
 from src.services.db import engine
 
 
+async def init_db() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     FastAPICache.init(
@@ -28,13 +33,11 @@ async def lifespan(app: FastAPI):
         prefix=settings.cache.namespace,
         key_builder=request_key_builder,
     )
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.execute(
-            text("ALTER TABLE registration_codes ADD COLUMN IF NOT EXISTS enable BOOLEAN NOT NULL DEFAULT TRUE")
-        )
-    yield
-    await engine.dispose()
+    await init_db()
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(
@@ -47,6 +50,7 @@ register_exception_handlers(app)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(register_router)
+api_router.include_router(telegram_router)
 api_router.include_router(banners_router)
 api_router.include_router(root_router)
 api_router.include_router(admin_router)

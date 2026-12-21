@@ -51,6 +51,11 @@ services:
     <<: *postgres
 
   app:
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -70,7 +75,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
     logging: *default-logging
-
   frontend:
     build:
       context: .
@@ -84,17 +88,17 @@ services:
     restart: unless-stopped
     logging: *default-logging
 
-  invoice-worker:
+  payment-worker:
     image: curlimages/curl:8.12.1
-    container_name: frg-worker
+    container_name: frg-payment-worker
     env_file:
       - .env
     environment:
       APP_URL: http://app:8000
       CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-30}
     volumes:
-      - ./docker/invoice-worker.sh:/invoice-worker.sh:ro
-    entrypoint: ["/bin/sh", "/invoice-worker.sh"]
+      - ./docker/payment-worker.sh:/payment-worker.sh:ro
+    entrypoint: ["/bin/sh", "/payment-worker.sh"]
     depends_on:
       app:
         condition: service_started

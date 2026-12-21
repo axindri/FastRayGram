@@ -1,7 +1,9 @@
+import { RequestError } from "@/components/RequestError";
+import { PageShell } from "@/components/PageShell";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
+import { ApiError, deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LookupActionForm } from "@/components/LookupActionForm";
@@ -17,6 +19,7 @@ export function UsersXuiPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [client, setClient] = useState<Awaited<ReturnType<typeof fetchXuiClient>> | null>(null);
   const [searchAttempted, setSearchAttempted] = useState(false);
+  const [lookupError, setLookupError] = useState(false);
 
   const reloadClient = async (username: string) => {
     setClient(await fetchXuiClient(username));
@@ -26,6 +29,7 @@ export function UsersXuiPage() {
     const username = email.trim();
     if (!username) {
       setEmailError("Введите имя пользователя");
+      toast.error("Введите имя пользователя");
       return;
     }
 
@@ -33,12 +37,14 @@ export function UsersXuiPage() {
     setGetLoading(true);
     setClient(null);
     setSearchAttempted(false);
+    setLookupError(false);
 
     try {
       await reloadClient(username);
       setSearchAttempted(true);
-    } catch {
+    } catch (error) {
       setClient(null);
+      setLookupError(!(error instanceof ApiError && error.status === 404));
       setSearchAttempted(true);
     } finally {
       setGetLoading(false);
@@ -86,7 +92,7 @@ export function UsersXuiPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
       <Card>
         <CardContent>
           <LookupActionForm
@@ -109,8 +115,6 @@ export function UsersXuiPage() {
             }
             loading={getLoading}
             onGet={() => void onFetch()}
-            rules={[{ required: true, message: "Введите имя пользователя" }]}
-            result={emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
           />
         </CardContent>
       </Card>
@@ -124,9 +128,11 @@ export function UsersXuiPage() {
           onResetTraffic={onResetTraffic}
           onDelete={onDelete}
         />
+      ) : lookupError && !getLoading ? (
+        <RequestError title="Не удалось загрузить XUI-клиента" onRetry={() => void onFetch()} />
       ) : searchAttempted && !getLoading ? (
         <SubscriptionNotFound embedded />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

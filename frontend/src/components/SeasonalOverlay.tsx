@@ -1,11 +1,13 @@
 import { Snowfall } from "react-snowfall";
 
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSeasonal } from "@/providers/seasonal-provider";
 
 export function SeasonalOverlay() {
   const { winterEnabled } = useSeasonal();
 
-  if (!winterEnabled) {
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  if (!winterEnabled || reducedMotion) {
     return null;
   }
 

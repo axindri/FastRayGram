@@ -1,17 +1,17 @@
+import { CountedField } from "@/components/CountedField";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/api";
-import { BANNER_COLOR_OPTIONS } from "@/components/BannerBadge";
+import { BannerBadge, BANNER_COLOR_OPTIONS } from "@/components/BannerBadge";
+import { Separator } from "@/components/ui/separator";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { BANNER_DURATION_MS } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { useBanner } from "@/providers/banner-provider";
@@ -54,14 +54,6 @@ function ColorOption({ color }: { color: BannerColor }) {
     <Badge variant="outline" className={BANNER_COLOR_BADGE_STYLES[color]}>
       {bannerColorOptionLabel(color)}
     </Badge>
-  );
-}
-
-function CharacterCount({ value, max }: { value: number; max: number }) {
-  return (
-    <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-      {value} / {max}
-    </span>
   );
 }
 
@@ -148,38 +140,17 @@ export function BannerPage() {
           </Field>
         ) : null
       }
+      footer={<Button type="submit" form="banner-form" disabled={loading || saving}>
+        {saving ? <Spinner data-icon="inline-start" /> : null}
+        {banner ? "Сохранить" : "Создать"}
+      </Button>}
     >
-      <form onSubmit={onSubmit}>
+      <form id="banner-form" onSubmit={onSubmit}>
         <FieldGroup className="gap-4">
-          <Field data-disabled={loading}>
-            <div className="flex items-center justify-between gap-2">
-              <FieldLabel htmlFor="banner-title">Заголовок</FieldLabel>
-              <CharacterCount value={form.title.length} max={BANNER_TITLE_MAX_LENGTH} />
-            </div>
-            <Input
-              id="banner-title"
-              value={form.title}
-              maxLength={BANNER_TITLE_MAX_LENGTH}
-              disabled={loading}
-              onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-            />
-            <FieldDescription>Не больше {BANNER_TITLE_MAX_LENGTH} символов.</FieldDescription>
-          </Field>
-          <Field data-disabled={loading}>
-            <div className="flex items-center justify-between gap-2">
-              <FieldLabel htmlFor="banner-body">Текст</FieldLabel>
-              <CharacterCount value={form.body.length} max={BANNER_BODY_MAX_LENGTH} />
-            </div>
-            <Textarea
-              id="banner-body"
-              value={form.body}
-              maxLength={BANNER_BODY_MAX_LENGTH}
-              rows={4}
-              disabled={loading}
-              onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
-            />
-            <FieldDescription>Не больше {BANNER_BODY_MAX_LENGTH} символов.</FieldDescription>
-          </Field>
+          <CountedField id="banner-title" label="Заголовок" value={form.title} maxLength={BANNER_TITLE_MAX_LENGTH} disabled={loading}
+            onChange={(title) => setForm((prev) => ({ ...prev, title }))} />
+          <CountedField id="banner-body" label="Текст" value={form.body} maxLength={BANNER_BODY_MAX_LENGTH} disabled={loading} multiline
+            onChange={(body) => setForm((prev) => ({ ...prev, body }))} />
           <Field data-disabled={loading}>
             <FieldLabel htmlFor="banner-color">Цвет</FieldLabel>
             <Select
@@ -203,14 +174,17 @@ export function BannerPage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field orientation="horizontal">
-            <Button type="submit" disabled={loading || saving}>
-              {saving ? <Spinner data-icon="inline-start" /> : null}
-              {banner ? "Сохранить" : "Создать"}
-            </Button>
-          </Field>
         </FieldGroup>
       </form>
+      {form.title.trim() || form.body.trim() ? (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">Предпросмотр</p>
+            <BannerBadge title={form.title} body={form.body} color={form.color} />
+          </div>
+        </>
+      ) : null}
     </SectionCard>
   );
 }

@@ -1,10 +1,11 @@
+import { Item, ItemMedia, ItemContent, ItemTitle, ItemActions } from "@/components/ui/item";
 import { IconBrandAndroid, IconBrandLinux } from "@tabler/icons-react";
 import { HelpCircle, LayoutGrid, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
   appSearchUrl,
@@ -103,44 +104,43 @@ function AppIcon({ app }: { app: SubscriptionApp }) {
 
 function AppRow({ app }: { app: SubscriptionApp }) {
   return (
-    <div
-      className="flex min-w-0 max-w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5 shadow-sm"
-      style={{ borderColor: app.color }}
-    >
-      <AppIcon app={app} />
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="truncate text-sm font-medium text-foreground">{app.name}</span>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex shrink-0 text-muted-foreground hover:text-foreground"
-              aria-label={`О приложении ${app.name}`}
-            >
-              <HelpCircle className="size-3.5" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent side="top" align="start" className="w-64">
-            <div className="flex flex-col gap-2 text-sm">
-              <p className="font-medium text-popover-foreground">{app.name}</p>
-              <p className="text-muted-foreground">{app.info}</p>
-              <a
-                href={appSearchUrl(app.searchQuery)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+    <Item variant="outline" size="sm" className="min-w-0">
+      <ItemMedia><AppIcon app={app} /></ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle>
+          <span className="truncate">{app.name}</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-xs"
+                aria-label={`О приложении ${app.name}`}
               >
-                <Search className="size-3.5" />
-                Найти в интернете
-              </a>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
-      <Button asChild size="sm" className="shrink-0" style={{ backgroundColor: app.color, color: "#fff" }}>
-        <a href={app.url}>Добавить</a>
-      </Button>
-    </div>
+                <HelpCircle />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="start" className="w-64">
+              <div className="flex flex-col gap-2 text-sm">
+                <p className="font-medium text-popover-foreground">{app.name}</p>
+                <p className="text-muted-foreground">{app.info}</p>
+                <a
+                  href={appSearchUrl(app.searchQuery)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                >
+                  <Search className="size-3.5" />
+                  Найти в интернете
+                </a>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </ItemTitle>
+      </ItemContent>
+      <ItemActions>
+        <Button asChild size="sm" variant="outline">
+          <a href={app.url}>Добавить</a>
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }
 
@@ -173,12 +173,14 @@ export function SubscriptionApps({ subUrl, name = "FastRayGram", className, prio
             </TabsTrigger>
           ))}
         </TabsList>
-      </Tabs>
-      <div className="grid min-w-0 max-w-full gap-2 sm:grid-cols-2">
-        {apps[platform].map((app) => (
-          <AppRow key={`${platform}-${app.name}`} app={app} />
+        {(Object.keys(PLATFORM_LABELS) as AppPlatform[]).map((key) => (
+          <TabsContent key={key} value={key}>
+            <div className="grid min-w-0 max-w-full gap-2 sm:grid-cols-2">
+              {apps[key].map((app) => <AppRow key={`${key}-${app.name}`} app={app} />)}
+            </div>
+          </TabsContent>
         ))}
-      </div>
+      </Tabs>
     </div>
   );
 }

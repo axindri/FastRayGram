@@ -7,8 +7,11 @@ export type UserProfile = {
   id: number;
   username: string;
   role: UserRole;
-  sub_url: string;
   invoices: Invoice[];
+  telegram_notifications_enabled: boolean;
+  telegram_verified: boolean;
+  telegram_id?: number | null;
+  telegram_username?: string | null;
 };
 
 export function isAdminRole(role: UserRole): boolean {
@@ -62,7 +65,6 @@ export type Invoice = {
 export type AdminInvoice = Invoice & {
   username: string;
   mark: string;
-  sub_url: string;
   amount: number;
 };
 
@@ -112,8 +114,20 @@ export type AdminUser = {
   username: string;
   role: UserRole;
   mark: string;
-  sub_url: string;
   registration_code: string | null;
+  telegram_id: number | null;
+  telegram_username: string | null;
+  telegram_verified_at: string | null;
+};
+
+export type Challenge = {
+  action: string;
+  subject: string;
+  subject_label: string | null;
+  username: string | null;
+  active: boolean;
+  expires_at: string;
+  updated_at: string;
 };
 
 export type UpdateUserRoleResponse = {
@@ -164,6 +178,7 @@ export type AppConfig = {
   boosty_url: string;
   github_url: string;
   help_url: string;
+  telegram_bot_url: string;
 };
 
 export type Finances = {
@@ -215,6 +230,10 @@ export type UserNotification = {
   body: string;
   created_at: string;
   updated_at: string;
+  telegram_pending: boolean;
+  telegram_sent_at: string | null;
+  telegram_failed_at: string | null;
+  telegram_error: string | null;
 };
 
 export type BannerColor = "danger" | "warning" | "info" | "accent";

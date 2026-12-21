@@ -1,79 +1,60 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Ban, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/api";
-import { InvoiceCard } from "@/components/InvoiceCard";
+import { useAdminListQuery, usePaginatedResource } from "@/hooks/useAdminList";
+import { useAppConfig } from "@/hooks/useAppConfig";
+import { PageShell } from "@/components/PageShell";
+import { InvoiceCard, InvoiceStatusBadge } from "@/components/InvoiceCard";
+import { ConfirmIconAction } from "@/components/ConfirmIconAction";
 import { PaginatedList } from "@/components/PaginatedList";
+import { ResponsiveDataList } from "@/components/ResponsiveDataList";
+import { ListPageSize } from "@/components/ListPageSize";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PAYMENT_SEARCH_FIELD_LABELS, USERNAME_MAX_LENGTH, type PaymentSearchField } from "@/constants";
-import type { AdminInvoice, Paginated } from "@/types";
-import { emptyPaginated } from "@/utils/pagination";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { INVOICE_STATUS_LABELS, PAYMENT_SEARCH_FIELD_LABELS, USERNAME_MAX_LENGTH, type PaymentSearchField } from "@/constants";
+import { isInvoiceActive } from "@/types";
+import { formatDate } from "@/utils/datetime";
+import { formatMoneyMinor } from "@/utils/format";
+
+const statuses = ["pending", "processing", "paid", "cancelled"] as const;
 
 export function PaymentsAllPage() {
-  const [allInvoices, setAllInvoices] = useState<Paginated<AdminInvoice>>(() => emptyPaginated(3));
-  const [allLoading, setAllLoading] = useState(false);
-  const [searchField, setSearchField] = useState<PaymentSearchField>("invoiceId");
-  const [searchValue, setSearchValue] = useState("");
-  const [invoiceFilters, setInvoiceFilters] = useState<InvoiceListFilters>({});
-  const invoiceFiltersRef = useRef(invoiceFilters);
-  invoiceFiltersRef.current = invoiceFilters;
+  const { params, page, limit, update } = useAdminListQuery();
+  const { config } = useAppConfig();
+  const searchField = (Object.keys(PAYMENT_SEARCH_FIELD_LABELS).find((field) => field === params.get("by")) ?? "invoiceId") as PaymentSearchField;
+  const appliedSearch = params.get("q") ?? "";
+  const status = statuses.find((item) => item === params.get("status"));
+  const [searchValue, setSearchValue] = useState(appliedSearch);
   const [cancelLoadingId, setCancelLoadingId] = useState<number | null>(null);
 
-  const loadAllInvoices = useCallback(
-    async (page: number, filters?: InvoiceListFilters) => {
-      const query = filters ?? invoiceFiltersRef.current;
-      setAllLoading(true);
+  const filters = useMemo<InvoiceListFilters>(() => ({
+    ...(status ? { status } : {}),
+    ...(appliedSearch && searchField === "username" ? { username: appliedSearch } : {}),
+    ...(appliedSearch && searchField !== "username" && Number.isSafeInteger(Number(appliedSearch)) && Number(appliedSearch) > 0
+      ? { [searchField]: Number(appliedSearch) } : {}),
+  }), [status, appliedSearch, searchField]);
+  const { data: invoices, loading, error, reload } = usePaginatedResource(fetchInvoices, page, limit, filters);
+  useEffect(() => setSearchValue(appliedSearch), [appliedSearch, searchField]);
 
-      try {
-        setAllInvoices(await fetchInvoices(page, allInvoices.limit, Object.keys(query).length ? query : undefined));
-      } catch {
-      } finally {
-        setAllLoading(false);
-      }
-    },
-    [allInvoices.limit],
-  );
-
-  useEffect(() => {
-    void loadAllInvoices(1);
-  }, [loadAllInvoices]);
-
-  const onInvoiceSearch = (value: string) => {
-    const trimmed = value.trim();
-    setSearchValue(value);
-
-    if (!trimmed) {
-      setInvoiceFilters({});
-      void loadAllInvoices(1, {});
-      return;
-    }
-
-    if (searchField === "username") {
-      const filters: InvoiceListFilters = { username: trimmed };
-      setInvoiceFilters(filters);
-      void loadAllInvoices(1, filters);
-      return;
-    }
-
-    const parsed = Number(trimmed);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
+  const search = () => {
+    const value = searchValue.trim();
+    if (value && searchField !== "username" && (!Number.isSafeInteger(Number(value)) || Number(value) <= 0)) {
       toast.warning("Введите целое число больше 0");
       return;
     }
-
-    const filters: InvoiceListFilters = { [searchField]: parsed };
-    setInvoiceFilters(filters);
-    void loadAllInvoices(1, filters);
+    if (value === appliedSearch && page === 1) void reload();
+    else update({ q: value, page: 1 });
   };
 
-  const onCancelInvoice = async (id: number) => {
+  const onCancel = async (id: number) => {
     setCancelLoadingId(id);
-
     try {
       const invoice = await cancelInvoice(id);
-      toast.success(`Счет #${invoice.invoice_id} отменён`);
-      await loadAllInvoices(allInvoices.page);
+      toast.success(`Счёт #${invoice.invoice_id} отменён`);
+      await reload();
     } catch {
     } finally {
       setCancelLoadingId(null);
@@ -81,51 +62,55 @@ export function PaymentsAllPage() {
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
+    <PageShell>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ListPageSize limit={limit} onChange={(value) => update({ limit: value, page: 1 })} />
+        <Select value={status ?? "all"} onValueChange={(value) => update({ status: value === "all" ? null : value, page: 1 })}>
+          <SelectTrigger aria-label="Статус счетов"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>
+            <SelectItem value="all">Все статусы</SelectItem>
+            {statuses.map((item) => <SelectItem key={item} value={item}>{INVOICE_STATUS_LABELS[item]}</SelectItem>)}
+          </SelectGroup></SelectContent>
+        </Select>
+      </div>
       <SearchInputGroup
-        value={searchValue}
-        placeholder="Поиск"
+        value={searchValue} placeholder={searchField === "username" ? "Имя пользователя…" : "Номер…"}
         maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
-        loading={allLoading}
+        inputMode={searchField === "username" ? "text" : "numeric"}
+        loading={loading}
         leading={
-          <Select value={searchField} onValueChange={(value) => setSearchField(value as PaymentSearchField)}>
-            <SelectTrigger className="w-full sm:w-[168px] sm:rounded-r-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(PAYMENT_SEARCH_FIELD_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
+          <Select value={searchField} onValueChange={(value) => update({ by: value, q: null, page: 1 })}>
+            <SelectTrigger className="w-full sm:w-44" aria-label="Искать по"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              {Object.entries(PAYMENT_SEARCH_FIELD_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectGroup></SelectContent>
           </Select>
         }
-        onChange={(next) => {
-          setSearchValue(next);
-          if (!next) {
-            onInvoiceSearch("");
-          }
-        }}
-        onSearch={() => onInvoiceSearch(searchValue)}
-        onRefresh={() => void loadAllInvoices(allInvoices.page)}
+        onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }} onSearch={search} onRefresh={() => void reload()}
       />
-
+      {appliedSearch || status ? (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => { setSearchValue(""); update({ q: null, status: null, page: 1 }); }}>
+          <X data-icon="inline-start" /> Сбросить фильтры
+        </Button>
+      ) : null}
       <PaginatedList
-        page={allInvoices.page}
-        pages={allInvoices.pages}
-        total={allInvoices.total}
-        loading={allLoading}
-        empty={!allInvoices.items.length}
-        emptyDescription="Счетов нет"
-        emptyTitle="Счетов нет"
-        entity="счетов"
-        onPageChange={(page) => void loadAllInvoices(page)}
+        page={invoices.page} pages={invoices.pages} total={invoices.total}
+        loading={loading} error={error} onRetry={() => void reload()}
+        empty={!invoices.items.length} emptyDescription={status || appliedSearch ? "Счетов по выбранным фильтрам нет" : "Счетов пока нет"}
+        entity="счетов" onPageChange={(next) => update({ page: next })}
       >
-        {allInvoices.items.map((item) => (
-          <InvoiceCard key={item.id} item={item} access="admin" onCancel={onCancelInvoice} cancelLoadingId={cancelLoadingId} />
-        ))}
+        <ResponsiveDataList label="Счета" items={invoices.items} rowKey={(item) => item.id}
+          renderCard={(item) => <InvoiceCard key={item.id} item={item} access="admin" onCancel={onCancel} cancelLoadingId={cancelLoadingId} />}
+          columns={[
+            { label: "Счёт", render: (item) => <div><p className="font-medium tabular-nums">#{item.invoice_id}</p><p className="text-xs text-muted-foreground">ID {item.id}</p></div> },
+            { label: "Пользователь", render: (item) => <div className="max-w-40"><p className="truncate" title={item.username}>{item.username || `ID ${item.user_id}`}</p>{item.mark ? <p className="truncate text-xs text-muted-foreground" title={item.mark}>{item.mark}</p> : null}</div> },
+            { label: "Сумма", align: "right", render: (item) => <span className="font-medium tabular-nums">{config?.currency ? formatMoneyMinor(item.amount, config.currency, config.decimal_places) : "—"}</span> },
+            { label: "Статус", render: (item) => <InvoiceStatusBadge status={item.status} /> },
+            { label: "Создан", render: (item) => <span className="text-muted-foreground tabular-nums">{formatDate(item.created_at)}</span> },
+            { label: "Действия", align: "right", render: (item) => isInvoiceActive(item.status) ? <ConfirmIconAction label="Отменить счёт" title={`Отменить счёт #${item.invoice_id}?`} ariaLabel="Отменить счёт" icon={<Ban />} destructive loading={cancelLoadingId === item.id} disabled={cancelLoadingId !== null} onConfirm={() => void onCancel(item.id)} /> : "—" },
+          ]}
+        />
       </PaginatedList>
-    </div>
+    </PageShell>
   );
 }

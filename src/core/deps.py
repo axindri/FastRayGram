@@ -52,6 +52,8 @@ async def get_current_user(
 
         logger.debug(f"Logged in with: {db_user}")
         return db_user
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error getting current user from JWT: {e}")
         raise HTTPException(status_code=401, detail="Invalid token")

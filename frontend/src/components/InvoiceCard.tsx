@@ -1,17 +1,18 @@
+import { DetailGrid } from "@/components/DetailValue";
 import { Ban } from "lucide-react";
 
 import { formatDate } from "@/utils/datetime";
 import { formatMoneyMinor } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { cn } from "@/lib/utils";
 import { invoiceStatusBadge, isInvoiceActive, type AccessLevel, type AdminInvoice, type Invoice } from "@/types";
 
 import { ConfirmIconAction } from "@/components/ConfirmIconAction";
 
-function InvoiceStatusBadge({ status }: { status: string }) {
+export function InvoiceStatusBadge({ status }: { status: string }) {
   const badge = invoiceStatusBadge(status);
 
   return (
@@ -59,12 +60,12 @@ export function InvoiceCard({
   const moneyCurrency = currency || String(config?.currency || "").trim();
   const moneyDecimals = decimalPlaces ?? config?.decimal_places ?? 2;
   const amountLabel = moneyCurrency ? formatMoneyMinor(item.amount, moneyCurrency, moneyDecimals) : String(item.amount);
-  const title = isAdmin ? `#${item.invoice_id}${adminItem ? ` · ${amountLabel}` : ""}` : `#${item.invoice_id} · ${amountLabel}`;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardDescription>Счёт #{item.invoice_id}</CardDescription>
+        <CardTitle className="text-2xl tabular-nums">{amountLabel}</CardTitle>
         <CardAction>
           <div className="flex flex-wrap items-center gap-2">
             <InvoiceStatusBadge status={status} />
@@ -83,37 +84,25 @@ export function InvoiceCard({
         </CardAction>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-          {adminItem ? (
-            <>
-              <p>
-                Идентификатор (ID): <span className="font-semibold text-foreground">{adminItem.id}</span>
-              </p>
-              <p>
-                Пользователь: <span className="font-semibold text-foreground">{adminItem.username || `ID ${adminItem.user_id}`}</span>
-              </p>
-              {adminItem.mark ? (
-                <p>
-                  Заметка: <span className="font-semibold text-foreground">{adminItem.mark}</span>
-                </p>
-              ) : null}
-            </>
-          ) : null}
-          <p>
-            Создан: <span className="font-semibold text-foreground">{formatDate(item.created_at)}</span>
-          </p>
-          <p>
-            Обновлен: <span className="font-semibold text-foreground">{formatDate(item.updated_at)}</span>
-          </p>
-        </div>
+        <DetailGrid items={[
+          ...(adminItem ? [
+            { label: "Пользователь", value: adminItem.username || `ID ${adminItem.user_id}` },
+            { label: "Идентификатор (ID)", value: adminItem.id },
+            ...(adminItem.mark ? [{ label: "Заметка", value: adminItem.mark }] : []),
+          ] : []),
+          { label: "Создан", value: formatDate(item.created_at) },
+          { label: "Обновлён", value: formatDate(item.updated_at) },
+        ]} />
       </CardContent>
       {showPayButton ? (
         <CardFooter>
-          <Button asChild disabled={!canPay}>
-            <a href={item.confirmation_url} target="_blank" rel="noreferrer">
-              Оплатить
-            </a>
-          </Button>
+          {canPay ? (
+            <Button asChild>
+              <a href={item.confirmation_url} target="_blank" rel="noreferrer">Оплатить</a>
+            </Button>
+          ) : (
+            <Button disabled>Оплатить</Button>
+          )}
         </CardFooter>
       ) : null}
     </Card>

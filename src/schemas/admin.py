@@ -9,7 +9,6 @@ class AdminInvoiceResponse(BaseModel):
     user_id: int
     username: str = ""
     mark: str = ""
-    sub_url: str = ""
     payment_uuid: str
     confirmation_url: str
     amount: int

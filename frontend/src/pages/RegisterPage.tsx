@@ -1,18 +1,19 @@
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { AlertCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
 import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
 import { useAuth } from "@/auth";
 import { HintTooltip } from "@/components/HintTooltip";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { getApiErrorMessage } from "@/utils/apiError";
+import { AuthPageShell } from "@/components/AuthPageShell";
 import { MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "@/constants";
 
 type FieldErrors = {
@@ -54,8 +55,6 @@ export function RegisterPage() {
   const [validating, setValidating] = useState(true);
   const [codeValid, setCodeValid] = useState(false);
   const [registrationExpiryDays, setRegistrationExpiryDays] = useState(3);
-  const [validationError, setValidationError] = useState("");
-  const [submitError, setSubmitError] = useState("");
   const [loading, setLoading] = useState(false);
   const [username, setUsername] = useState("");
   const [mark, setMark] = useState("");
@@ -71,7 +70,7 @@ export function RegisterPage() {
     if (!code) {
       setValidating(false);
       setCodeValid(false);
-      setValidationError("Недействительная ссылка для регистрации");
+      toast.error("Недействительная ссылка для регистрации", { id: "registration-code" });
       return;
     }
 
@@ -79,7 +78,6 @@ export function RegisterPage() {
 
     void (async () => {
       setValidating(true);
-      setValidationError("");
 
       try {
         const result = await validateRegistrationCode(code);
@@ -90,12 +88,11 @@ export function RegisterPage() {
         setCodeValid(result.valid);
         setRegistrationExpiryDays(result.registration_expiry_days);
         if (!result.valid) {
-          setValidationError("Код регистрации недействителен или истёк");
+          toast.error("Код регистрации недействителен или истёк", { id: "registration-code" });
         }
-      } catch (error) {
+      } catch {
         if (!cancelled) {
           setCodeValid(false);
-          setValidationError(getApiErrorMessage(error, "Не удалось проверить код регистрации"));
         }
       } finally {
         if (!cancelled) {
@@ -124,11 +121,11 @@ export function RegisterPage() {
     setFieldErrors(nextFieldErrors);
 
     if (nextFieldErrors.username || nextFieldErrors.mark) {
+      toast.error(Object.values(nextFieldErrors).filter(Boolean).join(". "));
       return;
     }
 
     setLoading(true);
-    setSubmitError("");
 
     try {
       const token = await registerUser({
@@ -137,94 +134,88 @@ export function RegisterPage() {
         mark: mark.trim(),
       });
       window.location.replace(buildAuthLink(token));
-    } catch (error) {
-      setSubmitError(getApiErrorMessage(error, "Не удалось зарегистрироваться"));
+    } catch {
       setLoading(false);
     }
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-8 pt-16">
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Регистрация</h1>
-      </div>
-
-      <Card className="w-full max-w-md">
+    <AuthPageShell title="Регистрация">
+      <Card>
         <CardContent>
           {validating ? (
             <div className="grid min-h-[120px] place-items-center">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              <Spinner className="size-6 text-muted-foreground" />
             </div>
           ) : !codeValid ? (
             <Alert variant="destructive">
               <AlertCircle />
               <AlertTitle>Регистрация недоступна</AlertTitle>
-              <AlertDescription>{validationError}</AlertDescription>
+              <AlertDescription>Проверьте ссылку для регистрации.</AlertDescription>
             </Alert>
           ) : (
-            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  placeholder="Alex"
-                  autoComplete="username"
-                  maxLength={USERNAME_MAX_LENGTH}
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  aria-invalid={Boolean(fieldErrors.username)}
-                />
-                <p className="text-xs text-muted-foreground">{USERNAME_HINT}</p>
-                {fieldErrors.username ? <p className="text-sm text-destructive">{fieldErrors.username}</p> : null}
-              </div>
+            <form id="register-form" onSubmit={onSubmit}>
+              <FieldGroup>
+                <Field data-invalid={Boolean(fieldErrors.username)}>
+                  <FieldLabel htmlFor="username">Username</FieldLabel>
+                  <Input
+                    id="username"
+                  name="username"
+                  spellCheck={false}
+                    placeholder="Alex"
+                    autoComplete="username"
+                    maxLength={USERNAME_MAX_LENGTH}
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    aria-invalid={Boolean(fieldErrors.username)}
+                  />
+                  <FieldDescription>{USERNAME_HINT}</FieldDescription>
+                  {fieldErrors.username ? <FieldError>{fieldErrors.username}</FieldError> : null}
+                </Field>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="mark" className="inline-flex items-center gap-1">
-                  Контакт для связи
-                  <HintTooltip title="Укажите Telegram или e-mail, по которому с вами можно связаться." />
-                </Label>
-                <Input
-                  id="mark"
-                  placeholder="@username или name@example.com"
-                  autoComplete="email"
-                  maxLength={MARK_MAX_LENGTH}
-                  value={mark}
-                  onChange={(event) => setMark(event.target.value)}
-                  aria-invalid={Boolean(fieldErrors.mark)}
-                />
-                <p className="text-xs text-muted-foreground">{MARK_HINT}</p>
-                {fieldErrors.mark ? <p className="text-sm text-destructive">{fieldErrors.mark}</p> : null}
-              </div>
+                <Field data-invalid={Boolean(fieldErrors.mark)}>
+                  <FieldLabel htmlFor="mark" className="inline-flex items-center gap-1">
+                    Контакт для связи
+                    <HintTooltip title="Укажите Telegram или e-mail, по которому с вами можно связаться." />
+                  </FieldLabel>
+                  <Input
+                    id="mark"
+                  name="mark"
+                  spellCheck={false}
+                    placeholder="@username или name@example.com"
+                    autoComplete="email"
+                    maxLength={MARK_MAX_LENGTH}
+                    value={mark}
+                    onChange={(event) => setMark(event.target.value)}
+                    aria-invalid={Boolean(fieldErrors.mark)}
+                  />
+                  <FieldDescription>{MARK_HINT}</FieldDescription>
+                  {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
+                </Field>
 
-              <Alert variant="default">
-                <AlertCircle />
-                <AlertTitle>После регистрации</AlertTitle>
-                <AlertDescription>Подписка будет активна {registrationExpiryDays} дн.</AlertDescription>
-              </Alert>
-              <Alert variant="default">
-                <AlertCircle />
-                <AlertTitle>После входа</AlertTitle>
-                <AlertDescription>Ссылку для повторного входа можно скопировать в профиле.</AlertDescription>
-              </Alert>
-
-              {submitError ? (
-                <Alert variant="destructive">
+                <Alert variant="default">
                   <AlertCircle />
-                  <AlertTitle>{submitError}</AlertTitle>
+                  <AlertTitle>После регистрации</AlertTitle>
+                  <AlertDescription>Подписка будет активна {registrationExpiryDays} дн.</AlertDescription>
                 </Alert>
-              ) : null}
-
-              <Button type="submit" disabled={loading} className="w-full">
-                {loading ? "Регистрация…" : "Зарегистрироваться"}
-              </Button>
+                <Alert variant="default">
+                  <AlertCircle />
+                  <AlertTitle>После входа</AlertTitle>
+                  <AlertDescription>Ссылку для повторного входа можно скопировать в профиле.</AlertDescription>
+                </Alert>
+              </FieldGroup>
             </form>
           )}
         </CardContent>
+        {!validating && codeValid ? (
+        <CardFooter>
+          <Button type="submit" form="register-form" disabled={loading} className="w-full">
+            {loading ? "Регистрация…" : "Зарегистрироваться"}
+          </Button>
+        </CardFooter>
+        ) : null}
       </Card>
 
-      <div className="mt-8">
-        <ThemeToggle block />
-      </div>
-    </main>
+    </AuthPageShell>
   );
 }

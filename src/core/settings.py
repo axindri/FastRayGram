@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import quote_plus
 
 from pydantic import BaseModel, Field, computed_field
@@ -53,6 +54,14 @@ class AppSettings(BaseModel):
     boosty_url: str = Field(default="http://localhost")
     github_url: str = Field(default="https://github.com/axindri/FastRayGram")
     help_url: str = Field(default="")
+    telegram_bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
+
+    @computed_field
+    @property
+    def telegram_bot_url(self) -> str:
+        if not self.telegram_bot_username:
+            return ""
+        return f"https://t.me/{self.telegram_bot_username}?start=link"
 
 
 class DatabaseSettings(BaseModel):
@@ -61,6 +70,7 @@ class DatabaseSettings(BaseModel):
     user: str = Field(default="fastraygram")
     password: str = Field(default="change-me")
     db: str = Field(default="fastraygram")
+    ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
 
     @computed_field
     @property

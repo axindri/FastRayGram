@@ -8,6 +8,8 @@ type PaginatedListProps = {
   pages: number;
   total: number;
   loading: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   empty: boolean;
   emptyDescription: string;
   emptyTitle?: string;
@@ -23,6 +25,8 @@ export function PaginatedList({
   pages,
   total,
   loading,
+  error,
+  onRetry,
   empty,
   emptyDescription,
   emptyTitle,
@@ -36,6 +40,8 @@ export function PaginatedList({
     <div className="flex w-full flex-col gap-4">
       <AsyncListState
         loading={loading}
+        error={error}
+        onRetry={onRetry}
         empty={empty}
         emptyDescription={emptyDescription}
         emptyTitle={emptyTitle}

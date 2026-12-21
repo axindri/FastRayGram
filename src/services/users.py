@@ -33,7 +33,11 @@ class UserService:
     xui_service: XuiService
 
     async def create(
-        self, db: AsyncSession, user: CreateUserRequest, *, registration_code_id: int | None = None
+        self,
+        db: AsyncSession,
+        user: CreateUserRequest,
+        *,
+        registration_code_id: int | None = None,
     ) -> str:
         token_position = 0
         await self.xui_service.add_client_to_inbounds(
@@ -47,16 +51,11 @@ class UserService:
                 enable=user.enable,
             )
         )
-        xui_client = await self.xui_service.get_client_by_email(user.username)
-        if xui_client is None:
-            logger.error(f"XUI client was not created for {user.username}")
-            raise HTTPException(status_code=503, detail="Failed to create XUI client")
 
         db_user = User(
             username=user.username,
             role=user.role,
             mark=user.mark,
-            sub_url=xui_client.sub_url,
             token_position=token_position,
             registration_code_id=registration_code_id,
         )
@@ -102,8 +101,10 @@ class UserService:
             username=user.username,
             role=user.role,
             mark=user.mark,
-            sub_url=user.sub_url,
             registration_code=registration_code,
+            telegram_id=user.telegram_id,
+            telegram_username=user.telegram_username,
+            telegram_verified_at=user.telegram_verified_at,
         )
 
     async def list_users(
@@ -181,8 +182,11 @@ class UserService:
             id=user.id,
             username=user.username,
             role=user.role,
-            sub_url=user.sub_url,
             invoices=[InvoiceResponse.model_validate(invoice) for invoice in invoices],
+            telegram_notifications_enabled=user.telegram_notifications_enabled,
+            telegram_verified=user.telegram_verified_at is not None,
+            telegram_id=user.telegram_id,
+            telegram_username=user.telegram_username,
         )
 
     async def delete(self, db: AsyncSession, id: int) -> int:

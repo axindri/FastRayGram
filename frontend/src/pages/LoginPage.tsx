@@ -1,86 +1,91 @@
-import { AlertCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardFooter, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eye, EyeOff } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 
+import { ApiError } from "@/api";
 import { useAuth } from "@/auth";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthPageShell } from "@/components/AuthPageShell";
+import { toastFetchError } from "@/utils/apiError";
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [token, setToken] = useState("");
   const [fieldError, setFieldError] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!token.trim()) {
       setFieldError("Введите токен");
+      document.getElementById("token")?.focus();
+      toast.error("Введите токен");
       return;
     }
 
     setFieldError("");
     setLoading(true);
-    setError("");
 
     try {
       await login(token.trim());
-      navigate("/profile", { replace: true });
-    } catch {
-      setError("Неверный токен");
+      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+      navigate(from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/profile", { replace: true });
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        setFieldError("Неверный токен");
+        toast.error("Неверный токен");
+      } else {
+        toastFetchError(error);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-8 pt-16">
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <img src="/frg_dark.png" alt="" aria-hidden className="h-12 dark:hidden" />
-        <img src="/frg_light_on_dark.png" alt="" aria-hidden className="hidden h-12 dark:block" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Fast Ray Gram</h1>
-        </div>
-      </div>
-
-      <Card className="w-full max-w-sm">
+    <AuthPageShell title="Fast Ray Gram" brand>
+      <Card>
         <CardHeader>
           <CardTitle>Войти</CardTitle>
           <CardDescription>Вставьте токен, который вы получили при регистрации</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="token">Токен</Label>
-              <Input id="token" type="password" autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} aria-invalid={Boolean(fieldError)} />
-              {fieldError ? <p className="text-sm text-destructive">{fieldError}</p> : null}
-            </div>
-
-            {error ? (
-              <Alert variant="destructive">
-                <AlertCircle />
-                <AlertTitle>{error}</AlertTitle>
-              </Alert>
-            ) : null}
-
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? "Вход…" : "Войти"}
-            </Button>
+          <form id="login-form" onSubmit={onSubmit}>
+            <FieldGroup>
+              <Field data-invalid={Boolean(fieldError)}>
+                <FieldLabel htmlFor="token">Токен</FieldLabel>
+                <InputGroup>
+                  <InputGroupInput id="token" name="token" type={visible ? "text" : "password"} autoComplete="current-password"
+                    spellCheck={false} value={token} disabled={loading} onChange={(event) => { setToken(event.target.value); setFieldError(""); }}
+                    aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "token-error" : undefined} />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-sm" aria-label={visible ? "Скрыть токен" : "Показать токен"} onClick={() => setVisible((value) => !value)}>
+                      {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+                {fieldError ? <FieldError id="token-error">{fieldError}</FieldError> : null}
+              </Field>
+            </FieldGroup>
           </form>
         </CardContent>
+        <CardFooter>
+          <Button type="submit" form="login-form" disabled={loading} className="w-full">
+            {loading ? <><Spinner data-icon="inline-start" /> Вход…</> : "Войти"}
+          </Button>
+        </CardFooter>
       </Card>
 
-      <div className="mt-8">
-        <ThemeToggle block />
-      </div>
-    </main>
+    </AuthPageShell>
   );
 }

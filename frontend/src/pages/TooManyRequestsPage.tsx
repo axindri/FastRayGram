@@ -41,9 +41,9 @@ export function TooManyRequestsPage() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-4 py-16">
-      <Card className="w-full border-amber-500/40 bg-amber-50/80 text-center dark:border-amber-500/30 dark:bg-amber-950/30">
+      <Card className="w-full text-center">
         <CardHeader className="items-center">
-          <CardTitle className="text-balance text-xl leading-snug">Слишком много запросов</CardTitle>
+          <CardTitle className="text-balance">Слишком много запросов</CardTitle>
           <CardDescription className="text-balance">Превышен лимит обращений к API. Спустя 1 минуту страница откроется автоматически.</CardDescription>
         </CardHeader>
         <CardFooter className="justify-center">

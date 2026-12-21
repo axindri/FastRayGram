@@ -1,4 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardMetric } from "@/components/CardMetric";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
 import type { UserStats } from "@/types";
 
 type UserStatsSummaryProps = {
@@ -6,30 +9,21 @@ type UserStatsSummaryProps = {
   loading?: boolean;
 };
 
-type StatItemProps = {
-  label: string;
-  value: number | null;
-  loading?: boolean;
-};
-
-function StatItem({ label, value, loading = false }: StatItemProps) {
-  return (
-    <p className="text-sm text-muted-foreground">
-      {label}: <span className="font-semibold text-foreground">{loading || value === null ? "—" : value}</span>
-    </p>
-  );
-}
-
 export function UserStatsSummary({ stats, loading = false }: UserStatsSummaryProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Статистика</CardTitle>
+        <CardDescription>Всего на сервере</CardDescription>
+        <CardTitle className="text-3xl tabular-nums">
+          {loading ? <Skeleton className="h-9 w-24" /> : stats?.total ?? "—"}
+        </CardTitle>
       </CardHeader>
-      <CardContent className="grid">
-        <StatItem label="Всего на сервере" value={stats?.total ?? null} loading={loading} />
-        <StatItem label="Пользователей" value={stats?.users ?? null} loading={loading} />
-        <StatItem label="Администраторов" value={stats?.admins ?? null} loading={loading} />
+      <CardContent className="flex flex-col gap-3">
+        <Separator />
+        <div className="grid grid-cols-2 gap-4">
+          <CardMetric label="Пользователи" value={stats?.users ?? "—"} loading={loading} />
+          <CardMetric label="Администраторы" value={stats?.admins ?? "—"} loading={loading} />
+        </div>
       </CardContent>
     </Card>
   );

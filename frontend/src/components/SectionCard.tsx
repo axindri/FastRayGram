@@ -1,29 +1,25 @@
 import type { ReactNode } from "react";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SectionCardProps = {
   title: ReactNode;
   hint?: ReactNode;
   extra?: ReactNode;
-  children: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
 };
 
-export function SectionCard({ title, hint, extra, children }: SectionCardProps) {
+export function SectionCard({ title, hint, extra, footer, children }: SectionCardProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        {hint ? (
-          typeof hint === "string" ? (
-            <CardDescription>{hint}</CardDescription>
-          ) : (
-            <div className="col-span-2 text-sm text-muted-foreground">{hint}</div>
-          )
-        ) : null}
+        {hint ? <CardDescription>{hint}</CardDescription> : null}
         {extra ? <CardAction>{extra}</CardAction> : null}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      {children ? <CardContent className="flex flex-col gap-3">{children}</CardContent> : null}
+      {footer ? <CardFooter className="flex-wrap gap-2">{footer}</CardFooter> : null}
     </Card>
   );
 }

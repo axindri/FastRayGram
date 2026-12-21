@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 import type { BannerColor } from "@/types";
 
 export const BANNER_STYLES: Record<BannerColor, string> = {
-  danger: "border-red-600/25 bg-error-bg text-error-text",
-  warning: "border-amber-600/25 bg-warning-bg text-warning-text",
+  danger: "border-error-text/25 bg-error-bg text-error-text",
+  warning: "border-warning-text/25 bg-warning-bg text-warning-text",
   info: "border-border bg-secondary text-secondary-foreground",
-  accent: "border-blue-600/25 bg-info-bg text-info-text",
+  accent: "border-info-text/25 bg-info-bg text-info-text",
 };
 
 export const BANNER_COLOR_OPTIONS: BannerColor[] = ["danger", "warning", "info", "accent"];

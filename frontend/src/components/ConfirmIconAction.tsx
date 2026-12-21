@@ -1,14 +1,9 @@
-import { Loader2 } from "lucide-react";
+import { ConfirmationContent } from "@/components/ConfirmationContent";
+import { Spinner } from "@/components/ui/spinner";
 import type { ReactNode } from "react";
 
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -41,23 +36,17 @@ export function ConfirmIconAction({
         <TooltipTrigger asChild>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="outline" size="icon-sm" aria-label={ariaLabel} disabled={disabled || loading}>
-              {loading ? <Loader2 className="animate-spin" /> : icon}
+              {loading ? <Spinner data-icon="inline-start" /> : icon}
             </Button>
           </AlertDialogTrigger>
         </TooltipTrigger>
         <TooltipContent side="top">{label}</TooltipContent>
       </Tooltip>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Нет</AlertDialogCancel>
-          <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={onConfirm}>
-            Да
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmationContent
+        title={title}
+        destructive={destructive}
+        onConfirm={onConfirm}
+      />
     </AlertDialog>
   );
 }

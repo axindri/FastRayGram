@@ -7,6 +7,7 @@ import {
   Palette,
   Receipt,
   Settings,
+  Shield,
   User,
   UserPlus,
   Users,
@@ -66,6 +67,17 @@ export const NAV_ITEMS: NavItem[] = [
       { path: "/users/xui", label: "XUI клиент", Icon: Wifi },
     ],
   },
+  {
+    path: "/security",
+    label: "Безопасность",
+    hint: "Одноразовые коды",
+    Icon: Shield,
+    section: "admin",
+    adminOnly: true,
+    children: [
+      { path: "/security/challenges", label: "Challenges", Icon: Key },
+    ],
+  },
   { path: "/registration", label: "Регистрация", hint: "Коды для новых пользователей", Icon: Key, section: "admin", adminOnly: true },
   {
     path: "/notifications",
@@ -82,10 +94,13 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: "/settings",
     label: "Настройки",
-    hint: "Оформление и параметры интерфейса",
+    hint: "Оформление и уведомления",
     Icon: Settings,
     section: "settings",
-    children: [{ path: "/settings/appearance", label: "Оформление", Icon: Palette }],
+    children: [
+      { path: "/settings/appearance", label: "Оформление", Icon: Palette },
+      { path: "/settings/notifications", label: "Уведомления", Icon: Bell },
+    ],
   },
 ];
 

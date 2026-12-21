@@ -1,15 +1,20 @@
-import { Loader2 } from "lucide-react";
+import { PageShell } from "@/components/PageShell";
+import { Spinner } from "@/components/ui/spinner";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { Eye, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
 import { buildRegistrationLink, createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/api";
 import { CopyableInput } from "@/components/CopyableInput";
 import { PaginatedList } from "@/components/PaginatedList";
-import { RegistrationCodeCard } from "@/components/RegistrationCodeCard";
+import { RegistrationCodeCard, RegistrationStatusBadge, RegistrationLimit } from "@/components/RegistrationCodeCard";
+import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { formatDate } from "@/utils/datetime";
 import { SectionCard } from "@/components/SectionCard";
 import { emptyPaginated } from "@/utils/pagination";
 import type { Paginated, RegistrationCode } from "@/types";
@@ -23,16 +28,22 @@ export function RegistrationPage() {
   const [createdLink, setCreatedLink] = useState("");
 
   const [codes, setCodes] = useState<Paginated<RegistrationCode>>(() => emptyPaginated());
-  const [codesLoading, setCodesLoading] = useState(false);
+  const [codesLoading, setCodesLoading] = useState(true);
+  const [listError, setListError] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [view, setView] = useState<ListViewMode>("table");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detail = codes.items.find((item) => item.id === detailId);
 
   const loadCodes = useCallback(
     async (page: number) => {
       setCodesLoading(true);
+      setListError(false);
 
       try {
         setCodes(await fetchRegistrationCodes(page, codes.limit));
       } catch {
+        setListError(true);
       } finally {
         setCodesLoading(false);
       }
@@ -49,16 +60,19 @@ export function RegistrationPage() {
 
     if (!validDays) {
       setValidDaysError("Введите срок");
+      toast.error("Введите срок");
       return;
     }
 
-    if (validDays < 1 || validDays > 365) {
+    if (!Number.isInteger(validDays) || validDays < 1 || validDays > 365) {
       setValidDaysError("От 1 до 365 дней");
+      toast.error("От 1 до 365 дней");
       return;
     }
 
-    if (maxRegistrations < 0 || maxRegistrations > 10000) {
+    if (!Number.isInteger(maxRegistrations) || maxRegistrations < 0 || maxRegistrations > 10000) {
       setMaxRegistrationsError("От 0 до 10000 (0 — без лимита)");
+      toast.error("От 0 до 10000 (0 — без лимита)");
       return;
     }
 
@@ -104,56 +118,89 @@ export function RegistrationPage() {
     }
   };
 
+  const renderCode = (item: RegistrationCode) => (
+    <RegistrationCodeCard key={item.id} item={item} onExtend={onExtend} onDisable={onDisable}
+      extendLoading={actionId === item.id} disableLoading={actionId === item.id} />
+  );
+
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6">
-          <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю">
-            <form className="flex flex-col gap-4" onSubmit={onCreate}>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="valid-days">Срок действия кода, дней</Label>
-                <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
-                {validDaysError ? <p className="text-sm text-destructive">{validDaysError}</p> : null}
-              </div>
+    <PageShell>
+      <SectionCard title="Создать код" hint="Сгенерируйте ссылку и отправьте её новому пользователю" footer={
+        <Button type="submit" form="create-registration-code" disabled={createLoading}>
+          {createLoading ? <Spinner data-icon="inline-start" /> : null}
+          Создать
+        </Button>
+      }>
+        <form id="create-registration-code" onSubmit={onCreate} noValidate>
+          <FieldGroup>
+            <Field data-invalid={Boolean(validDaysError)}>
+              <FieldLabel htmlFor="valid-days">Срок действия кода, дней</FieldLabel>
+              <Input id="valid-days" type="number" min={1} max={365} value={validDays} aria-invalid={Boolean(validDaysError)} onChange={(event) => setValidDays(Number(event.target.value))} />
+              {validDaysError ? <FieldError>{validDaysError}</FieldError> : null}
+            </Field>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="max-registrations">Макс. регистраций по коду</Label>
-                <Input
-                  id="max-registrations"
-                  type="number"
-                  min={0}
-                  max={10000}
-                  value={maxRegistrations}
-                  aria-invalid={Boolean(maxRegistrationsError)}
-                  onChange={(event) => setMaxRegistrations(Number(event.target.value))}
-                />
-                <p className="text-sm text-muted-foreground">0 — без ограничения</p>
-                {maxRegistrationsError ? <p className="text-sm text-destructive">{maxRegistrationsError}</p> : null}
-              </div>
+            <Field data-invalid={Boolean(maxRegistrationsError)}>
+              <FieldLabel htmlFor="max-registrations">Макс. регистраций по коду</FieldLabel>
+              <Input
+                id="max-registrations"
+                type="number"
+                min={0}
+                max={10000}
+                value={maxRegistrations}
+                aria-invalid={Boolean(maxRegistrationsError)}
+                onChange={(event) => setMaxRegistrations(Number(event.target.value))}
+              />
+              <FieldDescription>0 — без ограничения</FieldDescription>
+              {maxRegistrationsError ? <FieldError>{maxRegistrationsError}</FieldError> : null}
+            </Field>
+          </FieldGroup>
+        </form>
 
-              <Button type="submit" disabled={createLoading}>
-                {createLoading ? <Loader2 className="animate-spin" /> : null}
-                Создать
-              </Button>
-            </form>
+        {createdLink ? <CopyableInput label="Ссылка для регистрации" value={createdLink} /> : null}
+      </SectionCard>
 
-            {createdLink ? <CopyableInput label="Ссылка для регистрации" value={createdLink} /> : null}
-          </SectionCard>
-
-          <div>
-            <PaginatedList
-              page={codes.page}
-              pages={codes.pages}
-              total={codes.total}
-              loading={codesLoading}
-              empty={!codes.items.length}
-              emptyDescription="Кодов пока нет"
-              entity="кодов"
-              onPageChange={(page) => void loadCodes(page)}
-            >
-              {codes.items.map((item) => (
-                <RegistrationCodeCard key={item.id} item={item} onExtend={onExtend} onDisable={onDisable} extendLoading={actionId === item.id} disableLoading={actionId === item.id} />
-              ))}
-            </PaginatedList>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button size="sm" variant="outline" disabled={codesLoading} onClick={() => void loadCodes(codes.page)}>
+            {codesLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Обновить
+          </Button>
+          <ListViewToggle value={view} onChange={setView} />
+        </div>
+        <PaginatedList
+          page={codes.page}
+          pages={codes.pages}
+          total={codes.total}
+          loading={codesLoading}
+          error={listError}
+          onRetry={() => void loadCodes(codes.page)}
+          empty={!codes.items.length}
+          emptyDescription="Кодов пока нет"
+          entity="кодов"
+          onPageChange={(page) => void loadCodes(page)}
+        >
+          <ResponsiveDataList items={codes.items} rowKey={(item) => item.id} label="Коды регистрации" view={view}
+            renderCard={renderCode}
+            columns={[
+              { label: "Код", render: (item) => <span className="block max-w-48 truncate font-medium" title={item.code}>{item.code}</span> },
+              { label: "Статус", render: (item) => <RegistrationStatusBadge item={item} /> },
+              { label: "Регистраций", render: (item) => <RegistrationLimit item={item} /> },
+              { label: "Действует до", render: (item) => formatDate(item.expires_at) },
+              { label: "Создан", render: (item) => formatDate(item.created_at) },
+              { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailId(item.id)}><Eye data-icon="inline-start" /> Открыть</Button> },
+            ]} />
+        </PaginatedList>
+      </div>
+      <Sheet open={Boolean(detail)} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
+        <SheetContent className="w-full sm:max-w-xl">
+          <SheetHeader className="pr-12">
+            <SheetTitle>Код регистрации</SheetTitle>
+            <SheetDescription>Ссылка, срок действия и лимит регистраций.</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+            {detail ? renderCode(detail) : null}
           </div>
-    </div>
+        </SheetContent>
+      </Sheet>
+    </PageShell>
   );
 }
