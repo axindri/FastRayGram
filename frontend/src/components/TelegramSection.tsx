@@ -6,8 +6,8 @@ import { useAuth } from "@/auth";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 
@@ -64,7 +64,7 @@ export function TelegramSection() {
         ) : null}
         {!user.telegram_verified && botUrl ? (
           <form
-            className="flex max-w-lg flex-col items-start gap-3"
+            className="flex max-w-sm flex-col items-start gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               void submit("link");
@@ -75,11 +75,10 @@ export function TelegramSection() {
             </Button>
             <Label htmlFor="telegram-code">Вставьте сюда сообщение, полученное от Telegram-бота.</Label>
             <div className="relative w-full">
-              <Textarea
+              <Input
                 id="telegram-code"
-                className="resize-none pr-10"
+                className="h-9 pr-10"
                 autoComplete="off"
-                spellCheck={false}
                 maxLength={512}
                 value={code}
                 disabled={busy}
@@ -88,7 +87,7 @@ export function TelegramSection() {
               {code ? (
                 <button
                   type="button"
-                  className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+                  className="absolute right-1 top-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
                   aria-label="Очистить код"
                   disabled={busy}
                   onClick={() => setCode("")}
