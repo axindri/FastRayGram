@@ -7,7 +7,8 @@ import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions }
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
-import { ChevronRight, FileText, MessageCircle, RefreshCw, Wallet } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown, ChevronRight, BookOpen, FileText, MessageCircle, RefreshCw, Send, Wallet } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -72,6 +73,19 @@ function toPaymentConfig(config: AppConfig): PaymentConfig | null {
   }
 
   return { dayPrice, minDays, maxDays, minAmount, maxAmount, currency, decimalPlaces };
+}
+
+function getUsedTrafficBytes(client: unknown): number {
+  if (!client || typeof client !== "object") return 0;
+  const c = client as Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+  // Если API отдаёт явное поле «использовано» — берём его
+  const explicit = n(c.traffic_used) || n(c.used_traffic) || n(c.usedTraffic) || n(c.trafficUsed);
+  if (explicit > 0) return explicit;
+
+  // Иначе — стандартные поля XUI: up + down
+  return n(c.up) + n(c.down) + n(c.upload) + n(c.download);
 }
 
 function QuickLinkButton({ path, label, hint, Icon }: { path: string; label: string; hint: string; Icon: NavItem["Icon"] }) {
@@ -153,6 +167,7 @@ export function ProfilePage() {
   const [xuiError, setXuiError] = useState(false);
   const [profileError, setProfileError] = useState(false);
   const [createdInvoice, setCreatedInvoice] = useState<Invoice | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const xuiRequest = useRef(0);
 
   const dayPrice = paymentConfig?.dayPrice ?? 0;
@@ -207,6 +222,7 @@ export function ProfilePage() {
     setXuiClient(null);
     setXuiLoaded(false);
     setXuiError(false);
+    setGuideOpen(false);
     setCreatedInvoice(null);
     if (user && user.role !== "superuser") void loadXuiClient();
     return () => { xuiRequest.current++; };
@@ -215,6 +231,8 @@ export function ProfilePage() {
   useEffect(() => {
     if (minDays > 0 && minDays <= maxDays) setDays(minDays);
   }, [minDays, maxDays]);
+
+  const hasUsedTraffic = useMemo(() => getUsedTrafficBytes(xuiClient) > 0, [xuiClient]);
 
   if (!user) {
     return null;
@@ -287,6 +305,55 @@ export function ProfilePage() {
             <SubscriptionNotFound />
           ) : null}
 
+          {!user.telegram_verified ? (
+            <SectionCard
+              title={<CardTitleWithIcon icon={MessageCircle}>Подключите уведомления</CardTitleWithIcon>}
+              hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
+              footer={
+                <Button asChild className="bg-[#0B78A8] text-white hover:bg-[#08658E] focus-visible:ring-[#0B78A8]/40">
+                  <Link to="/settings/notifications">
+                    <Send data-icon="inline-start" />
+                    Привязать Telegram
+                  </Link>
+                </Button>
+              }
+            />
+          ) : null}
+
+          {xuiClient ? (
+            hasUsedTraffic ? (
+              <Collapsible open={guideOpen} onOpenChange={setGuideOpen}>
+                {!guideOpen ? (
+                  <CollapsibleTrigger asChild>
+                    <button
+                      type="button"
+                      className="group flex w-full items-center justify-between gap-4 rounded-xl border bg-card px-6 py-4 text-left text-card-foreground shadow-sm transition-colors hover:bg-accent/50"
+                    >
+                      <span className="flex items-center gap-2">
+                        <BookOpen className="size-4 shrink-0 text-muted-foreground" />
+                        Инструкция по подключению
+                      </span>
+                      <ChevronDown className="size-4 shrink-0" />
+                    </button>
+                  </CollapsibleTrigger>
+                ) : null}
+                <CollapsibleContent>
+                  <ProfileGuideCard client={xuiClient} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3 w-full"
+                    onClick={() => setGuideOpen(false)}
+                  >
+                    Скрыть инструкцию
+                  </Button>
+                </CollapsibleContent>
+              </Collapsible>
+            ) : (
+              <ProfileGuideCard client={xuiClient} />
+            )
+          ) : null}
+
           {showPaymentBlock && paymentConfig ? (
             <Card>
               <CardHeader>
@@ -349,18 +416,6 @@ export function ProfilePage() {
               extra={<Button variant="outline" size="sm" disabled={profileLoading} onClick={() => void loadProfile()}>{profileLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Обновить</Button>}>
               {activeInvoices.map((item) => <InvoiceCard key={item.id} item={item} access="user" paymentBlocked={paymentsDisabled} canRenew={canRenew} currency={currency || undefined} decimalPlaces={paymentConfig?.decimalPlaces} />)}
             </SectionCard>
-          ) : null}
-          {xuiClient ? <ProfileGuideCard client={xuiClient} /> : null}
-          {!user.telegram_verified ? (
-            <SectionCard
-              title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
-              hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
-              footer={
-                <Button asChild className="bg-[#0B78A8] text-white hover:bg-[#08658E] focus-visible:ring-[#0B78A8]/40">
-                  <Link to="/settings/notifications">Настроить уведомления</Link>
-                </Button>
-              }
-            />
           ) : null}
         </>
       ) : null}
