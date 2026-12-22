@@ -162,12 +162,18 @@ export function UserCard({
     <Container className={unframed ? "flex min-w-0 flex-col gap-3" : undefined}>
       <CardHeader className={unframed ? "px-0" : undefined}>
         <CardTitle className="flex items-center gap-2"><UserAvatar username={user.username} /><span className="min-w-0 wrap-break-word">{user.username}</span></CardTitle>
-        {onDelete && user.role !== "superuser" ? (
-          <CardAction>
-            <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive" aria-label={`Удалить ${user.username}`}
-              disabled={editing || isActionLoading} onClick={() => setPendingConfirm("delete")}>
-              <Trash2 aria-hidden />
-            </Button>
+        {user.role !== "superuser" && (onDelete || onRefreshLink || onUpdateRole || onUpdateMark || onUpdateTelegram) ? (
+          <CardAction className="flex items-center gap-2">
+            <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
+              onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
+              onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
+              disabled={editing} onAction={handleAction} iconOnly />
+            {onDelete ? (
+              <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive" aria-label={`Удалить ${user.username}`}
+                disabled={editing || isActionLoading} onClick={() => setPendingConfirm("delete")}>
+                <Trash2 aria-hidden />
+              </Button>
+            ) : null}
           </CardAction>
         ) : null}
 
@@ -272,20 +278,14 @@ export function UserCard({
             Отмена
           </Button>
         </CardFooter>
-      ) : editMode === "none" ? (
+      ) : editMode === "none" && (onView || authLink) ? (
         <CardFooter className={cn("flex-col items-stretch gap-3", unframed && "px-0")}>
-          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} /> : null}
-          <div className="flex flex-wrap items-center gap-2">
-            {onView ? (
-              <Button variant="outline" size="sm" disabled={isActionLoading} onClick={() => onView(user)}>
-                <Eye data-icon="inline-start" /> Детально
-              </Button>
-            ) : null}
-            <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
-              onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
-              onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
-              disabled={editing} onAction={handleAction} />
-          </div>
+          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} buttonVariant="icon" /> : null}
+          {onView ? (
+            <Button variant="outline" size="sm" className="self-start" disabled={isActionLoading} onClick={() => onView(user)}>
+              <Eye data-icon="inline-start" /> Детально
+            </Button>
+          ) : null}
         </CardFooter>
       ) : null}
     </Container>

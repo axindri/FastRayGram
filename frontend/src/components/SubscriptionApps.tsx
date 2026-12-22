@@ -104,12 +104,12 @@ function AppIcon({ app }: { app: SubscriptionApp }) {
 
 function AppRow({ app }: { app: SubscriptionApp }) {
   return (
-    <Item variant="outline" size="sm" className="min-w-0">
-      <ItemMedia><AppIcon app={app} /></ItemMedia>
-      <ItemContent className="min-w-0 basis-24">
-        <ItemTitle className="max-w-full wrap-break-word">{app.name}</ItemTitle>
-      </ItemContent>
-      <ItemActions className="ml-auto">
+    <Item variant="outline" size="sm" className="min-w-0 flex-col items-stretch lg:flex-row lg:items-center">
+      <div className="flex w-full min-w-0 items-center gap-2.5 lg:flex-1">
+        <ItemMedia><AppIcon app={app} /></ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full wrap-break-word">{app.name}</ItemTitle>
+        </ItemContent>
         <HintTooltip label={`О приложении ${app.name}`} title={
           <div className="flex flex-col gap-2">
             <p className="font-medium">{app.name}</p>
@@ -125,7 +125,9 @@ function AppRow({ app }: { app: SubscriptionApp }) {
             </a>
           </div>
         } />
-        <Button asChild variant="outline">
+      </div>
+      <ItemActions className="w-full lg:ml-auto lg:w-auto">
+        <Button asChild variant="outline" className="w-full lg:w-auto">
           <a href={app.url}>Добавить</a>
         </Button>
       </ItemActions>

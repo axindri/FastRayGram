@@ -86,9 +86,6 @@ export const FLOW_OPTIONS = [
   { value: "xtls-rprx-vision", label: "xtls-rprx-vision" },
 ] as const;
 
-export const LIMIT_IP_HINT =
-  "Ограничение на число одновременных IP-адресов. Один IP могут использовать несколько устройств.";
-
 export const RENEW_HINT =
   "Продлить подписку можно заранее. Оплаченные дни добавляются к оставшемуся сроку.";
 

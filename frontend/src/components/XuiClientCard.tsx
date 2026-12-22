@@ -26,7 +26,6 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { SubscriptionApps } from "@/components/SubscriptionApps";
 import type { ExpiryBadgeColor, UserConfirmation } from "@/enums";
-import { LIMIT_IP_HINT } from "@/constants";
 
 type XuiUpdatePayload = {
   expiry_time_days: number;
@@ -312,12 +311,7 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
             <UsageProgress label="Трафик" used={client.used_traffic / 1024 ** 3} limit={client.total_gb} inline>
               {formatTraffic(client.used_traffic, client.total_gb)}
             </UsageProgress>
-            {!isAdmin ? (
-              <div className="flex flex-col gap-1">
-                <DetailValue label="Лимит IP">{formatLimitIps(client.limit_ips)}</DetailValue>
-                <p className="text-sm text-muted-foreground">{LIMIT_IP_HINT}</p>
-              </div>
-            ) : null}
+            {!isAdmin ? <DetailValue label="Лимит IP">{formatLimitIps(client.limit_ips)}</DetailValue> : null}
             {includeExpiryDate ? (
               <DetailValue label="Действует до">{formatDate(client.expiry_datetime)}</DetailValue>
             ) : null}

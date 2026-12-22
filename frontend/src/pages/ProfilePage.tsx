@@ -356,7 +356,7 @@ export function ProfilePage() {
               title={<CardTitleWithIcon icon={MessageCircle}>Подключите Telegram</CardTitleWithIcon>}
               hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
               footer={
-                <Button asChild>
+                <Button asChild className="bg-[#0B78A8] text-white hover:bg-[#08658E] focus-visible:ring-[#0B78A8]/40">
                   <Link to="/settings/notifications">Настроить уведомления</Link>
                 </Button>
               }
