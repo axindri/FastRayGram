@@ -26,6 +26,7 @@ frontend/src/
 ```
 
 - The stack consists of React 19, TypeScript, Vite, Tailwind CSS 4, shadcn new-york, Radix UI, selected Base UI components (Combobox), Lucide, and Sonner. Review `components.json`, `package.json`, and the installed source before making changes.
+- Build artifacts belong in `frontend/dist/`. The frontend Dockerfile serves those artifacts through the nginx configuration in `deploy/nginx/`.
 - Pages compose interface blocks and manage their route state. Place API calls and business rules in `features/<domain>/api.ts` and `model.ts`. Use `request` from `shared/api/client.ts` for API calls with shared token and error handling. New domain types may live alongside the domain API. Shared contracts belong in `types.ts`.
 - Use the `@/` alias. UI primitives must remain independent of business logic, routing, and API calls. Domain modules must not import pages. Implement recurring blocks through composition and typed props for roles, available actions, status, and data.
 - Preserve existing routes, API contracts, field constraints, and roles. Pages must handle current API states, including errors and missing data.

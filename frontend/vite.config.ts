@@ -21,8 +21,4 @@ export default defineConfig({
       "/api": apiProxy,
     },
   },
-  build: {
-    outDir: "../src/static/dist",
-    emptyOutDir: true,
-  },
 });

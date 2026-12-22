@@ -3,7 +3,8 @@
 MODE ?= prod
 
 ifeq ($(MODE),dev)
-  COMPOSE_FILE := docker-compose.dev.yml
+  COMPOSE_FILE := deploy/docker-compose.dev.yml
+  COMPOSE_PROJECT_DIR := --project-directory .
 else ifeq ($(MODE),bot)
   COMPOSE_FILE := bot/docker-compose.yml
   COMPOSE_ENV := --env-file bot/.env
@@ -11,7 +12,7 @@ else
   COMPOSE_FILE := docker-compose.yml
 endif
 
-COMPOSE := docker compose $(COMPOSE_ENV) -f $(COMPOSE_FILE)
+COMPOSE := docker compose $(COMPOSE_PROJECT_DIR) $(COMPOSE_ENV) -f $(COMPOSE_FILE)
 
 .PHONY: help update restart stop start build pull start-logs
 

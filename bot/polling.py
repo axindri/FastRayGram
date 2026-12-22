@@ -5,11 +5,11 @@ import httpx
 from asyncpg import InterfaceError, PostgresError
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.app.security.service.telegram import CODE_TTL, issue_challenge
+from backend.core.logger import logger
+from backend.database.session import SessionLocal
 from bot.client import BotError, call
 from bot.config import bot_settings
-from src.app.security.service.telegram import CODE_TTL, issue_challenge
-from src.core.logger import logger
-from src.database.session import SessionLocal
 
 
 async def handle_message(client: httpx.AsyncClient, message: dict) -> None:

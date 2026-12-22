@@ -5,14 +5,14 @@ from asyncpg import InterfaceError, PostgresError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.notifications.crud import notifications as notifications_crud
+from backend.app.notifications.crud import reminders as reminders_crud
+from backend.app.security.crud import challenges as challenges_crud
+from backend.core.logger import logger
+from backend.database.clock import database_now
+from backend.database.session import SessionLocal
 from bot.client import BotError, call
 from bot.config import bot_settings
-from src.app.notifications.crud import notifications as notifications_crud
-from src.app.notifications.crud import reminders as reminders_crud
-from src.app.security.crud import challenges as challenges_crud
-from src.core.logger import logger
-from src.database.clock import database_now
-from src.database.session import SessionLocal
 
 
 async def deliver_one(db: AsyncSession, client: httpx.AsyncClient) -> bool:

@@ -58,7 +58,7 @@ services:
       retries: 6
     build:
       context: .
-      dockerfile: docker/Dockerfile
+      dockerfile: backend/Dockerfile
     container_name: frg-app
     ports:
       # API only on localhost — external traffic must go through nginx (rate limit).
@@ -78,7 +78,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: docker/Dockerfile.frontend
+      dockerfile: frontend/Dockerfile
     container_name: frg-frontend
     ports:
       - "${FRONTEND_PORT:-80}:80"
@@ -97,7 +97,7 @@ services:
       APP_URL: http://app:8000
       CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-30}
     volumes:
-      - ./docker/payment-worker.sh:/payment-worker.sh:ro
+      - ./deploy/workers/payment-worker.sh:/payment-worker.sh:ro
     entrypoint: ["/bin/sh", "/payment-worker.sh"]
     depends_on:
       app:

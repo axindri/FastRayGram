@@ -105,9 +105,21 @@ ssh -NT -L 127.0.0.1:15432:127.0.0.1:5432 user@main-server
 
 При обновлении основного стека через `make restart` старый контейнер бота будет удалён. На один токен запускайте один экземпляр.
 
+## Project structure
+
+```
+backend/     FastAPI, Python dependencies and backend Dockerfiles
+frontend/    React application and frontend Dockerfile
+bot/         Standalone Telegram services and Compose
+deploy/      Development Compose, proxy and worker configuration
+database/    Persistent PostgreSQL data
+migrations/  Local SQL migrations
+docs/        Documentation and contribution guidelines
+```
+
 ## Docs
 
-- [Contributing](CONTRIBUTING.md) — локальный запуск и PR
+- [Contributing](docs/CONTRIBUTING.md) — локальный запуск и PR
 
 ## License
 

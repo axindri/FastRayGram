@@ -6,12 +6,12 @@ import time
 
 import httpx
 
+from backend.core.logger import logger
+from backend.database.session import engine
 from bot.client import wait_for_identity
 from bot.config import bot_settings
 from bot.delivery import deliver_notifications
 from bot.polling import poll
-from src.core.logger import logger
-from src.database.session import engine
 
 
 async def main() -> None:

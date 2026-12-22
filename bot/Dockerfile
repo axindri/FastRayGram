@@ -10,10 +10,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml uv.lock ./
+COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-COPY src/ ./src/
-COPY bot/main.py bot/subscription.py bot/config.py bot/client.py bot/polling.py bot/delivery.py ./bot/
+COPY backend/ ./backend/
+COPY bot/*.py ./bot/
 
 CMD [".venv/bin/python", "-m", "bot.main"]
