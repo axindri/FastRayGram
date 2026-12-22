@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 
-from backend.core.logger import logger
+from app.logger import logger
 
 
 class BotError(Exception):

@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends
 
 from backend.app.accounts.api import admin_registration, admin_users, register, user
 from backend.app.billing.api import admin_invoices, hosting
-from backend.app.notifications.api import admin_notifications
-from backend.app.security.api import admin_security, telegram
+from backend.app.notifications.api import admin_notifications, telegram_service as telegram_notifications
+from backend.app.security.api import admin_security, telegram, telegram_service as telegram_security
 from backend.app.subscriptions.api import xui
 from backend.app.system.api import admin_banners, admin_links, banners, root
-from backend.core.deps import require_roles
+from backend.core.deps import require_roles, require_telegram_service
 from backend.core.enums import Role
 
 admin_router = APIRouter(prefix="/admin", dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])
@@ -27,3 +27,11 @@ api_router.include_router(admin_router)
 api_router.include_router(user.router)
 api_router.include_router(xui.router)
 api_router.include_router(hosting.router)
+
+
+telegram_service_router = APIRouter(
+    prefix="/telegram-service", tags=["telegram-service"], dependencies=[Depends(require_telegram_service)]
+)
+telegram_service_router.include_router(telegram_security.router)
+telegram_service_router.include_router(telegram_notifications.router)
+api_router.include_router(telegram_service_router)

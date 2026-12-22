@@ -24,6 +24,7 @@ async def list_invoices(
     invoice_id: int | None = Query(default=None, ge=1),
     id: int | None = Query(default=None, ge=1),
     username: str | None = Query(default=None, max_length=USERNAME_MAX_LENGTH),
+    search: str | None = Query(default=None, max_length=USERNAME_MAX_LENGTH),
     status: InvoiceStatus | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
     invoice_service: InvoiceService = Depends(get_invoice_service),
@@ -36,6 +37,7 @@ async def list_invoices(
         invoice_id=invoice_id,
         invoice_db_id=id,
         username=username,
+        search=search,
         status=status,
     )
     return build_paginated_response(items, total, page, limit)

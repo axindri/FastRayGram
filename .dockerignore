@@ -25,3 +25,4 @@ migrations/
 **/.env
 **/.env.*
 !**/.env.example
+telegram/

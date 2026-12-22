@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
 import { CountedField } from "@/components/CountedField";
 import { PageShell } from "@/components/PageShell";
+import { TableIconAction } from "@/components/TableIconAction";
 import { Eye, RefreshCw, UserRound, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -288,8 +289,8 @@ export function NotificationsPage() {
                 { label: "Пользователь", render: (group) => <div className="flex items-center gap-2"><UserAvatar username={group.username} /><div className="min-w-0"><p className="max-w-32 truncate font-medium" title={group.username}>{group.username || `ID ${group.user_id}`}</p><p className="text-xs text-muted-foreground">ID {group.user_id}</p></div></div> },
                 { label: "Сообщений", render: (group) => group.notifications.length },
                 { label: "Последнее сообщение", render: (group) => <div className="max-w-48"><p className="truncate font-medium" title={group.notifications[0]?.title}>{group.notifications[0]?.title || "—"}</p><p className="text-xs text-muted-foreground">{formatDate(group.latest_created_at)}</p></div> },
-                { label: "Telegram (последнее)", render: (group) => group.notifications[0] ? <TelegramDelivery item={group.notifications[0]} compact /> : "—" },
-                { label: "Действия", align: "right", render: (group) => <Button size="sm" variant="outline" onClick={() => setDetailId(group.user_id)}><Eye data-icon="inline-start" /> Открыть</Button> },
+                { label: "Telegram", render: (group) => group.notifications[0] ? <TelegramDelivery item={group.notifications[0]} compact /> : "—" },
+                { label: "Действия", align: "right", render: (group) => <TableIconAction label={`Открыть уведомления ${group.username || `ID ${group.user_id}`}`} icon={<Eye aria-hidden />} onClick={() => setDetailId(group.user_id)} /> },
               ]} />
           </PaginatedList>
         </TabsContent>

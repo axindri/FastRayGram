@@ -9,6 +9,7 @@ export type InvoiceListFilters = {
   invoiceId?: number;
   id?: number;
   username?: string;
+  search?: string;
 };
 
 export async function createInvoice(amount: number): Promise<Invoice> {
@@ -46,6 +47,9 @@ export async function fetchInvoices(page = 1, limit = 3, filters?: InvoiceListFi
 
   if (filters?.username?.trim()) {
     params.set("username", filters.username.trim());
+  }
+  if (filters?.search?.trim()) {
+    params.set("search", filters.search.trim());
   }
 
   if (filters?.status) params.set("status", filters.status);

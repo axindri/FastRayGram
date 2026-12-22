@@ -37,9 +37,10 @@ class AppSettings(BaseModel):
     port: int = Field(default=8000)
     debug: bool = Field(default=False)
     request_timeout: int = Field(default=10)
-    jwt_secret: str = Field(default="jwt_secret")
+    jwt_secret: str
     jwt_exp_days: int = Field(default=365)
-    superuser_token: str = Field(default="superuser_token")
+    superuser_token: str
+    telegram_service_token: str = ""
     decimal_places: int = Field(default=2)
 
     default_expiry_time_days: int = Field(default=30)
@@ -50,7 +51,7 @@ class AppSettings(BaseModel):
     default_limit_ips: int = Field(default=5)
     default_flow: str = Field(default="xtls-rprx-vision")
 
-    boosty_url: str = Field(default="http://localhost")
+    boosty_url: str = Field(default="")
     github_url: str = Field(default="https://github.com/axindri/FastRayGram")
     help_url: str = Field(default="")
     telegram_bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
@@ -67,7 +68,7 @@ class DatabaseSettings(BaseModel):
     host: str = Field(default="localhost")
     port: int = Field(default=5432)
     user: str = Field(default="fastraygram")
-    password: str = Field(default="change-me")
+    password: str
     db: str = Field(default="fastraygram")
     ssl_mode: DatabaseSSLMode = DatabaseSSLMode.DISABLE
 
@@ -80,15 +81,15 @@ class DatabaseSettings(BaseModel):
 
 
 class XuiPanelSettings(BaseModel):
-    url: str = Field(default="http://localhost:8080/AbCd")
-    sub_url: str = Field(default="http://localhost:8080/sub")
-    api_key: str = Field(default="xui_api_key")
+    url: str
+    sub_url: str
+    api_key: str
 
 
 class HostingSettings(BaseModel):
-    token: str = Field(default="")
-    base_url: str = Field(default="https://my.aeza.net/api/v2")
-    servers_url: str = Field(default="https://my.aeza.net/services")
+    token: str
+    base_url: str
+    servers_url: str
 
 
 class Settings(BaseSettings):

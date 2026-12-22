@@ -63,7 +63,7 @@ uv run --project backend python -m uvicorn backend.main:app --reload --reload-di
 │   ├── common/
 │   ├── core/
 │   └── database/
-├── bot/               # Telegram bot and standalone Compose
+├── telegram/          # Independent Telegram project
 ├── frontend/          # React SPA and Dockerfile
 ├── deploy/            # dev Compose, nginx, PostgreSQL, payment worker
 ├── database/          # persistent PostgreSQL data

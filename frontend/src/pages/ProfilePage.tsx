@@ -1,5 +1,4 @@
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RequestError } from "@/components/RequestError";
 import { CardMetric } from "@/components/CardMetric";
@@ -24,7 +23,6 @@ import { RENEW_HINT } from "@/constants";
 import { useAuth } from "@/auth";
 import { AsyncListState } from "@/components/AsyncListState";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
-import { HintTooltip } from "@/components/HintTooltip";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
 import { ProfileGuideCard, ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
@@ -232,7 +230,6 @@ export function ProfilePage() {
   const canRenew = xuiClient ? canRenewSubscription(xuiClient.expiry_datetime) : false;
   const showPaymentBlock = Boolean(paymentConfig) && canRenew && !hasActiveInvoice && minDays <= maxDays;
   const validDays = Number.isSafeInteger(days) && days >= minDays && days <= maxDays;
-  const dayPresets = [7, 30, 90, 180, 365].filter((value) => value >= minDays && value <= maxDays);
 
   const onDaysChange = (nextDays: number) => {
     setDays(nextDays);
@@ -296,7 +293,7 @@ export function ProfilePage() {
                 <CardTitle>
                   <CardTitleWithIcon icon={Wallet}>Новый счёт</CardTitleWithIcon>
                 </CardTitle>
-                <CardDescription>Выберите срок продления подписки</CardDescription>
+                <CardDescription>{RENEW_HINT}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form id="profile-payment-form" onSubmit={onCreatePayment} noValidate>
@@ -305,19 +302,13 @@ export function ProfilePage() {
                     <Separator />
                     <Field data-invalid={Boolean(daysError)}>
                       <FieldLabel htmlFor="payment-days-input">Срок подписки</FieldLabel>
-                      {dayPresets.length > 1 ? (
-                        <ToggleGroup type="single" variant="outline" spacing={2} value={String(days)}
-                          aria-label="Готовые сроки подписки" className="flex-wrap"
-                          disabled={paymentsDisabled || paymentLoading}
-                          onValueChange={(next) => { if (next) onDaysChange(Number(next)); }}>
-                          {dayPresets.map((value) => <ToggleGroupItem key={value} value={String(value)}>{value} дн.</ToggleGroupItem>)}
-                        </ToggleGroup>
-                      ) : null}
-                      <InputGroup className="max-w-40">
+                      <InputGroup className="max-w-fit">
                         <InputGroupInput
                           id="payment-days-input" name="days" type="number" inputMode="numeric"
                           min={minDays} max={maxDays} step={1}
                           value={days || ""} autoComplete="off"
+                          className="flex-initial tabular-nums"
+                          style={{ width: `calc(${Math.max(1, String(days || "").length)}ch + 2.25rem)` }}
                           disabled={paymentsDisabled || paymentLoading}
                           aria-invalid={Boolean(daysError)}
                           aria-describedby={daysError ? "payment-days-error" : undefined}
@@ -377,11 +368,7 @@ export function ProfilePage() {
       {user.role !== "superuser" ? (
         <SectionCard
           title={<CardTitleWithIcon icon={FileText}>История счетов</CardTitleWithIcon>}
-          hint={
-            <span className="inline-flex flex-wrap items-center gap-1">
-              Оплаченные и отменённые счета <HintTooltip title={RENEW_HINT} />
-            </span>
-          }
+          hint="Оплаченные и отменённые счета"
           extra={
             <Button type="button" variant="outline" size="sm" disabled={profileLoading} onClick={() => void loadProfile()}>
               {profileLoading ? <Spinner data-icon="inline-start" /> : <RefreshCw />}

@@ -21,6 +21,20 @@ async def init_db() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    required = {
+        "APP__JWT_SECRET": settings.app.jwt_secret,
+        "APP__SUPERUSER_TOKEN": settings.app.superuser_token,
+        "DB__PASSWORD": settings.database.password,
+        "XUI__URL": settings.xui.url,
+        "XUI__API_KEY": settings.xui.api_key,
+        "XUI__SUB_URL": settings.xui.sub_url,
+        "HOSTING__TOKEN": settings.hosting.token,
+        "HOSTING__BASE_URL": settings.hosting.base_url,
+        "HOSTING__SERVERS_URL": settings.hosting.servers_url,
+    }
+    missing = [name for name, value in required.items() if not value.strip()]
+    if missing:
+        raise RuntimeError(f"Missing required environment variables: {', '.join(missing)}")
     FastAPICache.init(
         InMemoryBackend(),
         prefix=settings.cache.namespace,
@@ -43,18 +57,13 @@ register_exception_handlers(app)
 
 app.include_router(api_router)
 
-init_msg = """
+init_msg = f"""
 =========================
-Fast Ray Gram API v%s
+Fast Ray Gram API v{settings.app.version}
 =========================
-Debug: %s
-Host: %s Port: %s
-""" % (
-    settings.app.version,
-    settings.app.debug,
-    settings.app.host,
-    settings.app.port,
-)
+Debug: {settings.app.debug}
+Host: {settings.app.host} Port: {settings.app.port}
+"""
 
 logger.info(init_msg)
 

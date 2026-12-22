@@ -20,11 +20,9 @@ x-postgres: &postgres
   container_name: fast-ray-gram-postgres
   ports:
     - "${DB__PORT:-5432}:5432"
-  env_file:
-    - .env
   environment:
     POSTGRES_USER: ${DB__USER:-fastraygram}
-    POSTGRES_PASSWORD: ${DB__PASSWORD:-change-me}
+    POSTGRES_PASSWORD: ${DB__PASSWORD}
     POSTGRES_DB: ${DB__DB:-fastraygram}
   volumes:
     - ./database/postgres:/var/lib/postgresql/data
@@ -58,10 +56,7 @@ services:
     env_file:
       - .env
     environment:
-      APP__HOST: 0.0.0.0
-      APP__PORT: 8000
       DB__HOST: postgres
-      DB__PORT: 5432
     volumes:
       - ./backend:/app/backend
     depends_on:
@@ -83,9 +78,8 @@ services:
   payment-worker:
     image: curlimages/curl:8.12.1
     container_name: fast-ray-gram-payment-worker
-    env_file:
-      - .env
     environment:
+      APP__SUPERUSER_TOKEN: ${APP__SUPERUSER_TOKEN}
       APP_URL: http://app:8000
       CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-30}
     volumes:

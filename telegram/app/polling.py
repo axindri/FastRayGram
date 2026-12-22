@@ -2,17 +2,13 @@ import asyncio
 from urllib.parse import urlencode
 
 import httpx
-from asyncpg import InterfaceError, PostgresError
-from sqlalchemy.exc import SQLAlchemyError
-
-from backend.app.security.service.telegram import CODE_TTL, issue_challenge
-from backend.core.logger import logger
-from backend.database.session import SessionLocal
-from bot.client import BotError, call
-from bot.config import bot_settings
+from app.api import ApiError, request
+from app.client import BotError, call
+from app.config import settings
+from app.logger import logger
 
 
-async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
+async def handle_message(client: httpx.AsyncClient, api: httpx.AsyncClient, message: dict) -> None:
     sender = message.get("from", {})
     chat = message.get("chat", {})
     telegram_id = sender.get("id")
@@ -21,21 +17,20 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
 
     parts = message.get("text", "").split(maxsplit=1)
     command = parts[0].lower() if parts else ""
-    if command in ("/start", f"/start@{bot_settings.bot_username.lower()}"):
-        web_app_url = bot_settings.web_app_url.strip().rstrip("/")
-        if not web_app_url:
+    if command in ("/start", f"/start@{settings.bot_username.lower()}"):
+        website_url = settings.website_url.strip().rstrip("/")
+        if not website_url:
             await call(client, "sendMessage", chat_id=telegram_id, text="Привязка Telegram временно недоступна.")
             return
 
-        async with SessionLocal() as db:
-            code = await issue_challenge(db, telegram_id, sender.get("username"))
-        query = urlencode({"telegram_code": code})
-        link_url = f"{web_app_url}/settings/notifications?{query}"
+        challenge = await request(api, "POST", "challenges", json={"telegram_id": telegram_id, "username": sender.get("username")})
+        query = urlencode({"telegram_code": challenge["code"]})
+        link_url = f"{website_url}/settings/notifications?{query}"
         link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
         text = (
             "📲 Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
             f"🔗 [Привязать Telegram]({link_url})\n\n"
-            f"⏳ Ссылка действует *{int(CODE_TTL.total_seconds() / 60)} минут*\\."
+            f"⏳ Ссылка действует *{challenge['ttl_seconds'] // 60} минут*\\."
         )
         await call(
             client,
@@ -46,14 +41,14 @@ async def handle_message(client: httpx.AsyncClient, message: dict) -> None:
             link_preview_options={"is_disabled": True},
         )
         return
-    elif command in ("/id", f"/id@{bot_settings.bot_username.lower()}"):
+    elif command in ("/id", f"/id@{settings.bot_username.lower()}"):
         text = f"Ваш Telegram ID: {telegram_id}"
     else:
         text = "Отправьте /start, чтобы получить ссылку для привязки, или /id, чтобы узнать Telegram ID."
     await call(client, "sendMessage", chat_id=telegram_id, text=text)
 
 
-async def poll(client: httpx.AsyncClient, started_at: int) -> None:
+async def poll(client: httpx.AsyncClient, api: httpx.AsyncClient, started_at: int) -> None:
     offset = 0
     while True:
         try:
@@ -64,7 +59,7 @@ async def poll(client: httpx.AsyncClient, started_at: int) -> None:
                     offset = update["update_id"] + 1
                     continue
                 try:
-                    await handle_message(client, message)
+                    await handle_message(client, api, message)
                 except BotError as exc:
                     if exc.status not in (400, 403):
                         raise
@@ -73,9 +68,6 @@ async def poll(client: httpx.AsyncClient, started_at: int) -> None:
         except BotError as exc:
             logger.warning("Telegram polling failed (%s)", exc)
             await asyncio.sleep(exc.retry_after)
-        except (SQLAlchemyError, PostgresError, InterfaceError, OSError) as exc:
-            logger.error(
-                "Database unavailable during Telegram polling (%s)",
-                exc if isinstance(exc, OSError) else type(exc).__name__,
-            )
+        except ApiError as exc:
+            logger.warning("Application API unavailable during Telegram polling (%s)", exc)
             await asyncio.sleep(5)

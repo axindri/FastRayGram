@@ -11,6 +11,7 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
+import { TableIconAction } from "@/components/TableIconAction";
 import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
@@ -24,7 +25,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Eye, Plus, X } from "lucide-react";
+import { Eye, Plus, Trash2, X } from "lucide-react";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { getAssignableRoleOptions, parseUserId } from "@/utils/username";
 
@@ -175,6 +176,7 @@ export function UsersAllPage() {
       key={item.id}
       user={item}
       {...managementFor(item)}
+      unframed={preview}
       initialAction={preview ? detailAction : undefined}
       onView={preview ? undefined : openDetail}
     />
@@ -238,8 +240,11 @@ export function UsersAllPage() {
             { label: "Заметка", render: (item) => <span className="block max-w-40 truncate" title={item.mark}>{item.mark || "—"}</span> },
             { label: "Действия", align: "right", render: (item) => (
               <div className="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" onClick={() => openDetail(item)}><Eye data-icon="inline-start" /> Открыть</Button>
-                <UserActionsMenu user={item} {...managementFor(item)} onAction={(action) => openDetail(item, action)} />
+                <TableIconAction label={`Детально: ${item.username}`} icon={<Eye aria-hidden />} onClick={() => openDetail(item)} />
+                <UserActionsMenu user={item} {...managementFor(item)} iconOnly onAction={(action) => openDetail(item, action)} />
+                {item.role !== "superuser" ? (
+                  <TableIconAction label={`Удалить ${item.username}`} icon={<Trash2 aria-hidden />} onClick={() => openDetail(item, "delete")} />
+                ) : null}
               </div>
             ) },
           ]}

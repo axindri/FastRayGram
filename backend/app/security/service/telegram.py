@@ -16,7 +16,7 @@ from backend.database.clock import database_now
 CODE_TTL = timedelta(minutes=10)
 ATTEMPT_WINDOW = timedelta(minutes=5)
 MAX_ATTEMPTS = 10
-INVALID_CODE = "Код недействителен или истёк. Получите новый код у бота."
+INVALID_CODE = "Ссылка недействительна или истекла. Получите новую ссылку у бота."
 
 
 async def issue_challenge(db: AsyncSession, telegram_id: int, username: str | None) -> str:
@@ -39,7 +39,7 @@ async def _lock_user(db: AsyncSession, user: User) -> User:
     return locked
 
 
-async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
+async def link_telegram(db: AsyncSession, user: User, code: str) -> None:
     if not settings.app.telegram_bot_url:
         raise HTTPException(503, "Telegram временно недоступен.")
     user = await _lock_user(db, user)
@@ -53,7 +53,7 @@ async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
         window=ATTEMPT_WINDOW,
     )
 
-    challenge = await find_for_update(db, TELEGRAM_LINK_ACTION, message)
+    challenge = await find_for_update(db, TELEGRAM_LINK_ACTION, code)
     now = await database_now(db)
     if challenge is None or challenge.expires_at <= now:
         await db.commit()

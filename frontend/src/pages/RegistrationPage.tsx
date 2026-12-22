@@ -11,6 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/c
 import { buildRegistrationLink } from "@/features/accounts/links";
 import { createRegistrationCode, disableRegistrationCode, extendRegistrationCode, fetchRegistrationCodes } from "@/features/accounts/api";
 import { CopyableInput } from "@/components/CopyableInput";
+import { TableIconAction } from "@/components/TableIconAction";
 import { PaginatedList } from "@/components/PaginatedList";
 import { RegistrationCodeCard, RegistrationStatusBadge, RegistrationLimit } from "@/components/RegistrationCodeCard";
 import { ListViewToggle, ResponsiveDataList, type ListViewMode } from "@/components/ResponsiveDataList";
@@ -187,7 +188,7 @@ export function RegistrationPage() {
               { label: "Регистраций", render: (item) => <RegistrationLimit item={item} /> },
               { label: "Действует до", render: (item) => formatDate(item.expires_at) },
               { label: "Создан", render: (item) => formatDate(item.created_at) },
-              { label: "Действия", align: "right", render: (item) => <Button size="sm" variant="outline" onClick={() => setDetailId(item.id)}><Eye data-icon="inline-start" /> Открыть</Button> },
+              { label: "Действия", align: "right", render: (item) => <TableIconAction label={`Открыть код ${item.code}`} icon={<Eye aria-hidden />} onClick={() => setDetailId(item.id)} /> },
             ]} />
         </PaginatedList>
       </div>

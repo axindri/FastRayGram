@@ -1,3 +1,4 @@
+from secrets import compare_digest
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Security, status
@@ -71,3 +72,9 @@ def require_roles(*roles: Role):
         return user
 
     return checker
+
+
+async def require_telegram_service(credentials: Annotated[HTTPAuthorizationCredentials, Security(security)]) -> None:
+    token = settings.app.telegram_service_token
+    if not token or not compare_digest(credentials.credentials.encode(), token.encode()):
+        raise HTTPException(status_code=401, detail="Invalid service token")

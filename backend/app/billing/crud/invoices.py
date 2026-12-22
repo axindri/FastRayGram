@@ -1,7 +1,7 @@
 from datetime import datetime
 from math import ceil
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.accounts.model.users import User
@@ -63,6 +63,7 @@ async def get_invoices(
     invoice_db_id: int | None = None,
     username: str | None = None,
     status: InvoiceStatus | None = None,
+    search: str | None = None,
 ) -> tuple[list[tuple[Invoice, str | None, str | None]], int, int]:
     filters = []
     if user_id is not None:
@@ -73,11 +74,18 @@ async def get_invoices(
         filters.append(Invoice.id == invoice_db_id)
     if username is not None:
         filters.append(User.username.ilike(f"%{username.strip()}%"))
+    if search:
+        value = search.strip()
+        numeric = int(value) if value.isascii() and value.isdecimal() else None
+        matches = [User.username.ilike(f"%{value}%")]
+        if numeric is not None and 0 < numeric <= 2_147_483_647:
+            matches.extend((Invoice.invoice_id == numeric, Invoice.id == numeric))
+        filters.append(or_(*matches))
 
     if status is not None:
         filters.append(Invoice.status == status.value)
 
-    needs_user_join = username is not None
+    needs_user_join = username is not None or search is not None
     total_query = select(func.count()).select_from(Invoice)
     if needs_user_join:
         total_query = total_query.join(User, Invoice.user_id == User.id)

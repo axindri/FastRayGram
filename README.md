@@ -33,7 +33,6 @@
 
 - Docker с Compose v2
 - Доступная панель 3X-UI
-- PostgreSQL
 - API-токен хостинга для платежей
 
 ### Настройка
@@ -48,22 +47,61 @@ make env
 
 | Переменная | Что указать |
 |---|---|
-| `APP__JWT_SECRET` | Случайный секрет подписи токенов, замените `change-me` |
-| `APP__SUPERUSER_TOKEN` | Случайный секретный токен суперпользователя и payment-worker, замените `change-me` |
-| `DB__PASSWORD` | Пароль PostgreSQL; задайте тот же пароль при первом запуске базы |
+| `APP__JWT_SECRET` | Случайный секрет подписи токенов |
+| `APP__SUPERUSER_TOKEN` | Случайный секретный токен суперпользователя и payment-worker |
+| `DB__PASSWORD` | Обязательный пароль PostgreSQL; задайте тот же пароль при первом запуске базы |
 | `XUI__URL` | Полный адрес панели 3X-UI вместе с путём входа |
 | `XUI__API_KEY` | API-ключ панели 3X-UI |
 | `XUI__SUB_URL` | Базовый URL ссылок подписки 3X-UI |
 | `HOSTING__TOKEN` | API-токен хостинга для просмотра серверов и обработки платежей |
+| `HOSTING__BASE_URL` | Базовый URL API хостинга; замените `http://localhost` на адрес API хостера |
+| `HOSTING__SERVERS_URL` | URL страницы серверов хостинга; замените `http://localhost` на реальный адрес |
 
-Для ссылки на бота в кабинете также задайте `APP__TELEGRAM_BOT_USERNAME` без `@`.
+`APP__BOOSTY_URL` — необязательная ссылка на Boosty. Сейчас она оставлена пустой.
 
-`make env` создаёт `.env` из `.env.example`, только если `.env` ещё отсутствует. Затем запустите приложение:
+### Настройки Telegram
+
+Заполните эти параметры в том же `.env`, если используете Telegram:
+
+| Переменная | Что указать |
+|---|---|
+| `APP__TELEGRAM_BOT_USERNAME` | Имя бота без `@` |
+| `APP__TELEGRAM_SERVICE_TOKEN` | Отдельный случайный токен доступа к Telegram API приложения |
+| `TELEGRAM__BOT_TOKEN` | Токен BotFather |
+| `WEBSITE_URL` | Публичный адрес сайта для ссылок и отдельного запуска Telegram |
+
+При запуске без Telegram эти параметры можно оставить пустыми. Если Telegram размещён на другом сервере, имя бота и сервисный токен должны совпадать на обоих серверах.
+
+### Значения по умолчанию
+
+Если необязательные переменные не заданы, используются эти значения:
+
+| Параметр | Значение по умолчанию |
+|---|---|
+| Порт сайта (`FRONTEND_PORT`) | `80` |
+| Порт API на хосте (`APP_PORT`) | `8000`, доступен только локально |
+| PostgreSQL: пользователь, база, порт | `fastraygram`, `fastraygram`, `5432` |
+| Интервал payment-worker (`CHECK_INTERVAL_SEC`) | `30` секунд |
+| Цена дня подписки | `5` единиц валюты |
+| Срок оплаты | от `30` до `90` дней |
+| Валюта | `EUR` |
+| Таймаут запросов API | `10` секунд |
+| Flow 3X-UI по умолчанию | `xtls-rprx-vision` |
+
+`make env` создаёт корневой `.env` из `.env.example`, если файл ещё отсутствует.
 
 ### Запуск приложения
 
 ```bash
 make start
+```
+
+По умолчанию запускаются backend, frontend, PostgreSQL, payment-worker и оба Telegram-сервиса.
+
+Для развёртывания без Telegram используйте флаг `TELEGRAM=0`:
+
+```bash
+make start TELEGRAM=0
 ```
 
 Откройте `http://<адрес-сервера>/`. Порт по умолчанию — `80`; его можно изменить через `FRONTEND_PORT`.
@@ -76,57 +114,44 @@ make restart   # пересобрать и перезапустить текущ
 make stop      # остановить контейнеры
 ```
 
+При отдельном размещении Telegram добавляйте `TELEGRAM=0` также к командам `update`, `restart` и `stop` основного проекта.
+
 ### Данные PostgreSQL
 
 PostgreSQL хранит данные в `database/postgres`. Команды остановки и пересборки сохраняют эту папку.
 
-## Отдельный Telegram-сервер
+## Telegram
 
-Бот и проверяющий подписки worker запускаются вместе на отдельном сервере. Серверу нужны доступ к Telegram, панели 3X-UI и базе основного приложения.
+Telegram — самостоятельный проект в [`telegram/`](telegram/README.md). При общем запуске он получает настройки из корневого `.env` и обращается к backend по внутренней сети Docker.
 
-### Настройка
+### Запуск на отдельном сервере
 
-```bash
-make env MODE=bot
-```
-
-Заполните в `bot/.env` обязательные параметры:
-
-| Переменная | Что указать |
-|---|---|
-| `TELEGRAM__BOT_TOKEN` | Токен бота от BotFather |
-| `TELEGRAM__BOT_USERNAME` | Имя бота без `@`, соответствующее токену |
-| `TELEGRAM__WEB_APP_URL` | Публичный адрес сайта, куда ведёт ссылка привязки |
-| `DB__HOST`, `DB__USER`, `DB__PASSWORD`, `DB__DB` | Адрес и учётные данные PostgreSQL основного приложения |
-| `XUI__URL`, `XUI__API_KEY`, `XUI__SUB_URL` | Адрес панели, ключ и базовый URL подписок 3X-UI |
-
-### Запуск и логи
-
-После настройки запустите оба процесса:
+Запустите основной проект с `TELEGRAM=0`. На отдельном сервере клонируйте репозиторий, выполните `make env` и заполните только Telegram-параметры в корневом `.env`. URL сайта должен вести на основной сервер.
 
 ```bash
-make start MODE=bot
+make start MODE=telegram
+make logs MODE=telegram
 ```
 
-Логи можно смотреть так:
+Для обновления, перезапуска и остановки Telegram используйте тот же режим:
 
 ```bash
-docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f --tail=100
+make update MODE=telegram
+make restart MODE=telegram
+make stop MODE=telegram
 ```
 
-### Интервалы проверок
+### Обновление существующей установки
 
-Интервалы проверок настраиваются в `bot/.env`:
+Остановите прежние сервисы из каталога `bot/` на Telegram-сервере перед обновлением. В существующей базе основного приложения выполните SQL:
 
-| Переменная | Назначение |
-|---|---|
-| `TELEGRAM__NOTIFICATION_CHECK_INTERVAL_SEC` | Пауза между проверками очереди Telegram-уведомлений |
-| `SUBSCRIPTION__CHECK_INTERVAL_SEC` | Пауза между полными проходами по пользователям |
-| `SUBSCRIPTION__REQUEST_INTERVAL_SEC` | Пауза между успешными запросами срока подписки к 3X-UI |
+```sql
+ALTER TABLE notifications
+    DROP COLUMN IF EXISTS telegram_delivery_token,
+    DROP COLUMN IF EXISTS telegram_delivery_until;
+```
 
-### Сетевой доступ
-
-Сервер бота должен иметь сетевой доступ к PostgreSQL основного приложения и 3X-UI. Для соединения с PostgreSQL по публичной сети настройте TLS через `DB__SSL_MODE=verify-full` и укажите доверенный CA-файл в `PGSSLROOTCERT`.
+Перенесите настройки из прежнего `telegram/.env` в корневой `.env`. Для имени бота используйте `APP__TELEGRAM_BOT_USERNAME`, для сервисного токена — `APP__TELEGRAM_SERVICE_TOKEN`. Отдельный сервер должен использовать те же значения. Сначала обновите backend, затем запустите Telegram.
 
 ## API
 

@@ -64,7 +64,7 @@ async def disable_pending(db: AsyncSession, user_id: int) -> None:
     )
 
 
-async def lock_next_delivery(db: AsyncSession) -> tuple[Notification, int | None, datetime | None, bool] | None:
+async def get_next_delivery(db: AsyncSession) -> tuple[Notification, int | None, datetime | None, bool] | None:
 
     result = await db.execute(
         select(Notification, User.telegram_id, User.telegram_verified_at, User.telegram_notifications_enabled)
@@ -76,3 +76,7 @@ async def lock_next_delivery(db: AsyncSession) -> tuple[Notification, int | None
     )
     row = result.first()
     return tuple(row) if row is not None else None
+
+
+async def lock_delivery(db: AsyncSession, notification_id: int) -> Notification | None:
+    return await db.get(Notification, notification_id, with_for_update=True)

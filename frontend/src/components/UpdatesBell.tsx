@@ -185,7 +185,7 @@ export function UpdatesBell() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative" aria-label={badgeLabel}>
+        <Button type="button" variant="ghost" size="icon-lg" className="relative" aria-label={badgeLabel}>
           <Bell aria-hidden />
           {totalUnread > 0 ? (
             <Badge variant="destructive" className="absolute -top-1 -right-1 min-w-5 px-1 tabular-nums" aria-hidden>

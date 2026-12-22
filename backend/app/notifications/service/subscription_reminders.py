@@ -1,4 +1,3 @@
-import asyncio
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,9 +10,7 @@ from backend.app.notifications.model.notifications import (
 )
 from backend.app.notifications.service.notifications import telegram_delivery_version
 from backend.app.subscriptions.service.xui import XuiService
-from backend.core.logger import logger
 from backend.database.clock import database_now
-from backend.database.session import SessionLocal
 
 REMINDER_HOURS = (1, 12, 24)
 
@@ -58,37 +55,12 @@ async def sync_reminder(db: AsyncSession, user_id: int, expires_at: datetime | N
     await db.commit()
 
 
-async def check_user(xui: XuiService, user_id: int, username: str) -> bool:
-    try:
-        client = await xui.get_client_by_email(username)
-        expires_at = None
-        if client is not None and client.enable and client.expiry_datetime.timestamp() > 0:
-
-            expires_at = client.expiry_datetime.astimezone(UTC)
-        async with SessionLocal() as db:
-            await sync_reminder(db, user_id, expires_at)
-        return True
-    except Exception as exc:
-        original = getattr(exc, "orig", None)
-        if original is not None:
-            sqlstate = getattr(original, "sqlstate", None)
-            message = getattr(original, "message", None) or str(original)
-            logger.warning(
-                "Could not check subscription reminders for user %s (%s, SQLSTATE %s: %s)",
-                user_id,
-                type(exc).__name__,
-                sqlstate or "unknown",
-                message[:300],
-            )
-        else:
-            logger.warning("Could not check subscription reminders for user %s (%s)", user_id, type(exc).__name__)
-        return False
-
-
-async def check_reminders(xui: XuiService, request_interval_seconds: float) -> None:
-    async with SessionLocal() as db:
-        users = await users_crud.list_subscription_users(db)
-    for index, (user_id, username) in enumerate(users):
-        successful = await check_user(xui, user_id, username)
-        if successful and index < len(users) - 1:
-            await asyncio.sleep(request_interval_seconds)
+async def check_user(db: AsyncSession, xui: XuiService, user_id: int) -> None:
+    user = await users_crud.get_by_id(db, user_id)
+    if user is None:
+        return
+    client = await xui.get_client_by_email(user.username)
+    expires_at = None
+    if client is not None and client.enable and client.expiry_datetime.timestamp() > 0:
+        expires_at = client.expiry_datetime.astimezone(UTC)
+    await sync_reminder(db, user_id, expires_at)

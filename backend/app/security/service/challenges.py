@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.security.crud import challenges as challenges_crud
 from backend.app.security.model.challenges import Challenge
 
-CODE_PATTERN = re.compile(r"(?<![\w-])FRG-[0-9a-f]{32}(?![\w-])", re.IGNORECASE)
+CODE_PATTERN = re.compile(r"FRG-[0-9a-f]{32}", re.IGNORECASE)
 
 
 def _digest(code: str) -> bytes:
@@ -40,11 +40,10 @@ async def issue(
     raise RuntimeError("Could not allocate a unique challenge")
 
 
-async def find_for_update(db: AsyncSession, action: str, message: str) -> Challenge | None:
-    codes = CODE_PATTERN.findall(message)
-    if len(codes) != 1:
+async def find_for_update(db: AsyncSession, action: str, code: str) -> Challenge | None:
+    if CODE_PATTERN.fullmatch(code) is None:
         return None
-    return await challenges_crud.find_for_update(db, action, _digest(codes[0]))
+    return await challenges_crud.find_for_update(db, action, _digest(code))
 
 
 async def invalidate(db: AsyncSession, action: str, subject: str) -> None:

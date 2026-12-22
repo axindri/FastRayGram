@@ -1,10 +1,10 @@
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemActions } from "@/components/ui/item";
 import { IconBrandAndroid, IconBrandLinux } from "@tabler/icons-react";
-import { HelpCircle, LayoutGrid, Search } from "lucide-react";
+import { LayoutGrid, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { HintTooltip } from "@/components/HintTooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
@@ -106,37 +106,26 @@ function AppRow({ app }: { app: SubscriptionApp }) {
   return (
     <Item variant="outline" size="sm" className="min-w-0">
       <ItemMedia><AppIcon app={app} /></ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle>
-          <span className="truncate">{app.name}</span>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-xs"
-                aria-label={`О приложении ${app.name}`}
-              >
-                <HelpCircle />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="start" className="w-64">
-              <div className="flex flex-col gap-2 text-sm">
-                <p className="font-medium text-popover-foreground">{app.name}</p>
-                <p className="text-muted-foreground">{app.info}</p>
-                <a
-                  href={appSearchUrl(app.searchQuery)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
-                >
-                  <Search className="size-3.5" />
-                  Найти в интернете
-                </a>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </ItemTitle>
+      <ItemContent className="min-w-0 basis-24">
+        <ItemTitle className="max-w-full wrap-break-word">{app.name}</ItemTitle>
       </ItemContent>
-      <ItemActions>
-        <Button asChild size="sm" variant="outline">
+      <ItemActions className="ml-auto">
+        <HintTooltip label={`О приложении ${app.name}`} title={
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">{app.name}</p>
+            <p className="text-muted-foreground">{app.info}</p>
+            <a
+              href={appSearchUrl(app.searchQuery)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+            >
+              <Search className="size-3.5" aria-hidden />
+              Найти в интернете
+            </a>
+          </div>
+        } />
+        <Button asChild variant="outline">
           <a href={app.url}>Добавить</a>
         </Button>
       </ItemActions>

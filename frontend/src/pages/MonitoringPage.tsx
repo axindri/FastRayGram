@@ -276,7 +276,7 @@ export function MonitoringPage() {
     <PageShell>
       <SectionCard
         title="Статусы"
-        hint={checkedAt ? `Проверено ${formatDate(checkedAt)}` : "Проверяем доступность сервисов…"}
+        footer={<span className="text-sm text-muted-foreground" aria-live="polite">{checkedAt ? `Проверено ${formatDate(checkedAt)}` : "Проверяем доступность сервисов…"}</span>}
         extra={
           <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? "animate-spin" : undefined} />

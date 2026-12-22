@@ -52,8 +52,6 @@ export type ExpiryBadgeColor = (typeof ExpiryBadgeColor)[keyof typeof ExpiryBadg
 
 export const UserSearchMatch = { Id: "id", Username: "username" } as const;
 export type UserSearchMatch = (typeof UserSearchMatch)[keyof typeof UserSearchMatch];
-export const TelegramAction = { Link: "link", Unlink: "unlink" } as const;
-export type TelegramAction = (typeof TelegramAction)[keyof typeof TelegramAction];
 export const UserEditMode = { None: "none", Role: "role", Mark: "mark", Telegram: "telegram" } as const;
 export type UserEditMode = (typeof UserEditMode)[keyof typeof UserEditMode];
 export const UserConfirmation = { Reset: "reset", Delete: "delete", Refresh: "refresh", Unlink: "unlink" } as const;

@@ -39,11 +39,11 @@ function MobileSidebarTrigger() {
   const { toggleSidebar } = useSidebar();
 
   return (
-    <Button type="button" variant="ghost" size="icon"
+    <Button type="button" variant="ghost" size="icon-lg"
       aria-label="Меню"
       onClick={toggleSidebar}
     >
-      <Menu />
+      <Menu aria-hidden />
     </Button>
   );
 }
@@ -61,7 +61,7 @@ export function AppLayout() {
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset className="min-w-0">
-            <header className="flex h-16 shrink-0 items-center px-4 lg:px-8">
+            <header className="flex min-h-20 shrink-0 items-center px-4 pt-3 lg:px-8">
               <div className="mx-auto flex w-full min-w-0 max-w-[960px] items-center gap-2">
                 <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">{title}</h1>
                 <div className="flex min-w-0 max-w-[75%] items-center gap-1 md:max-w-[60%]">

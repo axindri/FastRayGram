@@ -1,8 +1,8 @@
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { InvoiceStatus, NavSection, PaymentSearchField, ProfileResultStatus, ThemeMode, UserRole } from "@/enums";
-import type { InvoiceStatus as InvoiceStatusType, NavSection as NavSectionType, PaymentSearchField as PaymentSearchFieldType, ProfileResultStatus as ProfileResultStatusType, ThemeMode as ThemeModeType, UserRole as UserRoleType } from "@/enums";
+import { InvoiceStatus, NavSection, ProfileResultStatus, ThemeMode, UserRole } from "@/enums";
+import type { InvoiceStatus as InvoiceStatusType, NavSection as NavSectionType, ProfileResultStatus as ProfileResultStatusType, ThemeMode as ThemeModeType, UserRole as UserRoleType } from "@/enums";
 
-export type { NavSection, ThemeMode, UserRole, PaymentSearchField, ProfileResultStatus } from "@/enums";
+export type { NavSection, ThemeMode, UserRole, ProfileResultStatus } from "@/enums";
 
 export const APP_VERSION = "v6.0.0";
 export const TOKEN_KEY = "authToken";
@@ -87,16 +87,10 @@ export const FLOW_OPTIONS = [
 ] as const;
 
 export const LIMIT_IP_HINT =
-  "Лимит IP — это не число устройств. С одного IP могут подключаться несколько устройств. Ограничение действует на количество разных IP-адресов одновременно.";
-
-export const PAYMENT_SEARCH_FIELD_LABELS: Record<PaymentSearchFieldType, string> = {
-  [PaymentSearchField.InvoiceId]: "Номер платежа",
-  [PaymentSearchField.Id]: "ID платежа",
-  [PaymentSearchField.Username]: "Имя пользователя",
-};
+  "Ограничение на число одновременных IP-адресов. Один IP могут использовать несколько устройств.";
 
 export const RENEW_HINT =
-  "Счёт можно выставить в любой момент. Оплаченные дни добавляются к оставшемуся сроку подписки.";
+  "Продлить подписку можно заранее. Оплаченные дни добавляются к оставшемуся сроку.";
 
 export const CONTACT_MESSAGE = "По всем вопросам обращайтесь по кнопке «Помощь» в нижней части экрана.";
 

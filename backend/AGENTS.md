@@ -18,7 +18,7 @@ backend/
   common/              # shared Pydantic types, fields, pagination
   core/                # settings, JWT, dependencies, error handling, cache
   database/            # Base, SessionLocal, engine, model registry
-  pyproject.toml       # Python dependencies shared with the bot
+  pyproject.toml       # Backend Python dependencies
   uv.lock              # locked dependencies
   Dockerfile           # production API image
   Dockerfile.dev       # development API image
@@ -32,7 +32,7 @@ Create only the necessary `api/`, `schema/`, `service/`, `crud/`, and `model/` d
 - `schema` defines typed input and output models and validation. Use separate schemas for creation, updates, and display. Never return ORM models directly to clients.
 - `service` implements use cases, business rules, object-level permissions, integration coordination, model-to-DTO conversion, and transaction boundaries. Access other domains through their services or focused CRUD read methods. A service may call CRUD directly for simple lookups.
 - `crud` contains SQLAlchemy queries, filters, sorting, pagination, upserts, and locks. It accepts an `AsyncSession` and returns models, result rows, or scalar values. It must not call services, HTTP clients, or API handlers, or independently commit a transaction.
-- `model` contains ORM tables, indexes, constraints, and relationships. The base model lives in `database/base.py`. Register new models in `database/models.py` so the API and workers share the same `metadata`.
+- `model` contains ORM tables, indexes, constraints, and relationships. The base model lives in `database/base.py`. Register new models in `database/models.py` so the API registers the complete `metadata`.
 - `core` and `common` contain infrastructure and shared primitives. Shared code must not import the API layer. `core/deps.py` connects authentication and session acquisition to services. Other modules import `get_db` from `database/session.py`.
 
 ## Implementation
@@ -42,11 +42,11 @@ Create only the necessary `api/`, `schema/`, `service/`, `crud/`, and `model/` d
 - When changing an entity, consider transaction boundaries, repeated calls, concurrent updates, and locks. Design recovery from upstream failures with idempotency in mind. Pay particular attention to payments, JWT rotation, Telegram linking, rate limits, and notification delivery. Use `database/clock.py` for timestamps that need to be consistent with database operations.
 - Preserve `HTTPException` behavior and compatible HTTP errors through the existing handlers. Keep tokens, personal data, and keys out of diagnostic messages. Handle provider errors through the shared mechanism in `core/upstream.py`.
 - Keep external clients in the relevant service or a separate transport module. Verify timeouts, network error handling, and resource cleanup. Preserve JWT behavior, authorization, and access restrictions during refactoring.
-- `payment-worker` runs independently and uses the `/api/admin/invoices/check` API. `bot/main.py` assembles polling and delivery, `bot/client.py` communicates with the Telegram API, `bot/polling.py` handles commands, and `bot/delivery.py` delivers notifications. `bot/subscription.py` runs periodic subscription checks. Keep new background loops outside the FastAPI lifecycle.
+- `payment-worker` runs independently and uses the `/api/admin/invoices/check` API. Telegram services in `telegram/` access the backend through authenticated HTTP endpoints. Keep background loops outside FastAPI.
 - Keep deployed configuration and data compatible with updates through `make update`. When changing paths, verify the Dockerfiles, Compose files, and imports of both workers.
 
 ## Verification
 
-- Run `uv run --project backend python -c 'from backend.main import app; import bot.main, bot.subscription; print(len(app.openapi()["paths"]))'` from the repository root. Imports must not connect to external services.
+- Run `uv run --project backend python -c 'from backend.main import app; print(len(app.openapi()["paths"]))'` from the repository root. Imports must not connect to external services.
 - When changing the architecture, compare OpenAPI and PostgreSQL DDL compiled from the shared `Base.metadata`, including existing indexes and constraints.
 - Verify success and error cases for affected operations. Run integration checks against a separate temporary database with mocked external providers, preserving the data of the running application.

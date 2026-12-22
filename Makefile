@@ -1,36 +1,45 @@
 .DEFAULT_GOAL := help
 
 MODE ?= prod
+TELEGRAM ?= 1
 
-ifeq ($(MODE),dev)
+ifeq ($(MODE),telegram)
+  COMPOSE_FILES := -p fastraygram-telegram -f telegram/docker-compose.yml
+else ifeq ($(MODE),dev)
   COMPOSE_FILE := deploy/docker-compose.dev.yml
-  COMPOSE_PROJECT_DIR := --project-directory .
-else ifeq ($(MODE),bot)
-  COMPOSE_FILE := bot/docker-compose.yml
-  COMPOSE_ENV := --env-file bot/.env
-else
+else ifeq ($(MODE),prod)
   COMPOSE_FILE := docker-compose.yml
+else
+  $(error Unknown MODE=$(MODE). Use prod, dev or telegram)
 endif
 
-COMPOSE := docker compose $(COMPOSE_PROJECT_DIR) $(COMPOSE_ENV) -f $(COMPOSE_FILE)
+ifneq ($(MODE),telegram)
+COMPOSE_FILES := -f $(COMPOSE_FILE)
+ifeq ($(TELEGRAM),1)
+  COMPOSE_FILES += -f telegram/docker-compose.yml -f deploy/docker-compose.telegram.yml
+else ifneq ($(TELEGRAM),0)
+  $(error TELEGRAM must be 0 or 1)
+endif
+endif
 
-.PHONY: help env start restart update stop
+COMPOSE := docker compose --env-file .env --project-directory . $(COMPOSE_FILES)
+
+.PHONY: help env start restart update stop logs
 
 help:
 	@echo "FastRayGram"
-	@echo "  make env       создать .env из .env.example, если его ещё нет"
+	@echo "  make env       создать .env из шаблона"
 	@echo "  make start     запустить контейнеры с пересборкой"
 	@echo "  make restart   остановить, пересобрать и запустить контейнеры"
 	@echo "  make update    скачать обновления и перезапустить контейнеры"
 	@echo "  make stop      остановить контейнеры"
-	@echo "  MODE=dev или MODE=bot можно добавить к команде"
+	@echo "  make logs      показать логи контейнеров"
+	@echo "  TELEGRAM=0     запустить проект без Telegram"
+	@echo "  MODE=telegram  запустить только Telegram-сервисы"
+	@echo "  MODE=dev       режим разработки"
 
 env:
-ifeq ($(MODE),bot)
-	@test -f bot/.env || cp bot/.env.example bot/.env
-else
 	@test -f .env || cp .env.example .env
-endif
 
 start:
 	$(COMPOSE) up -d --build --remove-orphans
@@ -41,7 +50,10 @@ restart:
 
 update:
 	git pull --ff-only
-	$(MAKE) restart MODE=$(MODE)
+	$(MAKE) restart MODE=$(MODE) TELEGRAM=$(TELEGRAM)
 
 stop:
 	$(COMPOSE) stop
+
+logs:
+	$(COMPOSE) logs -f --tail=100

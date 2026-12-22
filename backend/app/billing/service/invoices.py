@@ -44,9 +44,10 @@ class InvoiceService:
         invoice_db_id: int | None = None,
         username: str | None = None,
         status: InvoiceStatus | None = None,
+        search: str | None = None,
     ) -> tuple[list[AdminInvoiceResponse], int, int]:
         rows, total, page = await invoices_crud.get_invoices(
-            db, page, limit, user_id, invoice_id, invoice_db_id, username, status
+            db, page, limit, user_id, invoice_id, invoice_db_id, username, status, search
         )
         items = [
             AdminInvoiceResponse(

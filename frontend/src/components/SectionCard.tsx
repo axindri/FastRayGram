@@ -15,7 +15,7 @@ export function SectionCard({ title, hint, extra, footer, children }: SectionCar
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        {hint ? <CardDescription>{hint}</CardDescription> : null}
+        {hint ? <CardDescription className="col-span-full">{hint}</CardDescription> : null}
         {extra ? <CardAction>{extra}</CardAction> : null}
       </CardHeader>
       {children ? <CardContent className="flex flex-col gap-3">{children}</CardContent> : null}
