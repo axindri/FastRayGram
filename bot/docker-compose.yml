@@ -7,7 +7,6 @@ services:
       dockerfile: bot/Dockerfile
     env_file:
       - .env
-    network_mode: ${BOT_NETWORK_MODE:-bridge}
     restart: unless-stopped
     logging:
       driver: json-file
@@ -22,7 +21,6 @@ services:
     command: [".venv/bin/python", "-m", "bot.subscription"]
     env_file:
       - .env
-    network_mode: ${BOT_NETWORK_MODE:-bridge}
     restart: unless-stopped
     logging:
       driver: json-file

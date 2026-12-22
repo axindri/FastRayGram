@@ -9,9 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License" /></a>
-  <img src="https://img.shields.io/badge/python-3.13+-blue.svg" alt="Python" />
-  <img src="https://img.shields.io/badge/react-19-61dafb.svg" alt="React" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later" /></a>
+  <img src="https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white" alt="Python 3.13+" />
+  <img src="https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
+  <a href="https://github.com/axindri/FastRayGram/stargazers"><img src="https://img.shields.io/github/stars/axindri/FastRayGram?style=flat" alt="GitHub stars" /></a>
 </p>
 
 ## Возможности
@@ -26,7 +29,14 @@
 
 ## Запуск
 
-Нужен Docker с Compose v2. Для работы приложения также нужны доступная панель 3X-UI и PostgreSQL. Платежи требуют API-токен хостинга.
+### Требования
+
+- Docker с Compose v2
+- Доступная панель 3X-UI
+- PostgreSQL
+- API-токен хостинга для платежей
+
+### Настройка
 
 ```bash
 git clone <repository-url>
@@ -50,13 +60,15 @@ make env
 
 `make env` создаёт `.env` из `.env.example`, только если `.env` ещё отсутствует. Затем запустите приложение:
 
+### Запуск приложения
+
 ```bash
 make start
 ```
 
 Откройте `http://<адрес-сервера>/`. Порт по умолчанию — `80`; его можно изменить через `FRONTEND_PORT`.
 
-Команды управления:
+### Обновление и остановка
 
 ```bash
 make update    # получить Git-обновление, пересобрать и перезапустить
@@ -64,11 +76,15 @@ make restart   # пересобрать и перезапустить текущ
 make stop      # остановить контейнеры
 ```
 
+### Данные PostgreSQL
+
 PostgreSQL хранит данные в `database/postgres`. Команды остановки и пересборки сохраняют эту папку.
 
 ## Отдельный Telegram-сервер
 
 Бот и проверяющий подписки worker запускаются вместе на отдельном сервере. Серверу нужны доступ к Telegram, панели 3X-UI и базе основного приложения.
+
+### Настройка
 
 ```bash
 make env MODE=bot
@@ -84,6 +100,8 @@ make env MODE=bot
 | `DB__HOST`, `DB__USER`, `DB__PASSWORD`, `DB__DB` | Адрес и учётные данные PostgreSQL основного приложения |
 | `XUI__URL`, `XUI__API_KEY`, `XUI__SUB_URL` | Адрес панели, ключ и базовый URL подписок 3X-UI |
 
+### Запуск и логи
+
 После настройки запустите оба процесса:
 
 ```bash
@@ -96,28 +114,23 @@ make start MODE=bot
 docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f --tail=100
 ```
 
-Интервалы проверок настраиваются в `bot/.env`: `TELEGRAM__NOTIFICATION_CHECK_INTERVAL_SEC`, `SUBSCRIPTION__CHECK_INTERVAL_SEC` и `SUBSCRIPTION__REQUEST_INTERVAL_SEC`.
+### Интервалы проверок
 
-Если серверы соединены через SSH-туннель, укажите `BOT_NETWORK_MODE=host`, `DB__HOST=127.0.0.1`, `DB__PORT=15432` и `DB__SSL_MODE=disable`. Пример туннеля:
+Интервалы проверок настраиваются в `bot/.env`:
 
-```bash
-ssh -NT -L 127.0.0.1:15432:127.0.0.1:5432 user@main-server
-```
+| Переменная | Назначение |
+|---|---|
+| `TELEGRAM__NOTIFICATION_CHECK_INTERVAL_SEC` | Пауза между проверками очереди Telegram-уведомлений |
+| `SUBSCRIPTION__CHECK_INTERVAL_SEC` | Пауза между полными проходами по пользователям |
+| `SUBSCRIPTION__REQUEST_INTERVAL_SEC` | Пауза между успешными запросами срока подписки к 3X-UI |
+
+### Сетевой доступ
+
+Сервер бота должен иметь сетевой доступ к PostgreSQL основного приложения и 3X-UI. Для соединения с PostgreSQL по публичной сети настройте TLS через `DB__SSL_MODE=verify-full` и укажите доверенный CA-файл в `PGSSLROOTCERT`.
 
 ## API
 
-Документация доступна по адресу `/docs`. Разделы администратора сгруппированы тегами `admin:users`, `admin:invoices`, `admin:registration`, `admin:notifications`, `admin:security`, `admin:banners` и `admin:links`.
-
-## Структура проекта
-
-```text
-backend/     FastAPI и Python-зависимости
-frontend/    React-приложение
-bot/         Telegram-бот и subscription-worker
-deploy/      Dev Compose и конфигурация прокси
-database/    Данные PostgreSQL
-migrations/  Локальные SQL-миграции
-```
+Документация API доступна по адресу `/docs`.
 
 ## Лицензия
 
