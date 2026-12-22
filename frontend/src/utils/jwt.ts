@@ -104,28 +104,30 @@ function formatRemainingFromDate(expiry: Date, expiredLabel: string): string | n
   return `ещё ${hours} ${pluralRu(hours, "час", "часа", "часов")}`;
 }
 
-export function jwtExpiryTagColor(token: string): "success" | "error" | "default" {
+export function jwtExpiryTagColor(token: string): Exclude<ExpiryBadgeColorType, "unlimited"> {
   const expiry = parseJwtExp(token);
   if (!expiry) {
-    return "default";
+    return ExpiryBadgeColor.Default;
   }
 
   return expiryTagColor(expiry);
 }
 
-export function dateExpiryTagColor(value: string): "success" | "error" | "default" | "unlimited" {
+export function dateExpiryTagColor(value: string): ExpiryBadgeColorType {
   if (isUnlimitedExpiry(value)) {
-    return "unlimited";
+    return ExpiryBadgeColor.Unlimited;
   }
 
   const expiry = parseUtcDate(value);
   if (!expiry) {
-    return "default";
+    return ExpiryBadgeColor.Default;
   }
 
   return expiryTagColor(expiry);
 }
 
-function expiryTagColor(expiry: Date): "success" | "error" {
-  return expiry.getTime() > Date.now() ? "success" : "error";
+function expiryTagColor(expiry: Date): Exclude<ExpiryBadgeColorType, "unlimited"> {
+  return expiry.getTime() > Date.now() ? ExpiryBadgeColor.Success : ExpiryBadgeColor.Error;
 }
+import { ExpiryBadgeColor } from "@/enums";
+import type { ExpiryBadgeColor as ExpiryBadgeColorType } from "@/enums";

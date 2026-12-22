@@ -65,7 +65,7 @@ async def disable_pending(db: AsyncSession, user_id: int) -> None:
 
 
 async def lock_next_delivery(db: AsyncSession) -> tuple[Notification, int | None, datetime | None, bool] | None:
-    # Serialize delivery with unlink so a completed unlink stops future sends.
+
     result = await db.execute(
         select(Notification, User.telegram_id, User.telegram_verified_at, User.telegram_notifications_enabled)
         .join(User, User.id == Notification.user_id)

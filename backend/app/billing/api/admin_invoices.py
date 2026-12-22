@@ -13,7 +13,7 @@ from backend.common.pagination import PaginatedResponse, build_paginated_respons
 from backend.core.enums import InvoiceStatus
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:invoices"])
 
 
 @router.get("/invoices")

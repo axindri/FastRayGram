@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Fragment } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/utils/datetime";
+import type { FeedTab } from "@/enums";
 import {
   APP_LAST_READ_KEY,
   PROFILE_LAST_READ_KEY,
@@ -22,8 +23,6 @@ import {
   setFeedLastReadId,
   type FeedItem,
 } from "@/utils/changelog";
-
-type FeedTab = "profile" | "app";
 
 function formatChangelogDate(value: string): string {
   const date = new Date(`${value}T00:00:00`);

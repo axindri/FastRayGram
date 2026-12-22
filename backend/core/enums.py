@@ -1,6 +1,13 @@
 from enum import StrEnum, auto
 
 
+class DatabaseSSLMode(StrEnum):
+    DISABLE = "disable"
+    REQUIRE = "require"
+    VERIFY_CA = "verify-ca"
+    VERIFY_FULL = "verify-full"
+
+
 class Role(StrEnum):
     SUPERUSER = auto()
     ADMIN = auto()

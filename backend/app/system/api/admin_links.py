@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from backend.core.settings import settings
 
-router = APIRouter()
+router = APIRouter(tags=["admin:links"])
 
 
 @router.get("/links")

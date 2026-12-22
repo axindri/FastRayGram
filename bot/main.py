@@ -1,5 +1,3 @@
-"""One long-polling process per Telegram bot token."""
-
 import asyncio
 import logging
 import time

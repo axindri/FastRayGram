@@ -1,10 +1,12 @@
-export type AppPlatform = "all" | "android" | "ios" | "macos" | "windows" | "linux";
+import type { AppPlatform } from "@/enums";
+
+export type { AppPlatform } from "@/enums";
 
 export type SubscriptionApp = {
   name: string;
   url: string;
   icon: string;
-  /** Line-art SVG — tint with brand color via CSS mask */
+
   tinted?: boolean;
   color: string;
   info: string;
@@ -140,7 +142,7 @@ function uniqueByName(apps: SubscriptionApp[]): SubscriptionApp[] {
   });
 }
 
-/** Preferred clients shown first in the profile guide app list. */
+
 export const GUIDE_APP_PRIORITY = ["Incy", "Happ", "V2RayTun"] as const;
 
 export function sortGuideSubscriptionApps(apps: SubscriptionApp[]): SubscriptionApp[] {

@@ -1,5 +1,3 @@
-"""Poll 3X-UI for every user's current subscription expiry."""
-
 import asyncio
 
 from backend.app.notifications.service.subscription_reminders import check_reminders

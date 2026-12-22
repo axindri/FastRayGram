@@ -106,7 +106,7 @@ class BannerService:
             id=banner.id,
             title=banner.title,
             body=banner.body,
-            color=banner.color,  # type: ignore[arg-type]
+            color=banner.color,
             created_at=banner.created_at,
             updated_at=banner.updated_at,
         )

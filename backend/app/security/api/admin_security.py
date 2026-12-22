@@ -14,7 +14,7 @@ from backend.app.security.service.admin_security import (
 from backend.common.pagination import PaginatedResponse
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:security"])
 
 
 @router.get("/security/telegram")

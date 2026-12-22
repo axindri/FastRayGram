@@ -14,14 +14,14 @@ let cachedConfig: AppConfig | null = null;
 let configInflight: Promise<AppConfig> | null = null;
 
 type FetchConfigOptions = {
-  /** Bypass cache and hit the network (e.g. on route change). */
+
   force?: boolean;
 };
 
-/**
- * App config with in-memory cache.
- * Concurrent callers share one in-flight request; use `force` to revalidate.
- */
+
+
+
+
 export function fetchConfig(options: FetchConfigOptions = {}): Promise<AppConfig> {
   const { force = false } = options;
 

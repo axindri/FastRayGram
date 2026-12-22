@@ -24,7 +24,6 @@ class Notification(Base):
 
 
 class SubscriptionReminderDelivery(Base):
-    """Successful delivery marker for one reminder of one subscription expiry."""
 
     __tablename__ = "subscription_reminder_deliveries"
 

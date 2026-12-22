@@ -32,7 +32,7 @@ export function SettingsNotificationsPage() {
       setEnabled(result.telegram_enabled);
       await refreshUser();
     } catch {
-      // API errors are shown by the shared request handler.
+
     } finally {
       setSaving(false);
     }

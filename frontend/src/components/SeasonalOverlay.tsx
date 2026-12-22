@@ -13,7 +13,7 @@ export function SeasonalOverlay() {
 
   return (
     <>
-      {/* Cover the viewport on every page; library defaults already ignore pointer events. */}
+      {}
       <Snowfall snowflakeCount={45} style={{ position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: 20 }} />
     </>
   );

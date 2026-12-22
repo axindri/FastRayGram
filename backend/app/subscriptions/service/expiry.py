@@ -2,12 +2,6 @@ from datetime import datetime, timedelta
 
 
 def extended_subscription_expiry(current: datetime, days: int, *, now: datetime | None = None) -> datetime:
-    """Add paid days on top of the remaining subscription time.
-
-    Active subscriptions keep their current end and gain `days`.
-    Expired subscriptions start counting from `now`.
-    An unlimited subscription (Unix epoch) stays unlimited.
-    """
     if days < 1:
         raise ValueError("Renewal days must be positive")
 

@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { SEASONAL_STORAGE_KEY } from "@/constants";
+import type { SeasonalMode } from "@/enums";
 
-export type SeasonalMode = "auto" | "winter" | "off";
+export type { SeasonalMode } from "@/enums";
 
 type SeasonalContextValue = {
   mode: SeasonalMode;
@@ -39,7 +40,7 @@ export function SeasonalProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(SEASONAL_STORAGE_KEY, next);
     } catch {
-      // Ignore quota / private mode errors.
+
     }
     setModeState(next);
   };

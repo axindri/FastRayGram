@@ -1,6 +1,8 @@
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { InvoiceStatus, NavSection, PaymentSearchField, ProfileResultStatus, ThemeMode, UserRole } from "@/enums";
+import type { InvoiceStatus as InvoiceStatusType, NavSection as NavSectionType, PaymentSearchField as PaymentSearchFieldType, ProfileResultStatus as ProfileResultStatusType, ThemeMode as ThemeModeType, UserRole as UserRoleType } from "@/enums";
 
-export type NavSection = "main" | "admin" | "settings";
+export type { NavSection, ThemeMode, UserRole, PaymentSearchField, ProfileResultStatus } from "@/enums";
 
 export const APP_VERSION = "v6.0.0";
 export const TOKEN_KEY = "authToken";
@@ -15,7 +17,7 @@ export const TOO_MANY_REQUESTS_PATH = "/too-many-requests";
 export const RATE_LIMIT_RETURN_KEY = "rateLimitReturnPath";
 export const INVOICES_PAGE_LIMIT = 3;
 
-// Auto-hide durations for the app-wide top banner. Infinity keeps it until the user closes it.
+
 export const BANNER_DURATION_MS = {
   info: 5_000,
   accent: 35_000,
@@ -30,28 +32,24 @@ export const USERNAME_MAX_LENGTH = 32;
 export const USERNAME_PATTERN = /^[a-zA-Z0-9]+$/;
 export const USERNAME_HINT = "Только латинские буквы и цифры, до 32 символов";
 
-export type ThemeMode = "light" | "dark" | "system";
+export const THEME_MODES: ThemeModeType[] = Object.values(ThemeMode);
 
-export const THEME_MODES: ThemeMode[] = ["light", "dark", "system"];
-
-export const THEME_MODE_LABELS: Record<ThemeMode, string> = {
-  light: "Светлая",
-  dark: "Тёмная",
-  system: "Системная",
+export const THEME_MODE_LABELS: Record<ThemeModeType, string> = {
+  [ThemeMode.Light]: "Светлая",
+  [ThemeMode.Dark]: "Тёмная",
+  [ThemeMode.System]: "Системная",
 };
 
-export const THEME_MODE_ICONS: Record<ThemeMode, LucideIcon> = {
-  light: Sun,
-  dark: Moon,
-  system: Monitor,
+export const THEME_MODE_ICONS: Record<ThemeModeType, LucideIcon> = {
+  [ThemeMode.Light]: Sun,
+  [ThemeMode.Dark]: Moon,
+  [ThemeMode.System]: Monitor,
 };
 
-export type UserRole = "user" | "admin" | "superuser";
-
-export const ROLE_LABELS: Record<UserRole, string> = {
-  user: "Пользователь",
-  admin: "Администратор",
-  superuser: "Суперпользователь",
+export const ROLE_LABELS: Record<UserRoleType, string> = {
+  [UserRole.User]: "Пользователь",
+  [UserRole.Admin]: "Администратор",
+  [UserRole.Superuser]: "Суперпользователь",
 };
 
 export const STATUS_META_KEYS = new Set(["avilable_statuses", "available_statuses"]);
@@ -62,17 +60,17 @@ export const SERVICE_STATUS_LABELS: Record<string, string> = {
   warning: "Предупреждение",
 };
 
-export const INVOICE_STATUS_LABELS: Record<string, string> = {
-  pending: "Ожидает оплаты",
-  processing: "В обработке",
-  paid: "Оплачено",
-  cancelled: "Отменён",
+export const INVOICE_STATUS_LABELS: Partial<Record<InvoiceStatusType, string>> = {
+  [InvoiceStatus.Pending]: "Ожидает оплаты",
+  [InvoiceStatus.Processing]: "В обработке",
+  [InvoiceStatus.Paid]: "Оплачено",
+  [InvoiceStatus.Cancelled]: "Отменён",
 };
 
-export const NAV_SECTION_LABELS: Record<NavSection, string> = {
-  main: "Основное",
-  admin: "Администрирование",
-  settings: "Настройки",
+export const NAV_SECTION_LABELS: Record<NavSectionType, string> = {
+  [NavSection.Main]: "Основное",
+  [NavSection.Admin]: "Администрирование",
+  [NavSection.Settings]: "Настройки",
 };
 
 export const ADMIN_LINKS_META = [
@@ -91,12 +89,10 @@ export const FLOW_OPTIONS = [
 export const LIMIT_IP_HINT =
   "Лимит IP — это не число устройств. С одного IP могут подключаться несколько устройств. Ограничение действует на количество разных IP-адресов одновременно.";
 
-export type PaymentSearchField = "invoiceId" | "id" | "username";
-
-export const PAYMENT_SEARCH_FIELD_LABELS: Record<PaymentSearchField, string> = {
-  invoiceId: "Номер платежа",
-  id: "ID платежа",
-  username: "Имя пользователя",
+export const PAYMENT_SEARCH_FIELD_LABELS: Record<PaymentSearchFieldType, string> = {
+  [PaymentSearchField.InvoiceId]: "Номер платежа",
+  [PaymentSearchField.Id]: "ID платежа",
+  [PaymentSearchField.Username]: "Имя пользователя",
 };
 
 export const RENEW_HINT =
@@ -104,14 +100,12 @@ export const RENEW_HINT =
 
 export const CONTACT_MESSAGE = "По всем вопросам обращайтесь по кнопке «Помощь» в нижней части экрана.";
 
-export type ProfileResultStatus = "success" | "error" | "403" | "404" | "500" | "info" | "warning";
-
-export const PROFILE_RESULT_STATUS_CARD_CLASS: Record<ProfileResultStatus, string> = {
-  success: "border-success-text/25 bg-success-bg",
-  error: "border-error-text/25 bg-error-bg",
-  "403": "border-error-text/25 bg-error-bg",
-  "404": "border-error-text/25 bg-error-bg",
-  "500": "border-error-text/25 bg-error-bg",
-  info: "",
-  warning: "border-warning-text/25 bg-warning-bg",
+export const PROFILE_RESULT_STATUS_CARD_CLASS: Record<ProfileResultStatusType, string> = {
+  [ProfileResultStatus.Success]: "border-success-text/25 bg-success-bg",
+  [ProfileResultStatus.Error]: "border-error-text/25 bg-error-bg",
+  [ProfileResultStatus.Forbidden]: "border-error-text/25 bg-error-bg",
+  [ProfileResultStatus.NotFound]: "border-error-text/25 bg-error-bg",
+  [ProfileResultStatus.ServerError]: "border-error-text/25 bg-error-bg",
+  [ProfileResultStatus.Info]: "",
+  [ProfileResultStatus.Warning]: "border-warning-text/25 bg-warning-bg",
 };

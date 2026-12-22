@@ -20,7 +20,7 @@ type SubscriptionAppsProps = {
   subUrl: string;
   name?: string;
   className?: string;
-  /** Profile guide only: Incy, Happ, V2RayTun first on every platform tab. */
+
   prioritizeGuideApps?: boolean;
 };
 
@@ -41,7 +41,7 @@ function PlatformIcon({ platform }: { platform: AppPlatform }) {
   }
 
   if (platform === "android") {
-    // Lucide has no brand marks; Tabler outline matches Lucide stroke width 2.
+
     return <IconBrandAndroid className={className} stroke={2} aria-hidden />;
   }
 
@@ -61,7 +61,7 @@ function PlatformIcon({ platform }: { platform: AppPlatform }) {
     );
   }
 
-  // Lucide has no brand marks; Tabler outline matches Lucide stroke width 2.
+
   return <IconBrandLinux className={className} stroke={2} aria-hidden />;
 }
 

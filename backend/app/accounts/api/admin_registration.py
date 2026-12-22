@@ -15,7 +15,7 @@ from backend.common.pagination import PaginatedResponse, build_paginated_respons
 from backend.core.deps import get_current_user
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:registration"])
 
 
 @router.get("/registration-codes")

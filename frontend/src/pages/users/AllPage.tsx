@@ -1,6 +1,7 @@
 import { PageShell } from "@/components/PageShell";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import type { EditableUserRole } from "@/enums";
 
 import { buildAuthLink } from "@/features/accounts/links";
 import { deleteUser, fetchUserStats, fetchUsers, refreshUserToken, updateUserMark, updateUserRole, type UserListFilters } from "@/features/accounts/api";
@@ -108,7 +109,7 @@ export function UsersAllPage() {
     }
   };
 
-  const onUpdateUserRole = async (id: number, role: "user" | "admin") => {
+  const onUpdateUserRole = async (id: number, role: EditableUserRole) => {
     setActionUserId(id);
 
     try {

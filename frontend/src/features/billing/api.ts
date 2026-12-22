@@ -1,9 +1,10 @@
 import type { AdminInvoice, Finances, HostingServers, Invoice, Paginated } from "@/types";
+import type { InvoiceStatus } from "@/enums";
 import { API_PREFIX } from "@/constants";
 import { request } from "@/shared/api/client";
 
 export type InvoiceListFilters = {
-  status?: "pending" | "processing" | "paid" | "cancelled";
+  status?: InvoiceStatus;
   userId?: number;
   invoiceId?: number;
   id?: number;

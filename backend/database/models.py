@@ -1,5 +1,3 @@
-"""Import every ORM model so the shared metadata is complete."""
-
 from backend.app.accounts.model.registration_codes import RegistrationCode
 from backend.app.accounts.model.users import User
 from backend.app.billing.model.invoices import Invoice

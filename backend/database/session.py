@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from backend.core.settings import settings
-from backend.database import models  # noqa: F401 — register all tables before opening sessions
+from backend.database import models as _models
 
 engine = create_async_engine(
     settings.database.url,

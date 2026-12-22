@@ -19,7 +19,7 @@ from backend.core.deps import get_current_user
 from backend.core.enums import Role
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:users"])
 
 
 @router.get("/users/stats")

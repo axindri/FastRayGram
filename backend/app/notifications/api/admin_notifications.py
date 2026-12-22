@@ -14,7 +14,7 @@ from backend.app.notifications.service.notifications import (
 from backend.common.pagination import PaginatedResponse, build_paginated_response
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:notifications"])
 
 
 @router.get("/notifications")

@@ -13,7 +13,7 @@ from backend.core.settings import settings
 P = ParamSpec("P")
 R = TypeVar("R")
 
-# Headers that affect response representation (HTTP Vary-style), not auth.
+
 VARY_HEADERS = ("accept", "accept-language", "accept-encoding")
 
 
@@ -40,7 +40,7 @@ def request_key_builder(
         if value:
             parts.append(f"{header}={value}")
 
-    # POST/PUT/PATCH body is not read here; only GET routes are cached by fastapi-cache2.
+
     digest = hashlib.md5("|".join(parts).encode(), usedforsecurity=False).hexdigest()
     return f"{namespace}:{digest}"
 

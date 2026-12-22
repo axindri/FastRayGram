@@ -23,8 +23,9 @@ import { cn } from "@/lib/utils";
 import { displayName } from "@/utils/format";
 import { formatJwtExpiryRemaining, isJwtToken, jwtExpiryTagColor } from "@/utils/jwt";
 import { isTokenAutoRenewEnabled, setTokenAutoRenewEnabled } from "@/utils/tokenAutoRenew";
+import type { ExpiryBadgeColor } from "@/enums";
 
-function expiryBadgeClassName(color: "success" | "error" | "default") {
+function expiryBadgeClassName(color: Exclude<ExpiryBadgeColor, "unlimited">) {
   if (color === "success") {
     return BADGE_STYLES.success;
   }

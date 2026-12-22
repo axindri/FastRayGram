@@ -1,9 +1,13 @@
 from datetime import datetime
-from typing import Literal
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-BannerColor = Literal["danger", "warning", "info", "accent"]
+class BannerColor(StrEnum):
+    DANGER = "danger"
+    WARNING = "warning"
+    INFO = "info"
+    ACCENT = "accent"
 BANNER_TITLE_MAX_LENGTH = 80
 BANNER_BODY_MAX_LENGTH = 1000
 BANNER_TITLE_TOO_LONG = "Title must not exceed 80 characters"

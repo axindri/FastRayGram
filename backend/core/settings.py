@@ -1,11 +1,10 @@
 from functools import lru_cache
-from typing import Literal
 from urllib.parse import quote_plus
 
 from pydantic import BaseModel, Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from backend.core.enums import Currency
+from backend.core.enums import Currency, DatabaseSSLMode
 
 
 class CacheSettings(BaseModel):
@@ -22,7 +21,7 @@ class PaymentSettings(BaseModel):
     @computed_field
     @property
     def min_invoice_amount(self) -> int:
-        # gather than min price for hosting
+
         return self.invoice_day_price * self.min_payment_days
 
     @computed_field
@@ -70,7 +69,7 @@ class DatabaseSettings(BaseModel):
     user: str = Field(default="fastraygram")
     password: str = Field(default="change-me")
     db: str = Field(default="fastraygram")
-    ssl_mode: Literal["disable", "require", "verify-ca", "verify-full"] = "disable"
+    ssl_mode: DatabaseSSLMode = DatabaseSSLMode.DISABLE
 
     @computed_field
     @property

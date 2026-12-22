@@ -14,113 +14,111 @@
   <img src="https://img.shields.io/badge/react-19-61dafb.svg" alt="React" />
 </p>
 
-## Features
+## Возможности
 
-- Личный кабинет: подписка, deep-link в VPN-клиенты, оплата, вход по ссылке
+- Личный кабинет с подпиской, оплатой и ссылками для VPN-клиентов
 - Регистрация по одноразовому коду
-- Привязка Telegram в профиле и доставка уведомлений
-- Админка: пользователи, XUI, счета, уведомления, мониторинг
-- Платежи через хостинг-API (Aeza), воркер проверяет оплату и продлевает XUI
+- Привязка Telegram и доставка уведомлений
+- Администрирование пользователей, XUI, счетов и уведомлений
+- Автоматическая проверка платежей и продление подписок в 3X-UI
 
-**Stack:** FastAPI · PostgreSQL · React · Docker
+**Стек:** FastAPI · PostgreSQL · React · Docker Compose
 
-## Preview
+## Запуск
 
-| Admin | Profile |
-|:---:|:---:|
-| ![Menu](docs/screenshots/menu.png) | ![Profile](docs/screenshots/profile.png) |
-
-## Quick start
-
-Для существующей базы сначала выполните [SQL-миграцию](migrations/20261221_telegram.sql).
-
-**Need:** Docker Compose v2, панель 3X-UI, токен хостинга для платежей.
+Нужен Docker с Compose v2. Для работы приложения также нужны доступная панель 3X-UI и PostgreSQL. Платежи требуют API-токен хостинга.
 
 ```bash
 git clone <repository-url>
 cd FastRayGram
-cp .env.example .env
-# смените секреты, укажите XUI и HOSTING
+make env
+```
+
+Перед запуском откройте `.env` и заполните обязательные параметры:
+
+| Переменная | Что указать |
+|---|---|
+| `APP__JWT_SECRET` | Случайный секрет подписи токенов, замените `change-me` |
+| `APP__SUPERUSER_TOKEN` | Случайный секретный токен суперпользователя и payment-worker, замените `change-me` |
+| `DB__PASSWORD` | Пароль PostgreSQL; задайте тот же пароль при первом запуске базы |
+| `XUI__URL` | Полный адрес панели 3X-UI вместе с путём входа |
+| `XUI__API_KEY` | API-ключ панели 3X-UI |
+| `XUI__SUB_URL` | Базовый URL ссылок подписки 3X-UI |
+| `HOSTING__TOKEN` | API-токен хостинга для просмотра серверов и обработки платежей |
+
+Для ссылки на бота в кабинете также задайте `APP__TELEGRAM_BOT_USERNAME` без `@`.
+
+`make env` создаёт `.env` из `.env.example`, только если `.env` ещё отсутствует. Затем запустите приложение:
+
+```bash
 make start
 ```
 
+Откройте `http://<адрес-сервера>/`. Порт по умолчанию — `80`; его можно изменить через `FRONTEND_PORT`.
+
+Команды управления:
+
 ```bash
-make update    # скачать обновление, остановить, пересобрать и запустить
-make restart   # остановить, пересобрать и запустить текущий код
+make update    # получить Git-обновление, пересобрать и перезапустить
+make restart   # пересобрать и перезапустить текущий код
 make stop      # остановить контейнеры
 ```
 
-Откройте `http://<server>/` (порт `FRONTEND_PORT`, по умолчанию `80`).
+PostgreSQL хранит данные в `database/postgres`. Команды остановки и пересборки сохраняют эту папку.
 
-```
-Browser → nginx (frontend + /api) → FastAPI → PostgreSQL
-payment-worker → FastAPI + PostgreSQL + 3X-UI
-bot server → telegram-bot + subscription-worker → Telegram + 3X-UI + PostgreSQL
-```
+## Отдельный Telegram-сервер
 
-API снаружи только через nginx. Прямой `:8000` слушает `127.0.0.1`. Rate limit на `/api`: **20 r/s** и **300 r/m** с IP → `429` / страница `/too-many-requests`.
-
-## Configuration
-
-| Variable | Purpose |
-|---|---|
-| `APP__JWT_SECRET` | JWT |
-| `APP__SUPERUSER_TOKEN` | суперпользователь + payment-worker |
-| `APP__HELP_URL` | кнопка «Помощь» |
-| `XUI__URL` / `XUI__SUB_URL` / `XUI__API_KEY` | 3X-UI |
-| `HOSTING__TOKEN` / `HOSTING__BASE_URL` | платежи |
-| `PAYMENT__*` | цена дня, срок, валюта |
-| `DB__*` | PostgreSQL |
-| `FRONTEND_PORT` / `APP_PORT` | порты на хосте |
-| `APP__TELEGRAM_BOT_USERNAME` | имя бота без @ для ссылки в кабинете |
-| `CHECK_INTERVAL_SEC` | интервал проверки оплат |
-
-Полный список: [`.env.example`](.env.example).
-
-## Отдельный Telegram-бот
-
-Бот и уведомлятор подписок запускаются на сервере с доступом к Telegram, 3X-UI и общей PostgreSQL. Для обоих контейнеров используются один `bot/docker-compose.yml` и один `bot/.env`. Скопируйте шаблон и задайте в нём Telegram-токен и имя бота, параметры подключения к базе и 3X-UI, сетевой режим и интервалы.
+Бот и проверяющий подписки worker запускаются вместе на отдельном сервере. Серверу нужны доступ к Telegram, панели 3X-UI и базе основного приложения.
 
 ```bash
-cp bot/.env.example bot/.env
-# настройте bot/.env
-make start MODE=bot
-docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f telegram-bot
-docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f subscription-worker
+make env MODE=bot
 ```
 
-В корневом `.env` имя бота для ссылки в кабинете задаётся отдельно через `APP__TELEGRAM_BOT_USERNAME`. Параметры Telegram-процесса находятся только в `bot/.env`.
+Заполните в `bot/.env` обязательные параметры:
 
-`SUBSCRIPTION__CHECK_INTERVAL_SEC` задаёт паузу между проходами по пользователям. `SUBSCRIPTION__REQUEST_INTERVAL_SEC` задаёт паузу между успешными проверками 3X-UI. Записи об успешно отправленных напоминаниях хранятся в `subscription_reminder_deliveries`.
+| Переменная | Что указать |
+|---|---|
+| `TELEGRAM__BOT_TOKEN` | Токен бота от BotFather |
+| `TELEGRAM__BOT_USERNAME` | Имя бота без `@`, соответствующее токену |
+| `TELEGRAM__WEB_APP_URL` | Публичный адрес сайта, куда ведёт ссылка привязки |
+| `DB__HOST`, `DB__USER`, `DB__PASSWORD`, `DB__DB` | Адрес и учётные данные PostgreSQL основного приложения |
+| `XUI__URL`, `XUI__API_KEY`, `XUI__SUB_URL` | Адрес панели, ключ и базовый URL подписок 3X-UI |
 
-Для доступа к базе используйте приватную сеть или защищённый туннель с `DB__SSL_MODE=disable`. Если PostgreSQL доступен через публичную сеть, настройте TLS, сертификат и ограничьте доступ к порту IP-адресом сервера бота. Режим `verify-full` требует доверенный CA и совпадение имени хоста с сертификатом.
+После настройки запустите оба процесса:
 
-Если между серверами нет приватной сети и PostgreSQL не настроен для TLS, можно использовать SSH-туннель на сервере бота. Например, для PostgreSQL на порту 5432 на основном сервере:
+```bash
+make start MODE=bot
+```
+
+Логи можно смотреть так:
+
+```bash
+docker compose --env-file bot/.env -f bot/docker-compose.yml logs -f --tail=100
+```
+
+Интервалы проверок настраиваются в `bot/.env`: `TELEGRAM__NOTIFICATION_CHECK_INTERVAL_SEC`, `SUBSCRIPTION__CHECK_INTERVAL_SEC` и `SUBSCRIPTION__REQUEST_INTERVAL_SEC`.
+
+Если серверы соединены через SSH-туннель, укажите `BOT_NETWORK_MODE=host`, `DB__HOST=127.0.0.1`, `DB__PORT=15432` и `DB__SSL_MODE=disable`. Пример туннеля:
 
 ```bash
 ssh -NT -L 127.0.0.1:15432:127.0.0.1:5432 user@main-server
 ```
 
-В таком случае укажите в `bot/.env` значения `BOT_NETWORK_MODE=host`, `DB__HOST=127.0.0.1`, `DB__PORT=15432` и `DB__SSL_MODE=disable`. Туннель должен оставаться запущенным.
+## API
 
-При обновлении основного стека через `make restart` старый контейнер бота будет удалён. На один токен запускайте один экземпляр.
+Документация доступна по адресу `/docs`. Разделы администратора сгруппированы тегами `admin:users`, `admin:invoices`, `admin:registration`, `admin:notifications`, `admin:security`, `admin:banners` и `admin:links`.
 
-## Project structure
+## Структура проекта
 
+```text
+backend/     FastAPI и Python-зависимости
+frontend/    React-приложение
+bot/         Telegram-бот и subscription-worker
+deploy/      Dev Compose и конфигурация прокси
+database/    Данные PostgreSQL
+migrations/  Локальные SQL-миграции
 ```
-backend/     FastAPI, Python dependencies and backend Dockerfiles
-frontend/    React application and frontend Dockerfile
-bot/         Standalone Telegram services and Compose
-deploy/      Development Compose, proxy and worker configuration
-database/    Persistent PostgreSQL data
-migrations/  Local SQL migrations
-docs/        Documentation and contribution guidelines
-```
 
-## Docs
-
-- [Contributing](docs/CONTRIBUTING.md) — локальный запуск и PR
-
-## License
+## Лицензия
 
 [GPL-3.0](LICENSE)

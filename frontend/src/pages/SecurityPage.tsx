@@ -30,7 +30,7 @@ function SecurityTable<T>({ title, fetchPage, headers, rowKey, cells }: Security
       setData(await fetchPage(page, 20));
     } catch {
         setListError(true);
-      // API errors are shown by the shared request handler.
+
     } finally {
       setLoading(false);
     }

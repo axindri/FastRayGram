@@ -30,8 +30,8 @@ async def issue_challenge(db: AsyncSession, telegram_id: int, username: str | No
 
 
 async def _lock_user(db: AsyncSession, user: User) -> User:
-    # Authentication has already loaded this object. Refresh it after waiting
-    # for concurrent link/unlink and token rotation transactions.
+
+
     position = user.token_position
     locked = await users_crud.lock_by_id(db, user.id)
     if locked is None or locked.token_position != position:
@@ -56,7 +56,7 @@ async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
     challenge = await find_for_update(db, TELEGRAM_LINK_ACTION, message)
     now = await database_now(db)
     if challenge is None or challenge.expires_at <= now:
-        await db.commit()  # Persist failed attempts as well.
+        await db.commit()
         raise HTTPException(400, INVALID_CODE)
 
     telegram_id = int(challenge.subject)
@@ -65,7 +65,7 @@ async def link_telegram(db: AsyncSession, user: User, message: str) -> None:
         raise HTTPException(409, "Сначала отвяжите прежний Telegram.")
 
     try:
-        # Keep the attempt counter even if another profile owns this ID.
+
         async with db.begin_nested():
             user.telegram_id = telegram_id
             user.telegram_username = challenge.subject_label

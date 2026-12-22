@@ -26,6 +26,7 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { HintTooltip } from "@/components/HintTooltip";
 import { SubscriptionApps } from "@/components/SubscriptionApps";
+import type { ExpiryBadgeColor, UserConfirmation } from "@/enums";
 import { LIMIT_IP_HINT } from "@/constants";
 
 type XuiUpdatePayload = {
@@ -33,7 +34,7 @@ type XuiUpdatePayload = {
   enable: boolean;
 };
 
-type PendingConfirm = "reset" | "delete" | null;
+type PendingConfirm = UserConfirmation | null;
 
 type XuiClientCardProps = {
   client: XuiClient;
@@ -83,7 +84,7 @@ function subscriptionStatus(client: XuiClient, access: AccessLevel) {
   };
 }
 
-function statusBadgeClassName(color: "success" | "error" | "default" | "unlimited") {
+function statusBadgeClassName(color: ExpiryBadgeColor) {
   if (color === "success") {
     return BADGE_STYLES.success;
   }

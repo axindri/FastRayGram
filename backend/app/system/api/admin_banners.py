@@ -9,7 +9,7 @@ from backend.app.system.schema.banners import (
 from backend.app.system.service.banners import BannerService, get_banner_service
 from backend.database.session import get_db
 
-router = APIRouter()
+router = APIRouter(tags=["admin:banners"])
 
 
 @router.get("/banner")

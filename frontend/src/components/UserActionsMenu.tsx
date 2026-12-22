@@ -4,16 +4,17 @@ import { Button } from "@/components/ui/button";
 import { CardAction } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import type { EditableUserRole, UserAction } from "@/enums";
 import type { AdminUser, UserRole } from "@/types";
 
-export type UserAction = "role" | "mark" | "telegram" | "refresh" | "delete" | "unlink";
+export type { UserAction } from "@/enums";
 
 export type UserManagementProps = {
   roleOptions?: { value: UserRole; label: string }[];
   actionUserId?: number | null;
   onDelete?: (id: number) => void;
   onRefreshLink?: (id: number) => Promise<string>;
-  onUpdateRole?: (id: number, role: "user" | "admin") => Promise<{ user: AdminUser; authLink: string }>;
+  onUpdateRole?: (id: number, role: EditableUserRole) => Promise<{ user: AdminUser; authLink: string }>;
   onUpdateMark?: (id: number, mark: string) => Promise<void>;
   onUpdateTelegram?: (id: number, telegramId: number | null) => Promise<void>;
 };

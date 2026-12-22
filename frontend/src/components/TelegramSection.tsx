@@ -11,6 +11,7 @@ import { ChevronDown, ExternalLink, X, MessageCircle, Info } from "lucide-react"
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import type { TelegramAction } from "@/enums";
 
 import { linkTelegram, unlinkTelegram } from "@/features/security/api";
 import { useAuth } from "@/auth";
@@ -55,7 +56,7 @@ export function TelegramSection() {
         await refreshUser();
       })
       .catch(() => {
-        // The shared API handler displays the error. Keep the code available for retry.
+
         setManualOpen(true);
       })
       .finally(() => setBusy(false));
@@ -65,7 +66,7 @@ export function TelegramSection() {
     return <p className="text-sm text-muted-foreground">Привязка доступна только для личных профилей.</p>;
   }
 
-  const submit = async (action: "link" | "unlink") => {
+  const submit = async (action: TelegramAction) => {
     setBusy(true);
     try {
       if (action === "link") {
@@ -79,7 +80,7 @@ export function TelegramSection() {
       setManualOpen(false);
       await refreshUser();
     } catch {
-      // The shared API handler displays the error.
+
     } finally {
       setBusy(false);
     }

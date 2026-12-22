@@ -25,7 +25,7 @@ export function shouldAutoRenewToken(token: string): boolean {
   }
 
   const remainingMs = expiry.getTime() - Date.now();
-  // Expired tokens stay invalid and must be replaced by a new login.
+
   if (remainingMs <= 0) {
     return false;
   }

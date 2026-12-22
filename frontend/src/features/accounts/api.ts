@@ -1,4 +1,5 @@
 import type { AdminUser, CreateUserPayload, Paginated, RegisterValidation, RegistrationCode, UpdateUserRoleResponse, UserProfile, UserStats } from "@/types";
+import type { EditableUserRole, UserRole } from "@/enums";
 import { API_PREFIX } from "@/constants";
 import { request, type ApiRequestOptions } from "@/shared/api/client";
 
@@ -14,7 +15,7 @@ export type UserListFilters = {
   search?: string;
   include_id?: boolean;
   user_id?: number;
-  role?: "user" | "admin" | "superuser";
+  role?: UserRole;
 };
 
 export async function fetchUserStats(): Promise<UserStats> {
@@ -90,7 +91,7 @@ export async function refreshUserToken(id: number): Promise<string> {
   return request<string>(`${API_PREFIX}/admin/users/${id}/refresh-token`, { method: "POST" });
 }
 
-export async function updateUserRole(id: number, role: "user" | "admin"): Promise<UpdateUserRoleResponse> {
+export async function updateUserRole(id: number, role: EditableUserRole): Promise<UpdateUserRoleResponse> {
   return request<UpdateUserRoleResponse>(`${API_PREFIX}/admin/users/${id}/role`, {
     method: "POST",
     body: JSON.stringify({ role }),

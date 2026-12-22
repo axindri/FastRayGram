@@ -32,7 +32,7 @@ async def sync_reminder(db: AsyncSession, user_id: int, expires_at: datetime | N
     remaining = expires_at - now
     hours = next((hours for hours in REMINDER_HOURS if remaining <= timedelta(hours=hours)), None)
 
-    # Avoid sending obsolete reminders after a renewal or a long delivery outage.
+
     await reminders_crud.cancel_pending(db, user_id, now, different_expiry=expires_at)
     if hours is not None:
         await reminders_crud.cancel_pending(db, user_id, now, exact_expiry=expires_at, above_hours=hours)
@@ -63,7 +63,7 @@ async def check_user(xui: XuiService, user_id: int, username: str) -> bool:
         client = await xui.get_client_by_email(username)
         expires_at = None
         if client is not None and client.enable and client.expiry_datetime.timestamp() > 0:
-            # XuiService converts the provider's Unix timestamp to local time.
+
             expires_at = client.expiry_datetime.astimezone(UTC)
         async with SessionLocal() as db:
             await sync_reminder(db, user_id, expires_at)

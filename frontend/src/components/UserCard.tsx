@@ -16,12 +16,13 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { MARK_MAX_LENGTH, ROLE_LABELS } from "@/constants";
 import type { AdminUser } from "@/types";
 import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
+import type { EditableUserRole, UserConfirmation, UserEditMode } from "@/enums";
 
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
 
-type EditMode = "none" | "role" | "mark" | "telegram";
-type PendingConfirm = "refresh" | "delete" | "unlink" | null;
+type EditMode = UserEditMode;
+type PendingConfirm = UserConfirmation | null;
 
 type UserCardProps = UserManagementProps & {
   user: AdminUser;
@@ -44,7 +45,7 @@ export function UserCard({
   onUpdateTelegram,
 }: UserCardProps) {
   const [editMode, setEditMode] = useState<EditMode>("none");
-  const [selectedRole, setSelectedRole] = useState<"user" | "admin">(user.role === "admin" ? "admin" : "user");
+  const [selectedRole, setSelectedRole] = useState<EditableUserRole>(user.role === "admin" ? "admin" : "user");
   const [markValue, setMarkValue] = useState(user.mark);
   const [telegramValue, setTelegramValue] = useState(String(user.telegram_id ?? ""));
   const [telegramError, setTelegramError] = useState("");
@@ -139,7 +140,7 @@ export function UserCard({
       setEditMode("none");
       setPendingConfirm(null);
     } catch {
-      // The shared API handler shows the error.
+
     } finally {
       setSaving(false);
     }
@@ -204,7 +205,7 @@ export function UserCard({
         {editMode === "role" ? (
           <Field className="mt-3">
             <FieldLabel htmlFor={`role-${user.id}`}>Новая роль</FieldLabel>
-            <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as "user" | "admin")}>
+            <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as EditableUserRole)}>
               <SelectTrigger id={`role-${user.id}`} className="w-full">
                 <SelectValue />
               </SelectTrigger>

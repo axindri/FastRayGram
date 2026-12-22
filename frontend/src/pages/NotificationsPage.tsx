@@ -25,8 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Paginated, UserNotification, UserNotificationGroup } from "@/types";
 import { formatDate } from "@/utils/datetime";
 import { emptyPaginated } from "@/utils/pagination";
-
-type RecipientMode = "user" | "all";
+import type { RecipientMode } from "@/enums";
 
 type FormState = {
   recipient: RecipientMode;

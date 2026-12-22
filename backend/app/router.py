@@ -9,9 +9,7 @@ from backend.app.system.api import admin_banners, admin_links, banners, root
 from backend.core.deps import require_roles
 from backend.core.enums import Role
 
-admin_router = APIRouter(
-    prefix="/admin", tags=["admin"], dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))]
-)
+admin_router = APIRouter(prefix="/admin", dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])
 admin_router.include_router(admin_links.router)
 admin_router.include_router(admin_users.router)
 admin_router.include_router(admin_invoices.router)

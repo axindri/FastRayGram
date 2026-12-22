@@ -94,7 +94,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(profile);
         }
       } catch {
-        // 401 handled globally in api.ts
       } finally {
         if (!cancelled) {
           setLoading(false);
