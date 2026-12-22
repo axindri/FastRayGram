@@ -25,7 +25,7 @@ x-postgres: &postgres
   image: postgres:17-alpine
   container_name: frg-postgres
   ports:
-    - "${DB__PORT:-5432}:5432"
+    - "${DB_SHARED_PORT:-5432}:5432"
   environment:
     POSTGRES_USER: ${DB__USER:-fastraygram}
     POSTGRES_PASSWORD: ${DB__PASSWORD}
