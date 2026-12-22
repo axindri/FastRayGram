@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Ban, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/api";
+import { cancelInvoice, fetchInvoices, type InvoiceListFilters } from "@/features/billing/api";
 import { useAdminListQuery, usePaginatedResource } from "@/hooks/useAdminList";
 import { useAppConfig } from "@/hooks/useAppConfig";
 import { PageShell } from "@/components/PageShell";
@@ -12,9 +12,11 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { ResponsiveDataList } from "@/components/ResponsiveDataList";
 import { ListPageSize } from "@/components/ListPageSize";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
+import { InvoiceAutocomplete } from "@/components/InvoiceAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { INVOICE_STATUS_LABELS, PAYMENT_SEARCH_FIELD_LABELS, USERNAME_MAX_LENGTH, type PaymentSearchField } from "@/constants";
+import { INVOICE_STATUS_LABELS } from "@/constants";
+import { PaymentSearchField, type PaymentSearchField as PaymentSearchFieldType } from "@/enums";
 import { isInvoiceActive } from "@/types";
 import { formatDate } from "@/utils/datetime";
 import { formatMoneyMinor } from "@/utils/format";
@@ -24,7 +26,7 @@ const statuses = ["pending", "processing", "paid", "cancelled"] as const;
 export function PaymentsAllPage() {
   const { params, page, limit, update } = useAdminListQuery();
   const { config } = useAppConfig();
-  const searchField = (Object.keys(PAYMENT_SEARCH_FIELD_LABELS).find((field) => field === params.get("by")) ?? "invoiceId") as PaymentSearchField;
+  const searchField = Object.values(PaymentSearchField).find((field) => field === params.get("by")) as PaymentSearchFieldType | undefined;
   const appliedSearch = params.get("q") ?? "";
   const status = statuses.find((item) => item === params.get("status"));
   const [searchValue, setSearchValue] = useState(appliedSearch);
@@ -32,21 +34,18 @@ export function PaymentsAllPage() {
 
   const filters = useMemo<InvoiceListFilters>(() => ({
     ...(status ? { status } : {}),
-    ...(appliedSearch && searchField === "username" ? { username: appliedSearch } : {}),
-    ...(appliedSearch && searchField !== "username" && Number.isSafeInteger(Number(appliedSearch)) && Number(appliedSearch) > 0
+    ...(appliedSearch && searchField === PaymentSearchField.Username ? { username: appliedSearch } : {}),
+    ...(appliedSearch && searchField && searchField !== PaymentSearchField.Username && Number.isSafeInteger(Number(appliedSearch)) && Number(appliedSearch) > 0
       ? { [searchField]: Number(appliedSearch) } : {}),
+    ...(appliedSearch && !searchField ? { search: appliedSearch } : {}),
   }), [status, appliedSearch, searchField]);
   const { data: invoices, loading, error, reload } = usePaginatedResource(fetchInvoices, page, limit, filters);
   useEffect(() => setSearchValue(appliedSearch), [appliedSearch, searchField]);
 
   const search = () => {
     const value = searchValue.trim();
-    if (value && searchField !== "username" && (!Number.isSafeInteger(Number(value)) || Number(value) <= 0)) {
-      toast.warning("Введите целое число больше 0");
-      return;
-    }
-    if (value === appliedSearch && page === 1) void reload();
-    else update({ q: value, page: 1 });
+    if (value === appliedSearch && !searchField && page === 1) void reload();
+    else update({ q: value, by: null, page: 1 });
   };
 
   const onCancel = async (id: number) => {
@@ -74,22 +73,13 @@ export function PaymentsAllPage() {
         </Select>
       </div>
       <SearchInputGroup
-        value={searchValue} placeholder={searchField === "username" ? "Имя пользователя…" : "Номер…"}
-        maxLength={searchField === "username" ? USERNAME_MAX_LENGTH : undefined}
-        inputMode={searchField === "username" ? "text" : "numeric"}
+        value={searchValue}
         loading={loading}
-        leading={
-          <Select value={searchField} onValueChange={(value) => update({ by: value, q: null, page: 1 })}>
-            <SelectTrigger className="w-full sm:w-44" aria-label="Искать по"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>
-              {Object.entries(PAYMENT_SEARCH_FIELD_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-            </SelectGroup></SelectContent>
-          </Select>
-        }
-        onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, page: 1 }); }} onSearch={search} onRefresh={() => void reload()}
+        input={(addon) => <InvoiceAutocomplete value={searchValue} onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, by: null, page: 1 }); }} onSelect={(option) => update({ q: option.match === "username" ? option.invoice.username ?? "" : option.match === "id" ? option.invoice.id : option.invoice.invoice_id, by: option.match, page: 1 })} onKeyDown={(event) => { if (event.key === "Enter") search(); }} addon={addon} />}
+        onChange={(next) => { setSearchValue(next); if (!next && appliedSearch) update({ q: null, by: null, page: 1 }); }} onSearch={search} onRefresh={() => void reload()}
       />
       {appliedSearch || status ? (
-        <Button variant="ghost" size="sm" className="self-start" onClick={() => { setSearchValue(""); update({ q: null, status: null, page: 1 }); }}>
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => { setSearchValue(""); update({ q: null, by: null, status: null, page: 1 }); }}>
           <X data-icon="inline-start" /> Сбросить фильтры
         </Button>
       ) : null}

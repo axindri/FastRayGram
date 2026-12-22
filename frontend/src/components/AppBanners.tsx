@@ -26,7 +26,7 @@ export function AppBanners({ onVisibleChange }: { onVisibleChange?: (visible: bo
       return;
     }
 
-    // Start the auto-hide countdown once for this page load. In-app route changes keep the same timer.
+
     const timer = window.setTimeout(() => {
       setHiddenKey(visibleKey);
     }, duration);

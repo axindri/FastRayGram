@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { fetchAdminLinks, fetchFinances, fetchHostingServers, fetchStatus } from "@/api";
+import { fetchAdminLinks, fetchStatus } from "@/features/system/api";
+import { fetchFinances, fetchHostingServers } from "@/features/billing/api";
 import { SectionCard } from "@/components/SectionCard";
 import { formatDate, parseUtcDate } from "@/utils/datetime";
 import { formatMoney, formatMoneyMinor } from "@/utils/format";
@@ -275,7 +276,7 @@ export function MonitoringPage() {
     <PageShell>
       <SectionCard
         title="Статусы"
-        hint={checkedAt ? `Проверено ${formatDate(checkedAt)}` : "Проверяем доступность сервисов…"}
+        footer={<span className="text-sm text-muted-foreground" aria-live="polite">{checkedAt ? `Проверено ${formatDate(checkedAt)}` : "Проверяем доступность сервисов…"}</span>}
         extra={
           <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? "animate-spin" : undefined} />

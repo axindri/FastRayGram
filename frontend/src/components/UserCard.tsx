@@ -3,29 +3,32 @@ import { DetailGrid } from "@/components/DetailValue";
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Eye } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 
 import {
   AlertDialog,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MARK_MAX_LENGTH, ROLE_LABELS } from "@/constants";
 import type { AdminUser } from "@/types";
 import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
+import type { EditableUserRole, UserConfirmation, UserEditMode } from "@/enums";
 
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
+import { cn } from "@/lib/utils";
 
-type EditMode = "none" | "role" | "mark" | "telegram";
-type PendingConfirm = "refresh" | "delete" | "unlink" | null;
+type EditMode = UserEditMode;
+type PendingConfirm = UserConfirmation | null;
 
 type UserCardProps = UserManagementProps & {
   user: AdminUser;
   compact?: boolean;
+  unframed?: boolean;
   initialAction?: UserAction;
   onView?: (user: AdminUser) => void;
 };
@@ -33,6 +36,7 @@ type UserCardProps = UserManagementProps & {
 export function UserCard({
   user,
   compact = false,
+  unframed = false,
   initialAction,
   roleOptions = [],
   actionUserId = null,
@@ -44,7 +48,7 @@ export function UserCard({
   onUpdateTelegram,
 }: UserCardProps) {
   const [editMode, setEditMode] = useState<EditMode>("none");
-  const [selectedRole, setSelectedRole] = useState<"user" | "admin">(user.role === "admin" ? "admin" : "user");
+  const [selectedRole, setSelectedRole] = useState<EditableUserRole>(user.role === "admin" ? "admin" : "user");
   const [markValue, setMarkValue] = useState(user.mark);
   const [telegramValue, setTelegramValue] = useState(String(user.telegram_id ?? ""));
   const [telegramError, setTelegramError] = useState("");
@@ -54,6 +58,7 @@ export function UserCard({
 
   const isActionLoading = actionUserId === user.id;
   const editing = editMode !== "none";
+  const Container = unframed ? "div" : Card;
 
   const handleAction = (action: UserAction) => {
     if (action === "role" || action === "mark" || action === "telegram") {
@@ -139,7 +144,7 @@ export function UserCard({
       setEditMode("none");
       setPendingConfirm(null);
     } catch {
-      // The shared API handler shows the error.
+
     } finally {
       setSaving(false);
     }
@@ -154,13 +159,23 @@ export function UserCard({
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Container className={unframed ? "flex min-w-0 flex-col gap-3" : undefined}>
+      <CardHeader className={unframed ? "px-0" : undefined}>
         <CardTitle className="flex items-center gap-2"><UserAvatar username={user.username} /><span className="min-w-0 wrap-break-word">{user.username}</span></CardTitle>
-        <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
-          onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
-          onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
-          disabled={editing} onAction={handleAction} inCard />
+        {user.role !== "superuser" && (onDelete || onRefreshLink || onUpdateRole || onUpdateMark || onUpdateTelegram) ? (
+          <CardAction className="flex items-center gap-2">
+            <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
+              onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
+              onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
+              disabled={editing} onAction={handleAction} iconOnly />
+            {onDelete ? (
+              <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive" aria-label={`Удалить ${user.username}`}
+                disabled={editing || isActionLoading} onClick={() => setPendingConfirm("delete")}>
+                <Trash2 aria-hidden />
+              </Button>
+            ) : null}
+          </CardAction>
+        ) : null}
 
         <AlertDialog open={pendingConfirm === "refresh"} onOpenChange={(open) => !open && setPendingConfirm(null)}>
           <ConfirmationContent
@@ -190,7 +205,7 @@ export function UserCard({
           />
         </AlertDialog>
       </CardHeader>
-      <CardContent>
+      <CardContent className={unframed ? "px-0" : undefined}>
         <DetailGrid items={[
           { label: "ID", value: user.id },
           ...(editMode !== "role" ? [{ label: "Роль", value: ROLE_LABELS[user.role] }] : []),
@@ -204,7 +219,7 @@ export function UserCard({
         {editMode === "role" ? (
           <Field className="mt-3">
             <FieldLabel htmlFor={`role-${user.id}`}>Новая роль</FieldLabel>
-            <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as "user" | "admin")}>
+            <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as EditableUserRole)}>
               <SelectTrigger id={`role-${user.id}`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -250,7 +265,7 @@ export function UserCard({
         ) : null}
       </CardContent>
       {editMode === "role" || editMode === "mark" ? (
-        <CardFooter className="gap-2">
+        <CardFooter className={cn("gap-2", unframed && "px-0")}>
           <Button
             type="button"
             disabled={saving || isActionLoading}
@@ -264,15 +279,15 @@ export function UserCard({
           </Button>
         </CardFooter>
       ) : editMode === "none" && (onView || authLink) ? (
-        <CardFooter className="flex-col items-stretch gap-3">
-          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} /> : null}
+        <CardFooter className={cn("flex-col items-stretch gap-3", unframed && "px-0")}>
+          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} buttonVariant="icon" /> : null}
           {onView ? (
-            <Button variant="outline" className="self-start" disabled={isActionLoading} onClick={() => onView(user)}>
-              <Eye data-icon="inline-start" /> Просмотр
+            <Button variant="outline" size="sm" className="self-start" disabled={isActionLoading} onClick={() => onView(user)}>
+              <Eye data-icon="inline-start" /> Детально
             </Button>
           ) : null}
         </CardFooter>
       ) : null}
-    </Card>
+    </Container>
   );
 }

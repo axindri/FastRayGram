@@ -3,7 +3,8 @@ import { PageShell } from "@/components/PageShell";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ApiError, deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/api";
+import { ApiError } from "@/shared/api/client";
+import { deleteXuiClient, fetchXuiClient, resetXuiClientTraffic, updateXuiClient } from "@/features/subscriptions/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LookupActionForm } from "@/components/LookupActionForm";

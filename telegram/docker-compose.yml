@@ -1,0 +1,26 @@
+x-service: &service
+  build: ./telegram
+  environment:
+    - APP__TELEGRAM_BOT_USERNAME
+    - APP__TELEGRAM_SERVICE_TOKEN
+    - TELEGRAM__BOT_TOKEN
+    - WEBSITE_URL
+    - TELEGRAM__NOTIFICATION_CHECK_INTERVAL_SEC
+    - SUBSCRIPTION__CHECK_INTERVAL_SEC
+    - SUBSCRIPTION__REQUEST_INTERVAL_SEC
+    - API__TIMEOUT_SEC
+    - API__BASE_URL=${WEBSITE_URL:-}
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "2"
+
+services:
+  telegram-bot:
+    <<: *service
+
+  subscription-worker:
+    <<: *service
+    command: [".venv/bin/python", "-m", "app.subscription"]

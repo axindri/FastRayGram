@@ -2,7 +2,7 @@ import { CountedField } from "@/components/CountedField";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/api";
+import { activateBanner, createBanner, deactivateBanner, fetchAdminBanner, updateBanner } from "@/features/system/api";
 import { BannerBadge, BANNER_COLOR_OPTIONS } from "@/components/BannerBadge";
 import { Separator } from "@/components/ui/separator";
 import { SectionCard } from "@/components/SectionCard";
@@ -15,12 +15,13 @@ import { Switch } from "@/components/ui/switch";
 import { BANNER_DURATION_MS } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { useBanner } from "@/providers/banner-provider";
-import type { AdminBanner, BannerColor } from "@/types";
+import { BannerColor } from "@/enums";
+import type { AdminBanner } from "@/types";
 const BANNER_COLOR_LABELS: Record<BannerColor, string> = {
-  danger: "ошибка",
-  warning: "предупреждение",
-  info: "обычное",
-  accent: "публичное",
+  [BannerColor.Danger]: "ошибка",
+  [BannerColor.Warning]: "предупреждение",
+  [BannerColor.Info]: "обычное",
+  [BannerColor.Accent]: "публичное",
 };
 
 function bannerColorOptionLabel(color: BannerColor) {
@@ -40,13 +41,13 @@ type FormState = {
 
 const BANNER_TITLE_MAX_LENGTH = 80;
 const BANNER_BODY_MAX_LENGTH = 1000;
-const emptyForm: FormState = { title: "", body: "", color: "danger" };
+const emptyForm: FormState = { title: "", body: "", color: BannerColor.Danger };
 
 const BANNER_COLOR_BADGE_STYLES: Record<BannerColor, string> = {
-  danger: BADGE_STYLES.error,
-  warning: BADGE_STYLES.warning,
-  info: BADGE_STYLES.muted,
-  accent: BADGE_STYLES.info,
+  [BannerColor.Danger]: BADGE_STYLES.error,
+  [BannerColor.Warning]: BADGE_STYLES.warning,
+  [BannerColor.Info]: BADGE_STYLES.muted,
+  [BannerColor.Accent]: BADGE_STYLES.info,
 };
 
 function ColorOption({ color }: { color: BannerColor }) {

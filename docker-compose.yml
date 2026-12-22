@@ -26,11 +26,9 @@ x-postgres: &postgres
   container_name: frg-postgres
   ports:
     - "${DB__PORT:-5432}:5432"
-  env_file:
-    - .env
   environment:
     POSTGRES_USER: ${DB__USER:-fastraygram}
-    POSTGRES_PASSWORD: ${DB__PASSWORD:-change-me}
+    POSTGRES_PASSWORD: ${DB__PASSWORD}
     POSTGRES_DB: ${DB__DB:-fastraygram}
   volumes:
     - ./database/postgres:/var/lib/postgresql/data
@@ -58,7 +56,7 @@ services:
       retries: 6
     build:
       context: .
-      dockerfile: docker/Dockerfile
+      dockerfile: backend/Dockerfile
     container_name: frg-app
     ports:
       # API only on localhost — external traffic must go through nginx (rate limit).
@@ -66,10 +64,7 @@ services:
     env_file:
       - .env
     environment:
-      APP__HOST: 0.0.0.0
-      APP__PORT: 8000
       DB__HOST: postgres
-      DB__PORT: 5432
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,7 +73,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: docker/Dockerfile.frontend
+      dockerfile: frontend/Dockerfile
     container_name: frg-frontend
     ports:
       - "${FRONTEND_PORT:-80}:80"
@@ -91,13 +86,12 @@ services:
   payment-worker:
     image: curlimages/curl:8.12.1
     container_name: frg-payment-worker
-    env_file:
-      - .env
     environment:
+      APP__SUPERUSER_TOKEN: ${APP__SUPERUSER_TOKEN}
       APP_URL: http://app:8000
       CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-30}
     volumes:
-      - ./docker/payment-worker.sh:/payment-worker.sh:ro
+      - ./deploy/workers/payment-worker.sh:/payment-worker.sh:ro
     entrypoint: ["/bin/sh", "/payment-worker.sh"]
     depends_on:
       app:

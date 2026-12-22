@@ -1,0 +1,73 @@
+import asyncio
+from urllib.parse import urlencode
+
+import httpx
+from app.api import ApiError, request
+from app.client import BotError, call
+from app.config import settings
+from app.logger import logger
+
+
+async def handle_message(client: httpx.AsyncClient, api: httpx.AsyncClient, message: dict) -> None:
+    sender = message.get("from", {})
+    chat = message.get("chat", {})
+    telegram_id = sender.get("id")
+    if not telegram_id or sender.get("is_bot") or chat.get("type") != "private" or chat.get("id") != telegram_id:
+        return
+
+    parts = message.get("text", "").split(maxsplit=1)
+    command = parts[0].lower() if parts else ""
+    if command in ("/start", f"/start@{settings.bot_username.lower()}"):
+        website_url = settings.website_url.strip().rstrip("/")
+        if not website_url:
+            await call(client, "sendMessage", chat_id=telegram_id, text="Привязка Telegram временно недоступна.")
+            return
+
+        challenge = await request(api, "POST", "challenges", json={"telegram_id": telegram_id, "username": sender.get("username")})
+        query = urlencode({"telegram_code": challenge["code"]})
+        link_url = f"{website_url}/settings/notifications?{query}"
+        link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
+        text = (
+            "📲 Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
+            f"🔗 [Привязать Telegram]({link_url})\n\n"
+            f"⏳ Ссылка действует *{challenge['ttl_seconds'] // 60} минут*\\."
+        )
+        await call(
+            client,
+            "sendMessage",
+            chat_id=telegram_id,
+            text=text,
+            parse_mode="MarkdownV2",
+            link_preview_options={"is_disabled": True},
+        )
+        return
+    elif command in ("/id", f"/id@{settings.bot_username.lower()}"):
+        text = f"Ваш Telegram ID: {telegram_id}"
+    else:
+        text = "Отправьте /start, чтобы получить ссылку для привязки, или /id, чтобы узнать Telegram ID."
+    await call(client, "sendMessage", chat_id=telegram_id, text=text)
+
+
+async def poll(client: httpx.AsyncClient, api: httpx.AsyncClient, started_at: int) -> None:
+    offset = 0
+    while True:
+        try:
+            updates = await call(client, "getUpdates", offset=offset, timeout=25, allowed_updates=["message"])
+            for update in updates:
+                message = update.get("message", {})
+                if message.get("date", 0) < started_at:
+                    offset = update["update_id"] + 1
+                    continue
+                try:
+                    await handle_message(client, api, message)
+                except BotError as exc:
+                    if exc.status not in (400, 403):
+                        raise
+                    logger.warning("Telegram rejected a reply (%s)", exc)
+                offset = update["update_id"] + 1
+        except BotError as exc:
+            logger.warning("Telegram polling failed (%s)", exc)
+            await asyncio.sleep(exc.retry_after)
+        except ApiError as exc:
+            logger.warning("Application API unavailable during Telegram polling (%s)", exc)
+            await asyncio.sleep(5)

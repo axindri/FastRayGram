@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import type { ListViewMode } from "@/enums";
 
 export type ListColumn<T> = {
   label: string;
@@ -13,7 +14,7 @@ export type ListColumn<T> = {
   align?: "right";
 };
 
-export type ListViewMode = "table" | "cards";
+export type { ListViewMode } from "@/enums";
 
 export function ListViewToggle({ value, onChange }: { value: ListViewMode; onChange: (value: ListViewMode) => void }) {
   return (

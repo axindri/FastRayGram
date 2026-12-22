@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { refreshMyToken } from "@/api";
+import { refreshMyToken } from "@/features/accounts/api";
 import { TOKEN_AUTO_RENEW_KEY, TOKEN_AUTO_RENEW_MS, TOKEN_KEY } from "@/constants";
 import { isJwtToken, parseJwtExp, parseJwtRole } from "@/utils/jwt";
 
@@ -25,7 +25,7 @@ export function shouldAutoRenewToken(token: string): boolean {
   }
 
   const remainingMs = expiry.getTime() - Date.now();
-  // Expired tokens stay invalid and must be replaced by a new login.
+
   if (remainingMs <= 0) {
     return false;
   }

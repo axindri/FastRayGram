@@ -2,22 +2,22 @@ import { AlertTriangle, Info, Megaphone, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { BannerColor } from "@/types";
+import { BannerColor } from "@/enums";
 
 export const BANNER_STYLES: Record<BannerColor, string> = {
-  danger: "border-error-text/25 bg-error-bg text-error-text",
-  warning: "border-warning-text/25 bg-warning-bg text-warning-text",
-  info: "border-border bg-secondary text-secondary-foreground",
-  accent: "border-info-text/25 bg-info-bg text-info-text",
+  [BannerColor.Danger]: "border-error-text/25 bg-error-bg text-error-text",
+  [BannerColor.Warning]: "border-warning-text/25 bg-warning-bg text-warning-text",
+  [BannerColor.Info]: "border-border bg-secondary text-secondary-foreground",
+  [BannerColor.Accent]: "border-info-text/25 bg-info-bg text-info-text",
 };
 
-export const BANNER_COLOR_OPTIONS: BannerColor[] = ["danger", "warning", "info", "accent"];
+export const BANNER_COLOR_OPTIONS = Object.values(BannerColor);
 
 function BannerIcon({ color }: { color: BannerColor }) {
-  if (color === "danger" || color === "warning") {
+  if (color === BannerColor.Danger || color === BannerColor.Warning) {
     return <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />;
   }
-  if (color === "accent") {
+  if (color === BannerColor.Accent) {
     return <Megaphone className="mt-0.5 size-4 shrink-0" aria-hidden />;
   }
   return <Info className="mt-0.5 size-4 shrink-0" aria-hidden />;

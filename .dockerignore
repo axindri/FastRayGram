@@ -1,7 +1,9 @@
 .venv
+**/.venv
 .git
 .gitignore
 __pycache__
+**/__pycache__
 *.py[cod]
 .pytest_cache
 .mypy_cache
@@ -17,8 +19,10 @@ __pycache__
 logs
 docs
 frontend/node_modules
-src/static/dist
+frontend/dist
 database/
+migrations/
 **/.env
 **/.env.*
 !**/.env.example
+telegram/

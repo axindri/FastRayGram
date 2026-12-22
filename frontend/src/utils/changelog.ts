@@ -12,7 +12,7 @@ export type ChangelogItem = FeedItem;
 export const CHANGELOG_URL = "/changelog.json";
 export const PROFILE_LAST_READ_KEY = "notificationsProfileLastReadId";
 export const APP_LAST_READ_KEY = "notificationsAppLastReadId";
-/** @deprecated migrated to APP_LAST_READ_KEY */
+
 const LEGACY_CHANGELOG_KEY = "changelogLastReadId";
 
 export function getFeedLastReadId(storageKey: string): string | null {
@@ -37,7 +37,7 @@ export function setFeedLastReadId(storageKey: string, id: string): void {
       localStorage.removeItem(LEGACY_CHANGELOG_KEY);
     }
   } catch {
-    // Ignore quota / private mode errors.
+
   }
 }
 

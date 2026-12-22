@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { STATUS_POLL_MS } from "@/constants";
-import { fetchStatus } from "@/api";
+import { fetchStatus } from "@/features/system/api";
 import { getUnavailableServiceNames } from "@/types";
 
 type ServiceStatusContextValue = {

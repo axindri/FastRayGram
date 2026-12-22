@@ -1,4 +1,4 @@
-/** Backend stores and returns datetimes in UTC (naive ISO strings without offset). */
+
 export const MOSCOW_TIMEZONE = "Europe/Moscow";
 
 const HAS_TIMEZONE_SUFFIX = /(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -39,7 +39,7 @@ export function parseUtcDate(value?: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** XUI uses Unix epoch as "no expiry" / unlimited subscription. */
+
 export function isUnlimitedExpiry(value?: string | null): boolean {
   const date = parseUtcDate(value);
   return Boolean(date && date.getTime() === 0);
@@ -54,7 +54,7 @@ export function formatDate(value?: string | null): string {
   return date ? MOSCOW_DATE_TIME_FORMATTER.format(date) : "—";
 }
 
-/** Exact subscription end for the profile badge hint, e.g. "до 20.12.2026 18:45". */
+
 export function formatExpiryHint(value?: string | null): string | null {
   if (!value || isUnlimitedExpiry(value)) {
     return null;

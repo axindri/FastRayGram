@@ -1,5 +1,5 @@
 import { PageShell } from "@/components/PageShell";
-import { SeasonalModePicker, ThemeModePicker } from "@/components/AppearanceSettings";
+import { SeasonalModePicker, SeasonalModeSwitch, ThemeModePicker } from "@/components/AppearanceSettings";
 import { SectionCard } from "@/components/SectionCard";
 
 export function SettingsAppearancePage() {
@@ -11,6 +11,7 @@ export function SettingsAppearancePage() {
       <SectionCard
         title="Сезонное оформление"
         hint="Включите сезонные эффекты автоматически или вручную."
+        extra={<SeasonalModeSwitch />}
       >
         <SeasonalModePicker />
       </SectionCard>

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Shared vertical rhythm for content pages inside AppLayout. */
+
 export const PAGE_STACK_CLASS = "flex w-full min-w-0 flex-col gap-4";
 
 type PageShellProps = {

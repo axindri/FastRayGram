@@ -1,51 +1,59 @@
 .DEFAULT_GOAL := help
 
 MODE ?= prod
+TELEGRAM ?= 1
 
-ifeq ($(MODE),dev)
-  COMPOSE_FILE := docker-compose.dev.yml
-else ifeq ($(MODE),bot)
-  COMPOSE_FILE := bot/docker-compose.yml
-  COMPOSE_ENV := --env-file bot/.env
-else
+ifeq ($(MODE),telegram)
+  COMPOSE_FILES := -p fastraygram-telegram -f telegram/docker-compose.yml
+else ifeq ($(MODE),dev)
+  COMPOSE_FILE := deploy/docker-compose.dev.yml
+else ifeq ($(MODE),prod)
   COMPOSE_FILE := docker-compose.yml
+else
+  $(error Unknown MODE=$(MODE). Use prod, dev or telegram)
 endif
 
-COMPOSE := docker compose $(COMPOSE_ENV) -f $(COMPOSE_FILE)
+ifneq ($(MODE),telegram)
+COMPOSE_FILES := -f $(COMPOSE_FILE)
+ifeq ($(TELEGRAM),1)
+  COMPOSE_FILES += -f telegram/docker-compose.yml -f deploy/docker-compose.telegram.yml
+else ifneq ($(TELEGRAM),0)
+  $(error TELEGRAM must be 0 or 1)
+endif
+endif
 
-.PHONY: help update restart stop start build pull start-logs
+COMPOSE := docker compose --env-file .env --project-directory . $(COMPOSE_FILES)
+
+.PHONY: help env start restart update stop logs
 
 help:
-	@echo "Fast Ray Gram"
-	@echo ""
-	@echo "  make update      скачать обновления, остановить, пересобрать и запустить"
-	@echo "  make restart     остановить, пересобрать и запустить"
-	@echo "  make stop        остановить контейнеры"
-	@echo "  make start       запустить с пересборкой при необходимости"
-	@echo "  make build       пересобрать образы"
-	@echo "  make pull        скачать обновления из Git"
-	@echo "  make start-logs  запустить с выводом логов в терминал"
-	@echo ""
-	@echo "Для dev-режима добавьте MODE=dev, для отдельного бота — MODE=bot."
+	@echo "FastRayGram"
+	@echo "  make env       создать .env из шаблона"
+	@echo "  make start     запустить контейнеры с пересборкой"
+	@echo "  make restart   остановить, пересобрать и запустить контейнеры"
+	@echo "  make update    скачать обновления и перезапустить контейнеры"
+	@echo "  make stop      остановить контейнеры"
+	@echo "  make logs      показать логи контейнеров"
+	@echo "  TELEGRAM=0     запустить проект без Telegram"
+	@echo "  MODE=telegram  запустить только Telegram-сервисы"
+	@echo "  MODE=dev       режим разработки"
 
-update: pull
-	$(MAKE) restart
-
-restart: stop
-	$(MAKE) build
-	$(COMPOSE) up -d --remove-orphans
-
-stop:
-	$(COMPOSE) stop
+env:
+	@test -f .env || cp .env.example .env
 
 start:
 	$(COMPOSE) up -d --build --remove-orphans
 
-build:
-	$(COMPOSE) build --pull
+restart:
+	$(COMPOSE) stop
+	$(COMPOSE) up -d --build --remove-orphans
 
-pull:
+update:
 	git pull --ff-only
+	$(MAKE) restart MODE=$(MODE) TELEGRAM=$(TELEGRAM)
 
-start-logs:
-	$(COMPOSE) up --build --remove-orphans
+stop:
+	$(COMPOSE) stop
+
+logs:
+	$(COMPOSE) logs -f --tail=100

@@ -1,11 +1,13 @@
+import type { CopyMethod } from "@/enums";
+
 export type CopyResult = {
-  method: "clipboard" | "execCommand" | "share";
+  method: CopyMethod;
 };
 
 export type CopySource = HTMLInputElement | HTMLTextAreaElement;
 
 function copyFromSource(source: CopySource): void {
-  // iOS Safari over HTTP: execCommand works for a real on-screen selection.
+
   source.focus({ preventScroll: true });
   source.select();
   source.setSelectionRange(0, source.value.length);

@@ -1,0 +1,116 @@
+from functools import lru_cache
+from urllib.parse import quote_plus
+
+from pydantic import BaseModel, Field, computed_field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from backend.core.enums import Currency, DatabaseSSLMode
+
+
+class CacheSettings(BaseModel):
+    namespace: str = Field(default="fast-ray-gram")
+    default_ttl_seconds: int = Field(default=60)
+
+
+class PaymentSettings(BaseModel):
+    invoice_day_price: int = Field(default=5, ge=1)
+    min_payment_days: int = Field(default=30, ge=1)
+    max_payment_days: int = Field(default=90, ge=1)
+    currency: Currency = Field(default=Currency.EUR)
+
+    @computed_field
+    @property
+    def min_invoice_amount(self) -> int:
+
+        return self.invoice_day_price * self.min_payment_days
+
+    @computed_field
+    @property
+    def max_invoice_amount(self) -> int:
+        return self.invoice_day_price * self.max_payment_days
+
+
+class AppSettings(BaseModel):
+    name: str = Field(default="Fast Ray Gram API")
+    version: str = Field(default="2.5.0")
+    host: str = Field(default="0.0.0.0")
+    port: int = Field(default=8000)
+    debug: bool = Field(default=False)
+    request_timeout: int = Field(default=10)
+    jwt_secret: str
+    jwt_exp_days: int = Field(default=365)
+    superuser_token: str
+    telegram_service_token: str = ""
+    decimal_places: int = Field(default=2)
+
+    default_expiry_time_days: int = Field(default=30)
+
+    registration_expiry_time_days: int = Field(default=3)
+    default_registration_code_max_uses: int = Field(default=1)
+
+    default_limit_ips: int = Field(default=5)
+    default_flow: str = Field(default="xtls-rprx-vision")
+
+    boosty_url: str = Field(default="")
+    github_url: str = Field(default="https://github.com/axindri/FastRayGram")
+    help_url: str = Field(default="")
+    telegram_bot_username: str = Field(default="", pattern=r"^([A-Za-z0-9_]{5,32})?$")
+
+    @computed_field
+    @property
+    def telegram_bot_url(self) -> str:
+        if not self.telegram_bot_username:
+            return ""
+        return f"https://t.me/{self.telegram_bot_username}?start=link"
+
+
+class DatabaseSettings(BaseModel):
+    host: str = Field(default="localhost")
+    port: int = Field(default=5432)
+    user: str = Field(default="fastraygram")
+    password: str
+    db: str = Field(default="fastraygram")
+    ssl_mode: DatabaseSSLMode = DatabaseSSLMode.DISABLE
+
+    @computed_field
+    @property
+    def url(self) -> str:
+        user = quote_plus(self.user)
+        password = quote_plus(self.password)
+        return f"postgresql+asyncpg://{user}:{password}@{self.host}:{self.port}/{self.db}"
+
+
+class XuiPanelSettings(BaseModel):
+    url: str
+    sub_url: str
+    api_key: str
+
+
+class HostingSettings(BaseModel):
+    token: str
+    base_url: str
+    servers_url: str
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_nested_delimiter="__",
+        extra="ignore",
+    )
+
+    app: AppSettings = Field(default_factory=AppSettings, alias="APP")
+    payment: PaymentSettings = Field(default_factory=PaymentSettings, alias="PAYMENT")
+    cache: CacheSettings = Field(default_factory=CacheSettings, alias="CACHE")
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings, alias="DB")
+    xui: XuiPanelSettings = Field(default_factory=XuiPanelSettings, alias="XUI")
+    hosting: HostingSettings = Field(default_factory=HostingSettings, alias="HOSTING")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

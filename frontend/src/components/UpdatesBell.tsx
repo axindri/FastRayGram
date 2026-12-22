@@ -1,7 +1,7 @@
 import { Bell, CheckCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { fetchMyNotifications } from "@/api";
+import { fetchMyNotifications } from "@/features/notifications/api";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Item, ItemContent, ItemTitle, ItemDescription, ItemFooter, ItemGroup, ItemSeparator } from "@/components/ui/item";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Fragment } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/utils/datetime";
+import type { FeedTab } from "@/enums";
 import {
   APP_LAST_READ_KEY,
   PROFILE_LAST_READ_KEY,
@@ -22,8 +23,6 @@ import {
   setFeedLastReadId,
   type FeedItem,
 } from "@/utils/changelog";
-
-type FeedTab = "profile" | "app";
 
 function formatChangelogDate(value: string): string {
   const date = new Date(`${value}T00:00:00`);
@@ -186,7 +185,7 @@ export function UpdatesBell() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative" aria-label={badgeLabel}>
+        <Button type="button" variant="ghost" size="icon-lg" className="relative" aria-label={badgeLabel}>
           <Bell aria-hidden />
           {totalUnread > 0 ? (
             <Badge variant="destructive" className="absolute -top-1 -right-1 min-w-5 px-1 tabular-nums" aria-hidden>

@@ -1,5 +1,9 @@
 import { INVOICE_STATUS_LABELS, STATUS_META_KEYS, type UserRole } from "@/constants";
+import { InvoiceStatus } from "@/enums";
+import type { AccessLevel as AccessLevelType, BannerColor } from "@/enums";
 import { BADGE_STYLES } from "@/lib/badge-styles";
+
+export type { BannerColor } from "@/enums";
 
 export type { UserRole } from "@/constants";
 
@@ -18,7 +22,7 @@ export function isAdminRole(role: UserRole): boolean {
   return role === "admin" || role === "superuser";
 }
 
-export type AccessLevel = "user" | "admin";
+export type AccessLevel = AccessLevelType;
 
 export function accessFromRole(role: UserRole): AccessLevel {
   return isAdminRole(role) ? "admin" : "user";
@@ -82,16 +86,16 @@ export function invoiceStatusBadge(status: string): {
   className: string;
 } {
   const normalized = String(status || "").toLowerCase();
-  const label = INVOICE_STATUS_LABELS[normalized] || status || "—";
+  const label = INVOICE_STATUS_LABELS[normalized as keyof typeof INVOICE_STATUS_LABELS] || status || "—";
 
   switch (normalized) {
-    case "pending":
+    case InvoiceStatus.Pending:
       return { label, variant: "outline", className: BADGE_STYLES.warning };
-    case "processing":
+    case InvoiceStatus.Processing:
       return { label, variant: "outline", className: BADGE_STYLES.info };
-    case "paid":
+    case InvoiceStatus.Paid:
       return { label, variant: "outline", className: BADGE_STYLES.success };
-    case "cancelled":
+    case InvoiceStatus.Cancelled:
       return { label, variant: "outline", className: BADGE_STYLES.muted };
     default:
       return { label, variant: "outline", className: BADGE_STYLES.muted };
@@ -100,7 +104,7 @@ export function invoiceStatusBadge(status: string): {
 
 export function isInvoiceActive(status: string) {
   const normalized = String(status || "").toLowerCase();
-  return normalized === "pending" || normalized === "processing";
+  return normalized === InvoiceStatus.Pending || normalized === InvoiceStatus.Processing;
 }
 
 export type UserStats = {
@@ -235,8 +239,6 @@ export type UserNotification = {
   telegram_failed_at: string | null;
   telegram_error: string | null;
 };
-
-export type BannerColor = "danger" | "warning" | "info" | "accent";
 
 export type AppBanner = {
   id: number;

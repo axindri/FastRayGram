@@ -1,0 +1,13 @@
+x-telegram: &telegram
+  environment:
+    - API__BASE_URL=http://app:8000
+  depends_on:
+    app:
+      condition: service_healthy
+
+services:
+  telegram-bot:
+    <<: *telegram
+
+  subscription-worker:
+    <<: *telegram

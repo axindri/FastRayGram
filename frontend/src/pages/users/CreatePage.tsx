@@ -2,7 +2,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { buildAuthLink, createUser } from "@/api";
+import { buildAuthLink } from "@/features/accounts/links";
+import { createUser } from "@/features/accounts/api";
 import { useAuth } from "@/auth";
 import { CopyableInput } from "@/components/CopyableInput";
 import { SectionCard } from "@/components/SectionCard";

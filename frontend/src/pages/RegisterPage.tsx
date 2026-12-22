@@ -10,9 +10,9 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 
-import { buildAuthLink, registerUser, validateRegistrationCode } from "@/api";
+import { buildAuthLink } from "@/features/accounts/links";
+import { registerUser, validateRegistrationCode } from "@/features/accounts/api";
 import { useAuth } from "@/auth";
-import { HintTooltip } from "@/components/HintTooltip";
 import { AuthPageShell } from "@/components/AuthPageShell";
 import { MARK_HINT, MARK_MAX_LENGTH, USERNAME_HINT, USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "@/constants";
 
@@ -174,10 +174,7 @@ export function RegisterPage() {
                 </Field>
 
                 <Field data-invalid={Boolean(fieldErrors.mark)}>
-                  <FieldLabel htmlFor="mark" className="inline-flex items-center gap-1">
-                    Контакт для связи
-                    <HintTooltip title="Укажите Telegram или e-mail, по которому с вами можно связаться." />
-                  </FieldLabel>
+                  <FieldLabel htmlFor="mark">Контакт для связи</FieldLabel>
                   <Input
                     id="mark"
                   name="mark"
@@ -189,7 +186,7 @@ export function RegisterPage() {
                     onChange={(event) => setMark(event.target.value)}
                     aria-invalid={Boolean(fieldErrors.mark)}
                   />
-                  <FieldDescription>{MARK_HINT}</FieldDescription>
+                  <FieldDescription>Telegram или e-mail для связи. {MARK_HINT}.</FieldDescription>
                   {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
                 </Field>
 

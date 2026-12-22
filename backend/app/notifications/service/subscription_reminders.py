@@ -1,0 +1,66 @@
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.app.accounts.crud import users as users_crud
+from backend.app.notifications.crud import reminders as reminders_crud
+from backend.app.notifications.model.notifications import (
+    Notification,
+    SubscriptionReminderDelivery,
+)
+from backend.app.notifications.service.notifications import telegram_delivery_version
+from backend.app.subscriptions.service.xui import XuiService
+from backend.database.clock import database_now
+
+REMINDER_HOURS = (1, 12, 24)
+
+
+async def sync_reminder(db: AsyncSession, user_id: int, expires_at: datetime | None) -> None:
+    user = await users_crud.lock_by_id(db, user_id)
+    if user is None:
+        return
+
+    now = await database_now(db)
+    if expires_at is None or expires_at <= now:
+        await reminders_crud.cancel_pending(db, user_id, now)
+        await db.commit()
+        return
+
+    remaining = expires_at - now
+    hours = next((hours for hours in REMINDER_HOURS if remaining <= timedelta(hours=hours)), None)
+
+
+    await reminders_crud.cancel_pending(db, user_id, now, different_expiry=expires_at)
+    if hours is not None:
+        await reminders_crud.cancel_pending(db, user_id, now, exact_expiry=expires_at, above_hours=hours)
+        already_sent = await reminders_crud.get_reminder(db, user.id, expires_at, hours)
+        hours_label = "1 часа" if hours == 1 else f"{hours} часов"
+        if already_sent is None:
+            notification = Notification(
+                user_id=user.id,
+                title="Скоро закончится подписка",
+                body=f"До окончания подписки осталось не более {hours_label}. Продлите её в личном кабинете.",
+                telegram_link_version=telegram_delivery_version(user),
+            )
+            db.add(notification)
+            await db.flush()
+            db.add(
+                SubscriptionReminderDelivery(
+                    user_id=user.id,
+                    subscription_expires_at=expires_at,
+                    reminder_hours=hours,
+                    notification_id=notification.id,
+                )
+            )
+    await db.commit()
+
+
+async def check_user(db: AsyncSession, xui: XuiService, user_id: int) -> None:
+    user = await users_crud.get_by_id(db, user_id)
+    if user is None:
+        return
+    client = await xui.get_client_by_email(user.username)
+    expires_at = None
+    if client is not None and client.enable and client.expiry_datetime.timestamp() > 0:
+        expires_at = client.expiry_datetime.astimezone(UTC)
+    await sync_reminder(db, user_id, expires_at)

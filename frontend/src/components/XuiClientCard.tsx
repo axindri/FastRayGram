@@ -24,16 +24,15 @@ import type { AccessLevel, XuiClient } from "@/types";
 
 import { CopyableInput } from "@/components/CopyableInput";
 import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
-import { HintTooltip } from "@/components/HintTooltip";
 import { SubscriptionApps } from "@/components/SubscriptionApps";
-import { LIMIT_IP_HINT } from "@/constants";
+import type { ExpiryBadgeColor, UserConfirmation } from "@/enums";
 
 type XuiUpdatePayload = {
   expiry_time_days: number;
   enable: boolean;
 };
 
-type PendingConfirm = "reset" | "delete" | null;
+type PendingConfirm = UserConfirmation | null;
 
 type XuiClientCardProps = {
   client: XuiClient;
@@ -83,7 +82,7 @@ function subscriptionStatus(client: XuiClient, access: AccessLevel) {
   };
 }
 
-function statusBadgeClassName(color: "success" | "error" | "default" | "unlimited") {
+function statusBadgeClassName(color: ExpiryBadgeColor) {
   if (color === "success") {
     return BADGE_STYLES.success;
   }
@@ -146,18 +145,14 @@ function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: Ac
     return (
       <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
-            <p className="text-sm font-semibold text-foreground">Ссылка подписки</p>
-            <HintTooltip title="Скопируйте ссылку и добавьте её в VPN-клиент вручную." />
-          </div>
+          <p className="text-sm font-semibold text-foreground">Ссылка подписки</p>
           <CopyableInput value={subUrl} buttonVariant="icon" />
+          <p className="text-sm text-muted-foreground">Скопируйте ссылку в VPN-клиент для ручного подключения.</p>
         </div>
         {includeApps ? (
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-1.5">
-              <p className="text-sm font-semibold text-foreground">Добавить в приложении</p>
-              <HintTooltip title="Если нажать «Добавить», конфиг подписки откроется и добавится в выбранном приложении автоматически." />
-            </div>
+            <p className="text-sm font-semibold text-foreground">Добавить в приложении</p>
+            <p className="text-sm text-muted-foreground">Нажмите «Добавить» для автоматического подключения.</p>
             <SubscriptionApps subUrl={subUrl} name={email} />
           </div>
         ) : null}
@@ -313,15 +308,10 @@ export function XuiClientCard({ client, access = "admin", defaultExpiryDays = 30
           </FieldGroup>
         ) : (
           <div className="flex flex-col gap-4">
-            <UsageProgress label="Трафик" used={client.used_traffic / 1024 ** 3} limit={client.total_gb}>
+            <UsageProgress label="Трафик" used={client.used_traffic / 1024 ** 3} limit={client.total_gb} inline>
               {formatTraffic(client.used_traffic, client.total_gb)}
             </UsageProgress>
-            {!isAdmin ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <DetailValue label="Лимит IP">{formatLimitIps(client.limit_ips)}</DetailValue>
-                <HintTooltip title={LIMIT_IP_HINT} />
-              </div>
-            ) : null}
+            {!isAdmin ? <DetailValue label="Лимит IP">{formatLimitIps(client.limit_ips)}</DetailValue> : null}
             {includeExpiryDate ? (
               <DetailValue label="Действует до">{formatDate(client.expiry_datetime)}</DetailValue>
             ) : null}

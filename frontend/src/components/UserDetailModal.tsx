@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ApiError, fetchInvoices, fetchXuiClient } from "@/api";
+import { ApiError } from "@/shared/api/client";
+import { fetchInvoices } from "@/features/billing/api";
+import { fetchXuiClient } from "@/features/subscriptions/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,18 +57,13 @@ function UserDetailContent({ user, accountContent }: { user: AdminUser; accountC
   }, [reloadXui]);
 
   return (
-    <Tabs defaultValue="account" className="min-h-0 flex-1">
-      <div className="px-4">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-12 pb-6">
+      {accountContent ?? <UserCard user={user} unframed />}
+      <Tabs defaultValue="subscription" className="mt-4">
         <TabsList variant="line" className="pb-1.5" aria-label="Данные пользователя">
-          <TabsTrigger value="account">Аккаунт</TabsTrigger>
           <TabsTrigger value="subscription">Подписка</TabsTrigger>
           <TabsTrigger value="invoices">Счета</TabsTrigger>
         </TabsList>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
-        <TabsContent value="account">
-          {accountContent ?? <UserCard user={user} compact />}
-        </TabsContent>
         <TabsContent value="subscription">
           {xuiLoading ? (
             <Card><CardContent className="flex flex-col gap-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-16 w-full" /></CardContent></Card>
@@ -86,8 +83,8 @@ function UserDetailContent({ user, accountContent }: { user: AdminUser; accountC
             {invoices.items.map((item) => <InvoiceCard key={item.id} item={item} access="user" />)}
           </PaginatedList>
         </TabsContent>
-      </div>
-    </Tabs>
+      </Tabs>
+    </div>
   );
 }
 
@@ -95,7 +92,7 @@ export function UserDetailModal({ open, user, onClose, accountContent }: UserDet
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <SheetContent className="w-full sm:max-w-xl">
-        <SheetHeader className="pr-12">
+        <SheetHeader className="sr-only">
           <SheetTitle>{user?.username ?? "Пользователь"}</SheetTitle>
           <SheetDescription>{user ? `ID ${user.id}` : "Данные пользователя"}</SheetDescription>
         </SheetHeader>

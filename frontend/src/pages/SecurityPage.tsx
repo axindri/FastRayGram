@@ -2,7 +2,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { fetchChallenges } from "@/api";
+import { fetchChallenges } from "@/features/security/api";
 import { PaginatedList } from "@/components/PaginatedList";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +30,7 @@ function SecurityTable<T>({ title, fetchPage, headers, rowKey, cells }: Security
       setData(await fetchPage(page, 20));
     } catch {
         setListError(true);
-      // API errors are shown by the shared request handler.
+
     } finally {
       setLoading(false);
     }

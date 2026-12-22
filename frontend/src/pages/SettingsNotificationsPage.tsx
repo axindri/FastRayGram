@@ -1,14 +1,13 @@
-import { Info } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageShell } from "@/components/PageShell";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 
-import { updateNotificationSettings } from "@/api";
+import { updateNotificationSettings } from "@/features/notifications/api";
 import { useAuth } from "@/auth";
 import { TelegramSection } from "@/components/TelegramSection";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
+import { BADGE_STYLES } from "@/lib/badge-styles";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 
@@ -25,14 +24,18 @@ export function SettingsNotificationsPage() {
     return <p className="text-sm text-muted-foreground">Настройки уведомлений доступны для личных профилей.</p>;
   }
 
+  const linked = user.telegram_verified && user.telegram_id != null;
+  const disabled = saving || !linked;
+
   const save = async (checked: boolean) => {
+    if (!linked) return;
     setSaving(true);
     try {
       const result = await updateNotificationSettings(checked);
       setEnabled(result.telegram_enabled);
       await refreshUser();
     } catch {
-      // API errors are shown by the shared request handler.
+
     } finally {
       setSaving(false);
     }
@@ -41,22 +44,20 @@ export function SettingsNotificationsPage() {
   return (
     <PageShell>
       <TelegramSection />
-      <SectionCard title="Куда доставлять" extra={<Badge variant="outline" role="status">{saving ? <><Spinner /> Сохраняем…</> : enabled ? "Включено" : "Выключено"}</Badge>}>
-        <Field orientation="horizontal" data-disabled={saving}>
+      <SectionCard title="Куда доставлять" extra={
+        <Badge variant="outline" className={!linked ? BADGE_STYLES.warning : undefined} role="status">
+          {!linked ? "Привяжите Telegram" : saving ? <><Spinner /> Сохраняем…</> : enabled ? "Включено" : "Выключено"}
+        </Badge>
+      }>
+        <Field orientation="horizontal" data-disabled={disabled}>
           <FieldContent>
             <FieldLabel htmlFor="telegram-notifications">Доставка в Telegram</FieldLabel>
             <FieldDescription>
               Личные уведомления и напоминания за 24, 12 и 1 час до окончания подписки.
             </FieldDescription>
           </FieldContent>
-          <Switch id="telegram-notifications" checked={enabled} disabled={saving} onCheckedChange={(checked) => void save(checked)} />
+          <Switch id="telegram-notifications" checked={linked && enabled} disabled={disabled} onCheckedChange={(checked) => void save(checked)} />
         </Field>
-        {enabled && !user.telegram_verified ? (
-          <Alert>
-            <Info />
-            <AlertDescription>Новые уведомления будут приходить после привязки Telegram.</AlertDescription>
-          </Alert>
-        ) : null}
       </SectionCard>
     </PageShell>
   );

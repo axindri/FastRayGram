@@ -6,19 +6,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 type HintTooltipProps = {
   title: ReactNode;
+  label: string;
 };
 
-export function HintTooltip({ title }: HintTooltipProps) {
+export function HintTooltip({ title, label }: HintTooltipProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-xs"
-          aria-label="Подсказка"
+        <Button type="button" variant="outline" size="icon"
+          aria-label={label}
         >
-          <HelpCircle />
+          <HelpCircle aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="w-auto max-w-xs">
+      <PopoverContent side="top" align="end" collisionPadding={12} className="max-w-[calc(100vw-1.5rem)]" aria-label={label}>
         {title}
       </PopoverContent>
     </Popover>

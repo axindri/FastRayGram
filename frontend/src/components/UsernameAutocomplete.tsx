@@ -1,10 +1,11 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { fetchUsers } from "@/api";
+import { fetchUsers } from "@/features/accounts/api";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSeparator } from "@/components/ui/combobox";
 import { Spinner } from "@/components/ui/spinner";
 import { ROLE_LABELS, USERNAME_MAX_LENGTH } from "@/constants";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import type { UserSearchMatch } from "@/enums";
 import { cn } from "@/lib/utils";
 import type { AdminUser, UserRole } from "@/types";
 import { parseUserId } from "@/utils/username";
@@ -27,7 +28,7 @@ type UsernameAutocompleteProps = {
 
 type UserOption = {
   user: AdminUser;
-  match: "id" | "username";
+  match: UserSearchMatch;
 };
 
 export function UsernameAutocomplete({

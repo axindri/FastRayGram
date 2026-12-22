@@ -1,0 +1,9 @@
+[project]
+name = "fastraygram-telegram"
+version = "1.0.0"
+description = "Standalone FastRayGram Telegram services"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic-settings>=2.14.2",
+]
