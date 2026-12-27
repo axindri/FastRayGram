@@ -29,6 +29,9 @@ export type AccessLevel = (typeof AccessLevel)[keyof typeof AccessLevel];
 export const RecipientMode = { User: "user", All: "all" } as const;
 export type RecipientMode = (typeof RecipientMode)[keyof typeof RecipientMode];
 
+export const RegistrationContactMode = { Telegram: "telegram", Contact: "contact" } as const;
+export type RegistrationContactMode = (typeof RegistrationContactMode)[keyof typeof RegistrationContactMode];
+
 export const SeasonalMode = { Auto: "auto", Winter: "winter", Off: "off" } as const;
 export type SeasonalMode = (typeof SeasonalMode)[keyof typeof SeasonalMode];
 

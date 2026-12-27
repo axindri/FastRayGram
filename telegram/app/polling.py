@@ -1,4 +1,5 @@
 import asyncio
+import re
 from urllib.parse import urlencode
 
 import httpx
@@ -24,12 +25,22 @@ async def handle_message(client: httpx.AsyncClient, api: httpx.AsyncClient, mess
             return
 
         challenge = await request(api, "POST", "challenges", json={"telegram_id": telegram_id, "username": sender.get("username")})
-        query = urlencode({"telegram_code": challenge["code"]})
-        link_url = f"{website_url}/settings/notifications?{query}"
+        start_payload = parts[1].strip() if len(parts) > 1 else ""
+        registration_code = start_payload.removeprefix("register_") if start_payload.startswith("register_") else ""
+        if registration_code and re.fullmatch(r"[A-Za-z0-9_-]{1,48}", registration_code):
+            query = urlencode({"code": registration_code, "telegram_code": challenge["code"]})
+            link_url = f"{website_url}/register?{query}"
+            instruction = "📲 Перейдите по ссылке, чтобы продолжить регистрацию и привязать Telegram\\."
+            link_label = "Продолжить регистрацию"
+        else:
+            query = urlencode({"telegram_code": challenge["code"]})
+            link_url = f"{website_url}/settings/telegram?{query}"
+            instruction = "📲 Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\."
+            link_label = "Привязать Telegram"
         link_url = link_url.replace("\\", "\\\\").replace(")", "\\)")
         text = (
-            "📲 Перейдите по ссылке, чтобы привязать Telegram к своему аккаунту\\.\n\n"
-            f"🔗 [Привязать Telegram]({link_url})\n\n"
+            f"{instruction}\n\n"
+            f"🔗 [{link_label}]({link_url})\n\n"
             f"⏳ Ссылка действует *{challenge['ttl_seconds'] // 60} минут*\\."
         )
         await call(

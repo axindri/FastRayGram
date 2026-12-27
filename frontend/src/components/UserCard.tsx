@@ -280,7 +280,7 @@ export function UserCard({
         </CardFooter>
       ) : editMode === "none" && (onView || authLink) ? (
         <CardFooter className={cn("flex-col items-stretch gap-3", unframed && "px-0")}>
-          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} buttonVariant="icon" /> : null}
+          {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} /> : null}
           {onView ? (
             <Button variant="outline" size="sm" className="self-start" disabled={isActionLoading} onClick={() => onView(user)}>
               <Eye data-icon="inline-start" /> Детально

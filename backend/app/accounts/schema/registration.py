@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from backend.common.fields import RequiredMark, Username
+from backend.common.fields import OptionalMark, Username
 from backend.core.settings import settings
 
 
@@ -37,10 +37,11 @@ class RegistrationCodeResponse(BaseModel):
 class RegisterRequest(BaseModel):
     code: str
     username: Username
-    mark: RequiredMark
+    mark: OptionalMark = ""
 
 
 class RegisterValidationResponse(BaseModel):
     valid: bool
     expires_at: datetime | None = None
     registration_expiry_days: int
+    telegram_bot_url: str = ""

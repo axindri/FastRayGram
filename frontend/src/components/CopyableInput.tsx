@@ -8,26 +8,14 @@ import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 type CopyableInputProps = {
   value: string;
   label?: string;
-  buttonVariant?: "text" | "icon";
 };
 
-export function CopyableInput({ value, label, buttonVariant = "text" }: CopyableInputProps) {
+export function CopyableInput({ value, label }: CopyableInputProps) {
   const copy = useCopyToClipboard();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const onCopy = () => copy(value, inputRef.current);
-
-  const copyButton =
-    buttonVariant === "icon" ? (
-      <InputGroupButton size="icon-xs" aria-label="Скопировать" onClick={onCopy}>
-        <Copy />
-      </InputGroupButton>
-    ) : (
-      <InputGroupButton onClick={onCopy}>
-        Скопировать
-      </InputGroupButton>
-    );
 
   const input = (
     <InputGroup>
@@ -39,7 +27,11 @@ export function CopyableInput({ value, label, buttonVariant = "text" }: Copyable
         readOnly
         onFocus={(event) => event.currentTarget.select()}
       />
-      <InputGroupAddon align="inline-end">{copyButton}</InputGroupAddon>
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton size="icon-xs" aria-label="Скопировать" onClick={onCopy}>
+          <Copy aria-hidden="true" />
+        </InputGroupButton>
+      </InputGroupAddon>
     </InputGroup>
   );
 

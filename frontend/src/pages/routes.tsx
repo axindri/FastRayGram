@@ -20,6 +20,7 @@ import { NotificationsPage } from "@/pages/NotificationsPage";
 import { RegistrationPage } from "@/pages/RegistrationPage";
 import { ChallengesPage } from "@/pages/SecurityPage";
 import { SettingsNotificationsPage } from "@/pages/SettingsNotificationsPage";
+import { SettingsTelegramPage } from "@/pages/SettingsTelegramPage";
 import { SettingsAppearancePage } from "@/pages/SettingsAppearancePage";
 import { TooManyRequestsPage } from "@/pages/TooManyRequestsPage";
 import { UsersAllPage } from "@/pages/users/AllPage";
@@ -60,7 +61,7 @@ export function AppRoutes() {
         <Route path="/settings">
           <Route index element={<Navigate to="/settings/appearance" replace />} />
           <Route path="appearance" element={<SettingsAppearancePage />} />
-          <Route path="telegram" element={<Navigate to="/settings/notifications" replace />} />
+          <Route path="telegram" element={<SettingsTelegramPage />} />
           <Route path="notifications" element={<SettingsNotificationsPage />} />
         </Route>
         <Route path="/appearance" element={<Navigate to="/settings/appearance" replace />} />

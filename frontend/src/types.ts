@@ -264,4 +264,5 @@ export type RegisterValidation = {
   valid: boolean;
   expires_at: string | null;
   registration_expiry_days: number;
+  telegram_bot_url: string;
 };

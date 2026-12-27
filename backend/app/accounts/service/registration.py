@@ -58,6 +58,7 @@ class RegistrationService:
                 valid=False,
                 expires_at=None,
                 registration_expiry_days=settings.app.registration_expiry_time_days,
+                telegram_bot_url=settings.app.telegram_bot_url,
             )
 
         registrations_count = await registration_crud.count_registrations(db, registration_code.id)
@@ -68,6 +69,7 @@ class RegistrationService:
             valid=valid,
             expires_at=registration_code.expires_at,
             registration_expiry_days=settings.app.registration_expiry_time_days,
+            telegram_bot_url=settings.app.telegram_bot_url,
         )
 
     async def register(self, db: AsyncSession, payload: RegisterRequest) -> str:

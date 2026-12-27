@@ -2,11 +2,12 @@ import type { AdminUser, Challenge, Paginated } from "@/types";
 import { API_PREFIX } from "@/constants";
 import { request } from "@/shared/api/client";
 
-export async function linkTelegram(code: string): Promise<void> {
+export async function linkTelegram(code: string, options?: { silent?: boolean }): Promise<void> {
   return request<void>(`${API_PREFIX}/telegram/link`, {
     method: "POST",
     body: JSON.stringify({ code }),
     redirectOnRateLimit: false,
+    silent: options?.silent,
   });
 }
 

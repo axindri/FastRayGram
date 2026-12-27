@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { clearAuthToken, setUnauthorizedHandler } from "@/shared/api/client";
 import { fetchMe } from "@/features/accounts/api";
-import { TOKEN_KEY } from "@/constants";
+import { PROFILE_LOGIN_LINK_SHOWN_KEY, TOKEN_KEY } from "@/constants";
 import type { UserProfile } from "@/types";
 import { autoRenewTokenIfNeeded } from "@/utils/tokenAutoRenew";
 
@@ -64,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             profile = await fetchMe({ silent: true });
           }
           if (!cancelled) {
+            sessionStorage.removeItem(`${PROFILE_LOGIN_LINK_SHOWN_KEY}:${profile.id}`);
             setUser(profile);
           }
         } catch {
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nextToken = token.trim();
     localStorage.setItem(TOKEN_KEY, nextToken);
     const profile = await fetchMe({ silent: true });
+    sessionStorage.removeItem(`${PROFILE_LOGIN_LINK_SHOWN_KEY}:${profile.id}`);
     setUser(profile);
     return profile;
   }, []);

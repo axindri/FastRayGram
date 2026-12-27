@@ -48,7 +48,7 @@ export async function validateRegistrationCode(code: string): Promise<RegisterVa
   return request<RegisterValidation>(`${API_PREFIX}/register/validate?code=${encodeURIComponent(code)}`);
 }
 
-export async function registerUser(payload: { code: string; username: string; mark: string }): Promise<string> {
+export async function registerUser(payload: { code: string; username: string; mark?: string }): Promise<string> {
   return request<string>(`${API_PREFIX}/register`, {
     method: "POST",
     body: JSON.stringify(payload),

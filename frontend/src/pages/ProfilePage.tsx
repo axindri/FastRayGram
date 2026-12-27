@@ -27,6 +27,7 @@ import { CardTitleWithIcon } from "@/components/CardTitleWithIcon";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { PageShell } from "@/components/PageShell";
 import { ProfileGuideCard, ProfileSubscriptionSection } from "@/components/ProfileSubscriptionSection";
+import { ProfileLoginLinkDialog } from "@/components/ProfileLoginLinkDialog";
 import { SectionCard } from "@/components/SectionCard";
 import { SubscriptionNotFound } from "@/components/SubscriptionNotFound";
 import { filterNavItems, type NavItem } from "@/config/navigation";
@@ -293,6 +294,7 @@ export function ProfilePage() {
 
   return (
     <PageShell>
+      <ProfileLoginLinkDialog userId={user.id} role={user.role} />
       {user.role !== "superuser" ? (
         <>
           {(!xuiLoaded || xuiLoading) && !xuiClient ? (
@@ -311,7 +313,7 @@ export function ProfilePage() {
               hint="Привяжите Telegram, чтобы получать уведомления о сообщениях и скором окончании подписки."
               footer={
                 <Button asChild className="bg-[#0B78A8] text-white hover:bg-[#08658E] focus-visible:ring-[#0B78A8]/40">
-                  <Link to="/settings/notifications">
+                  <Link to="/settings/telegram">
                     <Send data-icon="inline-start" />
                     Привязать Telegram
                   </Link>

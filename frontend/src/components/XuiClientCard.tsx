@@ -146,7 +146,7 @@ function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: Ac
       <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold text-foreground">Ссылка подписки</p>
-          <CopyableInput value={subUrl} buttonVariant="icon" />
+          <CopyableInput value={subUrl} />
           <p className="text-sm text-muted-foreground">Скопируйте ссылку в VPN-клиент для ручного подключения.</p>
         </div>
         {includeApps ? (
@@ -163,7 +163,7 @@ function SubUrlBlock({ access, subUrl, email, includeApps = true }: { access: Ac
   return (
     <div className="flex w-full flex-col gap-2">
       <p className="text-sm font-semibold">Ссылка подписки</p>
-      <CopyableInput value={subUrl} buttonVariant="icon" />
+      <CopyableInput value={subUrl} />
     </div>
   );
 }

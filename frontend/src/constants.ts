@@ -6,8 +6,10 @@ export type { NavSection, ThemeMode, UserRole, ProfileResultStatus } from "@/enu
 
 export const APP_VERSION = "v6.0.0";
 export const TOKEN_KEY = "authToken";
-export const TOKEN_AUTO_RENEW_KEY = "tokenAutoRenew";
 export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
+export const TOKEN_ROTATION_MS = 30 * 24 * 60 * 60 * 1000;
+export const PROFILE_LOGIN_LINK_SHOWN_KEY = "profileLoginLinkShownAt";
+export const PROFILE_LOGIN_LINK_REMINDER_MS = 24 * 60 * 60 * 1000;
 export const API_PREFIX = "/api";
 export const THEME_STORAGE_KEY = "theme";
 export const SEASONAL_STORAGE_KEY = "seasonal";

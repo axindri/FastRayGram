@@ -4,21 +4,26 @@ import { useEffect, useState } from "react";
 
 import { updateNotificationSettings } from "@/features/notifications/api";
 import { useAuth } from "@/auth";
-import { TelegramSection } from "@/components/TelegramSection";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 export function SettingsNotificationsPage() {
   const { user, refreshUser } = useAuth();
   const [enabled, setEnabled] = useState(user?.telegram_notifications_enabled ?? true);
   const [saving, setSaving] = useState(false);
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     setEnabled(user?.telegram_notifications_enabled ?? true);
   }, [user?.id, user?.telegram_notifications_enabled]);
+
+  if (searchParams.has("telegram_code")) {
+    return <Navigate to={`/settings/telegram?${searchParams.toString()}`} replace />;
+  }
 
   if (!user || user.role === "superuser") {
     return <p className="text-sm text-muted-foreground">Настройки уведомлений доступны для личных профилей.</p>;
@@ -43,7 +48,6 @@ export function SettingsNotificationsPage() {
 
   return (
     <PageShell>
-      <TelegramSection />
       <SectionCard title="Куда доставлять" extra={
         <Badge variant="outline" className={!linked ? BADGE_STYLES.warning : undefined} role="status">
           {!linked ? "Привяжите Telegram" : saving ? <><Spinner /> Сохраняем…</> : enabled ? "Включено" : "Выключено"}
@@ -58,6 +62,7 @@ export function SettingsNotificationsPage() {
           </FieldContent>
           <Switch id="telegram-notifications" checked={linked && enabled} disabled={disabled} onCheckedChange={(checked) => void save(checked)} />
         </Field>
+        {!linked ? <p className="mt-3 text-sm text-muted-foreground"><Link className="underline underline-offset-4" to="/settings/telegram">Привязать Telegram</Link>, чтобы включить доставку.</p> : null}
       </SectionCard>
     </PageShell>
   );

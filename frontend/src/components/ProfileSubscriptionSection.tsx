@@ -22,7 +22,7 @@ export function ProfileGuideCard({ client }: { client: XuiClient }) {
           <>
             <SubscriptionApps subUrl={client.sub_url} name={client.email} prioritizeGuideApps />
             <Separator />
-            <CopyableInput label="Ссылка для ручного подключения" value={client.sub_url} buttonVariant="icon" />
+            <CopyableInput label="Ссылка для ручного подключения" value={client.sub_url} />
             <p className="text-sm text-muted-foreground">Скопируйте ссылку в любое приложение с поддержкой VLESS.</p>
           </>
         ) : (

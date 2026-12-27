@@ -13,16 +13,13 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { cn } from "@/lib/utils";
 import { displayName } from "@/utils/format";
 import { formatJwtExpiryRemaining, isJwtToken, jwtExpiryTagColor } from "@/utils/jwt";
-import { isTokenAutoRenewEnabled, setTokenAutoRenewEnabled } from "@/utils/tokenAutoRenew";
 import type { ExpiryBadgeColor } from "@/enums";
 
 function expiryBadgeClassName(color: Exclude<ExpiryBadgeColor, "unlimited">) {
@@ -43,7 +40,6 @@ export function UserAccountMenu() {
   const [authToken, setAuthToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
   const [tokenRefreshLoading, setTokenRefreshLoading] = useState(false);
   const [confirmRefresh, setConfirmRefresh] = useState(false);
-  const [autoRenew, setAutoRenew] = useState(() => isTokenAutoRenewEnabled());
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -110,19 +106,10 @@ export function UserAccountMenu() {
                   </Badge>
                 ) : null}
               </div>
-              <CopyableInput value={authLink} buttonVariant="icon" />
+              <CopyableInput value={authLink} />
               {canRefreshToken ? (
                 <>
-                  <Field orientation="horizontal">
-                    <FieldContent>
-                      <FieldLabel htmlFor="token-auto-renew">Автопродление ссылки</FieldLabel>
-                      <FieldDescription>Автоматически обновлять ссылку, когда до истечения срока остаётся 7 дней или меньше.</FieldDescription>
-                    </FieldContent>
-                    <Switch id="token-auto-renew" checked={autoRenew} onCheckedChange={(checked) => {
-                      setTokenAutoRenewEnabled(checked);
-                      setAutoRenew(checked);
-                    }} />
-                  </Field>
+                  <p className="text-sm text-muted-foreground">Ссылка обновляется автоматически раз в 30 дней.</p>
                   <Button variant="outline" size="sm" disabled={tokenRefreshLoading} onClick={() => { setOpen(false); setConfirmRefresh(true); }}>
                     {tokenRefreshLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Получить новую ссылку
                   </Button>
