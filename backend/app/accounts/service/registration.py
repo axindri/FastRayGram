@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.accounts.crud import registration as registration_crud
+from backend.app.accounts.crud import users as users_crud
 from backend.app.accounts.model.registration_codes import RegistrationCode
 from backend.app.accounts.model.users import User
 from backend.app.accounts.schema.registration import (
@@ -17,9 +18,13 @@ from backend.app.accounts.schema.registration import (
 )
 from backend.app.accounts.schema.users import CreateUserRequest
 from backend.app.accounts.service.users import UserService, get_user_service
+from backend.app.security.constants import TELEGRAM_LINK_ACTION
+from backend.app.security.service.challenges import find_for_update
+from backend.app.security.service.telegram import INVALID_CODE
 from backend.core.enums import Role
 from backend.core.logger import get_logger
 from backend.core.settings import settings
+from backend.database.clock import database_now
 
 logger = get_logger()
 
@@ -91,6 +96,20 @@ class RegistrationService:
         if existing_user is not None:
             raise HTTPException(status_code=400, detail="Username already taken")
 
+        challenge = None
+        telegram_id = None
+        verified_at = None
+        if payload.telegram_code:
+            if not settings.app.telegram_bot_url:
+                raise HTTPException(status_code=503, detail="Telegram временно недоступен.")
+            challenge = await find_for_update(db, TELEGRAM_LINK_ACTION, payload.telegram_code)
+            verified_at = await database_now(db)
+            if challenge is None or challenge.expires_at <= verified_at:
+                raise HTTPException(status_code=400, detail=INVALID_CODE)
+            telegram_id = int(challenge.subject)
+            if await users_crud.get_by_telegram_id(db, telegram_id) is not None:
+                raise HTTPException(status_code=409, detail="Этот Telegram уже привязан к другому аккаунту. Управлять привязкой можно в личном кабинете в разделе «Настройки → Telegram».")
+
         token = await self.user_service.create(
             db,
             CreateUserRequest(
@@ -102,12 +121,20 @@ class RegistrationService:
                 limit_ips=settings.app.default_limit_ips,
             ),
             registration_code_id=registration_code.id,
+            commit=challenge is None,
         )
 
         user = await self.user_service.get_by_username(db, username)
         if user is None:
             logger.error(f"User {username} was not created after registration")
             raise HTTPException(status_code=500, detail="Failed to create user")
+
+        if challenge is not None:
+            user.telegram_id = telegram_id
+            user.telegram_username = challenge.subject_label
+            user.telegram_verified_at = verified_at
+            await db.delete(challenge)
+            await db.commit()
 
         logger.debug(f"User {user.id} registered with code {registration_code.code}")
         return token

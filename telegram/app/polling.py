@@ -1,5 +1,7 @@
 import asyncio
 import re
+import time
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlencode
 
 import httpx
@@ -62,19 +64,104 @@ async def handle_message(client: httpx.AsyncClient, api: httpx.AsyncClient, mess
             link_preview_options={"is_disabled": True},
         )
         return
+    elif command in ("/login", f"/login@{settings.bot_username.lower()}"):
+        await call(client, "sendMessage", chat_id=telegram_id,
+                   text="Заменить ссылку для входа? Предыдущая перестанет действовать.",
+                   reply_markup={"inline_keyboard": [[{"text": "Заменить", "callback_data": "login:yes"},
+                                                     {"text": "Отмена", "callback_data": "login:no"}]]})
+        return
+    elif command.removesuffix(f"@{settings.bot_username.lower()}") in ("/status", "/notifications"):
+        try:
+            if command.split("@")[0] == "/notifications":
+                state = await request(api, "GET", f"accounts/{telegram_id}/notifications")
+                await call(client, "sendMessage", chat_id=telegram_id, **notification_message(state))
+            else:
+                status = await request(api, "GET", f"accounts/{telegram_id}/subscription")
+                await call(client, "sendMessage", chat_id=telegram_id, text=status_text(status),
+                           reply_markup={"inline_keyboard": [[{"text": "Продлить", "url": f"{settings.website_url.rstrip('/')}/profile"}]]})
+        except ApiError as exc:
+            await call(client, "sendMessage", chat_id=telegram_id, text=api_error_text(exc))
+        return
     elif command in ("/id", f"/id@{settings.bot_username.lower()}"):
         text = f"Ваш Telegram ID: {telegram_id}"
     else:
-        text = "Отправьте /start, чтобы получить ссылку для привязки, или /id, чтобы узнать Telegram ID."
+        text = "Отправьте /start, чтобы получить ссылку для привязки, /login для новой ссылки входа или /id для Telegram ID."
     await call(client, "sendMessage", chat_id=telegram_id, text=text)
+
+
+def api_error_text(exc: ApiError) -> str:
+    if exc.status == 404:
+        return "Сначала привяжите Telegram к аккаунту через /start."
+    return "Сервис временно недоступен. Повторите команду позже."
+
+
+def notification_message(state: dict) -> dict:
+    enabled = state["telegram_enabled"]
+    button = {"text": "Выключить", "callback_data": "notify:off"} if enabled else {
+        "text": "Включить", "callback_data": "notify:on"}
+    return {"text": "Уведомления включены." if enabled else "Уведомления выключены.",
+            "reply_markup": {"inline_keyboard": [[button]]}}
+
+
+def status_text(status: dict | None) -> str:
+    if status is None:
+        return "Подписка не найдена."
+    if not status["enabled"]:
+        return "Подписка отключена."
+    expiry = status["expires_at"]
+    if expiry == 0:
+        return "Подписка активна без ограничения по времени."
+    if expiry < 0:
+        return "Срок подписки начнёт отсчитываться после подключения."
+    date = datetime.fromtimestamp(expiry, timezone(timedelta(hours=3))).strftime("%d.%m.%Y %H:%M МСК")
+    remaining = expiry - time.time()
+    if remaining <= 0:
+        return f"Подписка закончилась {date}."
+    hours = int(remaining // 3600)
+    duration = f"{hours // 24} дн. {hours % 24} ч." if hours >= 24 else f"{hours} ч." if hours else "меньше часа"
+    return f"Подписка активна до {date}. Осталось {duration}"
+
+
+async def handle_callback(client, api, query):
+    chat = query.get("message", {}).get("chat", {})
+    uid = query.get("from", {}).get("id")
+    await call(client, "answerCallbackQuery", callback_query_id=query["id"])
+    if not uid or chat.get("type") != "private" or chat.get("id") != uid:
+        return
+    target = {"chat_id": uid, "message_id": query["message"]["message_id"]}
+    action = query.get("data")
+    try:
+        if action == "login:no":
+            await call(client, "editMessageText", **target, text="Замена ссылки отменена.")
+        elif action == "login:yes":
+            await call(client, "editMessageText", **target, text="Получаем новую ссылку…")
+            token = await request(api, "POST", f"login-link/{uid}")
+            url = settings.website_url.rstrip("/") + "/?" + urlencode({"authToken": token})
+            await call(client, "sendMessage", chat_id=uid, text=f"Новая ссылка для входа\n\n{url}",
+                       protect_content=True, link_preview_options={"is_disabled": True})
+        elif action in ("notify:on", "notify:off"):
+            state = await request(api, "PUT", f"accounts/{uid}/notifications", json={"telegram_enabled": action == "notify:on"})
+            await call(client, "editMessageText", **target, **notification_message(state))
+    except ApiError as exc:
+        await call(client, "sendMessage", chat_id=uid, text=api_error_text(exc))
 
 
 async def poll(client: httpx.AsyncClient, api: httpx.AsyncClient, started_at: int) -> None:
     offset = 0
     while True:
         try:
-            updates = await call(client, "getUpdates", offset=offset, timeout=25, allowed_updates=["message"])
+            updates = await call(client, "getUpdates", offset=offset, timeout=25, allowed_updates=["message", "callback_query"])
             for update in updates:
+                if query := update.get("callback_query"):
+                    offset = update["update_id"] + 1
+                    if query.get("message", {}).get("date", 0) < started_at:
+                        await call(client, "answerCallbackQuery", callback_query_id=query["id"], text="Отправьте команду ещё раз.")
+                        continue
+                    try:
+                        await handle_callback(client, api, query)
+                    except BotError as exc:
+                        logger.warning("Telegram callback failed (%s)", exc.status)
+                    continue
                 message = update.get("message", {})
                 if message.get("date", 0) < started_at:
                     offset = update["update_id"] + 1

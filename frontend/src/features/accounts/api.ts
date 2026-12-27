@@ -12,6 +12,7 @@ export async function refreshMyToken(): Promise<string> {
 }
 
 export type UserListFilters = {
+  sort?: "id" | "created_at";
   search?: string;
   include_id?: boolean;
   user_id?: number;
@@ -37,6 +38,7 @@ export async function fetchUsers(page = 1, limit = 4, filters?: UserListFilters)
     params.set("user_id", String(filters.user_id));
   }
 
+  if (filters?.sort) params.set("sort", filters.sort);
   if (filters?.role) {
     params.set("role", filters.role);
   }
@@ -48,7 +50,7 @@ export async function validateRegistrationCode(code: string): Promise<RegisterVa
   return request<RegisterValidation>(`${API_PREFIX}/register/validate?code=${encodeURIComponent(code)}`);
 }
 
-export async function registerUser(payload: { code: string; username: string; mark?: string }): Promise<string> {
+export async function registerUser(payload: { code: string; username: string; mark?: string; telegram_code?: string }): Promise<string> {
   return request<string>(`${API_PREFIX}/register`, {
     method: "POST",
     body: JSON.stringify(payload),

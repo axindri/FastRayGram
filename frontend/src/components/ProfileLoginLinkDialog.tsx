@@ -5,38 +5,25 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PROFILE_LOGIN_LINK_REMINDER_MS, PROFILE_LOGIN_LINK_SHOWN_KEY, TOKEN_KEY } from "@/constants";
 import { buildAuthLink } from "@/features/accounts/links";
-import { autoRenewTokenIfNeeded } from "@/utils/tokenAutoRenew";
 import { parseJwtIat } from "@/utils/jwt";
 
-export function ProfileLoginLinkDialog({ userId, role }: { userId: number; role: string }) {
+export function ProfileLoginLinkDialog({ userId }: { userId: number }) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
 
   useEffect(() => {
     const storageKey = `${PROFILE_LOGIN_LINK_SHOWN_KEY}:${userId}`;
-    let cancelled = false;
-    void (async () => {
-      try {
-        await autoRenewTokenIfNeeded(role);
-      } catch {
-        return;
-      }
-      if (cancelled) return;
-      const token = localStorage.getItem(TOKEN_KEY);
-      if (!token) return;
-      const issuedAt = parseJwtIat(token)?.getTime() ?? 0;
-      const lastShownAt = Number(sessionStorage.getItem(storageKey) || 0);
-      const lastShownTokenAt = Number(sessionStorage.getItem(`${storageKey}:iat`) || 0);
-      if (lastShownAt && Date.now() - lastShownAt < PROFILE_LOGIN_LINK_REMINDER_MS && issuedAt === lastShownTokenAt) return;
-      setLink(buildAuthLink(token));
-      setOpen(true);
-      sessionStorage.setItem(storageKey, String(Date.now()));
-      sessionStorage.setItem(`${storageKey}:iat`, String(issuedAt));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [role, userId]);
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    const issuedAt = parseJwtIat(token)?.getTime() ?? 0;
+    const lastShownAt = Number(sessionStorage.getItem(storageKey) || 0);
+    const lastShownTokenAt = Number(sessionStorage.getItem(`${storageKey}:iat`) || 0);
+    if (lastShownAt && Date.now() - lastShownAt < PROFILE_LOGIN_LINK_REMINDER_MS && issuedAt === lastShownTokenAt) return;
+    setLink(buildAuthLink(token));
+    setOpen(true);
+    sessionStorage.setItem(storageKey, String(Date.now()));
+    sessionStorage.setItem(`${storageKey}:iat`, String(issuedAt));
+  }, [userId]);
 
   if (!link) return null;
 

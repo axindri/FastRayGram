@@ -36,7 +36,7 @@ function formatChangelogDate(value: string): string {
   });
 }
 
-function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onReadUntil, onRetry, showUnread = true }: {
+function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onReadUntil, onRetry }: {
   items: FeedItem[];
   lastReadId: string | null;
   loading: boolean;
@@ -45,7 +45,6 @@ function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onR
   dateLabel: (item: FeedItem) => string;
   onReadUntil?: (id: string) => void;
   onRetry: () => void;
-  showUnread?: boolean;
 }) {
   if (loading && !items.length) {
     return <div className="flex flex-col gap-3 py-4" role="status" aria-label="Загрузка…">
@@ -59,7 +58,7 @@ function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onR
       {error ? <RequestError title="Не удалось обновить уведомления" onRetry={onRetry} busy={loading} /> : null}
       <ItemGroup>
         {items.map((item, index) => {
-          const unread = showUnread && isFeedItemUnread(items, item.id, lastReadId);
+          const unread = Boolean(onReadUntil) && isFeedItemUnread(items, item.id, lastReadId);
           return (
             <Fragment key={item.id}>
               {index > 0 ? <ItemSeparator /> : null}
@@ -180,12 +179,12 @@ export function UpdatesBell() {
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader className="pr-12">
           <SheetTitle>Уведомления</SheetTitle>
-          <SheetDescription>{profileUnread ? `Непрочитанных: ${profileUnread}` : "Все уведомления прочитаны"}</SheetDescription>
+          <SheetDescription>{tab === "profile" ? (profileUnread ? `Личных непрочитанных: ${profileUnread}` : "Личные уведомления прочитаны") : "История обновлений приложения"}</SheetDescription>
         </SheetHeader>
         <Tabs value={tab} onValueChange={(value) => setTab(value as FeedTab)} className="min-h-0 flex-1">
           <div className="flex flex-col gap-2 px-4">
             <TabsList variant="line" className="pb-1.5" aria-label="Тип уведомлений">
-              <TabsTrigger value="profile">Профиль {profileUnread > 0 ? <Badge variant="secondary">{profileUnread}</Badge> : null}</TabsTrigger>
+              <TabsTrigger value="profile">Личные {profileUnread > 0 ? <Badge variant="secondary">{profileUnread}</Badge> : null}</TabsTrigger>
               <TabsTrigger value="app">Приложение</TabsTrigger>
             </TabsList>
             {tab === "profile" ? (
@@ -200,7 +199,7 @@ export function UpdatesBell() {
                 emptyText="Пока нет уведомлений" dateLabel={(item) => formatDate(item.date)} onReadUntil={readUntil} onRetry={() => void loadProfile()} />
             </TabsContent>
             <TabsContent value="app">
-              <FeedList items={appItems} lastReadId={null} loading={appLoading} error={appError} showUnread={false}
+              <FeedList items={appItems} lastReadId={null} loading={appLoading} error={appError}
                 emptyText="Пока нет обновлений" dateLabel={(item) => formatChangelogDate(item.date)} onRetry={() => void loadApp()} />
             </TabsContent>
           </div>

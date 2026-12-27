@@ -1,3 +1,5 @@
+import { ExpiryBadgeColor } from "@/enums";
+import type { ExpiryBadgeColor as ExpiryBadgeColorType } from "@/enums";
 import { isUnlimitedExpiry, parseUtcDate } from "@/utils/datetime";
 
 function pluralRu(value: number, one: string, few: string, many: string): string {
@@ -16,7 +18,7 @@ function pluralRu(value: number, one: string, few: string, many: string): string
   return many;
 }
 
-function parseJwtPayload(token: string): { exp?: unknown; iat?: unknown; role?: unknown } | null {
+function parseJwtPayload(token: string): { iat?: unknown } | null {
   try {
     const payload = token.split(".")[1];
     if (!payload) {
@@ -24,22 +26,11 @@ function parseJwtPayload(token: string): { exp?: unknown; iat?: unknown; role?: 
     }
 
     return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as {
-      exp?: unknown;
       iat?: unknown;
-      role?: unknown;
     };
   } catch {
     return null;
   }
-}
-
-export function parseJwtExp(token: string): Date | null {
-  const json = parseJwtPayload(token);
-  if (!json || typeof json.exp !== "number") {
-    return null;
-  }
-
-  return new Date(json.exp * 1000);
 }
 
 export function parseJwtIat(token: string): Date | null {
@@ -51,26 +42,8 @@ export function parseJwtIat(token: string): Date | null {
   return new Date(json.iat * 1000);
 }
 
-export function parseJwtRole(token: string): string | null {
-  const json = parseJwtPayload(token);
-  if (!json || typeof json.role !== "string" || !json.role) {
-    return null;
-  }
-
-  return json.role;
-}
-
 export function isJwtToken(token: string): boolean {
   return token.split(".").length === 3;
-}
-
-export function formatJwtExpiryRemaining(token: string): string | null {
-  const expiry = parseJwtExp(token);
-  if (!expiry) {
-    return null;
-  }
-
-  return formatRemainingFromDate(expiry, "истёк");
 }
 
 export function formatDateExpiryRemaining(value: string): string | null {
@@ -104,15 +77,6 @@ function formatRemainingFromDate(expiry: Date, expiredLabel: string): string | n
   return `ещё ${hours} ${pluralRu(hours, "час", "часа", "часов")}`;
 }
 
-export function jwtExpiryTagColor(token: string): Exclude<ExpiryBadgeColorType, "unlimited"> {
-  const expiry = parseJwtExp(token);
-  if (!expiry) {
-    return ExpiryBadgeColor.Default;
-  }
-
-  return expiryTagColor(expiry);
-}
-
 export function dateExpiryTagColor(value: string): ExpiryBadgeColorType {
   if (isUnlimitedExpiry(value)) {
     return ExpiryBadgeColor.Unlimited;
@@ -129,5 +93,3 @@ export function dateExpiryTagColor(value: string): ExpiryBadgeColorType {
 function expiryTagColor(expiry: Date): Exclude<ExpiryBadgeColorType, "unlimited"> {
   return expiry.getTime() > Date.now() ? ExpiryBadgeColor.Success : ExpiryBadgeColor.Error;
 }
-import { ExpiryBadgeColor } from "@/enums";
-import type { ExpiryBadgeColor as ExpiryBadgeColorType } from "@/enums";

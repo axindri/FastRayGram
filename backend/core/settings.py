@@ -38,7 +38,6 @@ class AppSettings(BaseModel):
     debug: bool = Field(default=False)
     request_timeout: int = Field(default=10)
     jwt_secret: str
-    jwt_exp_days: int = Field(default=365)
     superuser_token: str
     telegram_service_token: str = ""
     decimal_places: int = Field(default=2)

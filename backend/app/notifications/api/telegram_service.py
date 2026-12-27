@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.accounts.crud import users
+from backend.app.accounts.model.users import User
+from backend.app.notifications.schema.notifications import NotificationSettings
+from backend.app.notifications.service.notifications import NotificationService, get_notification_service
 from backend.app.notifications.schema.telegram_delivery import DeliveryResult, TelegramDelivery
 from backend.app.notifications.service.subscription_reminders import check_user
 from backend.app.notifications.service.telegram_delivery import complete_delivery, next_delivery
@@ -31,3 +34,31 @@ async def check_subscription(
     user_id: int, db: AsyncSession = Depends(get_db), xui: XuiService = Depends(get_xui_service)
 ) -> None:
     await check_user(db, xui, user_id)
+
+
+async def verified_user(telegram_id: int, db: AsyncSession = Depends(get_db)) -> User:
+    user = await users.lock_verified_telegram_user(db, telegram_id)
+    if user is None:
+        raise HTTPException(404, "Telegram не привязан")
+    return user
+
+
+@router.get("/accounts/{telegram_id}/notifications")
+async def notification_settings(user: User = Depends(verified_user)) -> NotificationSettings:
+    return NotificationSettings(telegram_enabled=user.telegram_notifications_enabled)
+
+
+@router.put("/accounts/{telegram_id}/notifications")
+async def change_notifications(
+    payload: NotificationSettings, user: User = Depends(verified_user), db: AsyncSession = Depends(get_db),
+    service: NotificationService = Depends(get_notification_service),
+) -> NotificationSettings:
+    return await service.update_settings(db, user, payload)
+
+
+@router.get("/accounts/{telegram_id}/subscription")
+async def subscription_status(user: User = Depends(verified_user), xui: XuiService = Depends(get_xui_service)) -> dict | None:
+    client = await xui.get_client_by_email(user.username)
+    if client is None:
+        return None
+    return {"enabled": client.enable, "expires_at": int(client.expiry_datetime.timestamp())}

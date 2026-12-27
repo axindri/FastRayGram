@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.accounts.service.users import UserService, get_user_service
 from backend.app.security.crud import challenges
 from backend.app.security.schema.telegram_service import ChallengeRequest, ChallengeResponse
 from backend.app.security.service.telegram import CODE_TTL, issue_challenge
@@ -19,3 +20,10 @@ async def create_challenge(payload: ChallengeRequest, db: AsyncSession = Depends
 async def cleanup_challenges(db: AsyncSession = Depends(get_db)) -> None:
     await challenges.delete_expired(db)
     await db.commit()
+
+
+@router.post("/login-link/{telegram_id}")
+async def reset_login_link(
+    telegram_id: int, db: AsyncSession = Depends(get_db), users: UserService = Depends(get_user_service)
+) -> str:
+    return await users.refresh_telegram_token(db, telegram_id)

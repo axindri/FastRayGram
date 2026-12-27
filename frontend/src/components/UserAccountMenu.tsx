@@ -17,22 +17,8 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
 import { BADGE_STYLES } from "@/lib/badge-styles";
-import { cn } from "@/lib/utils";
 import { displayName } from "@/utils/format";
-import { formatJwtExpiryRemaining, isJwtToken, jwtExpiryTagColor } from "@/utils/jwt";
-import type { ExpiryBadgeColor } from "@/enums";
-
-function expiryBadgeClassName(color: Exclude<ExpiryBadgeColor, "unlimited">) {
-  if (color === "success") {
-    return BADGE_STYLES.success;
-  }
-
-  if (color === "error") {
-    return BADGE_STYLES.error;
-  }
-
-  return BADGE_STYLES.muted;
-}
+import { isJwtToken } from "@/utils/jwt";
 
 export function UserAccountMenu() {
   const navigate = useNavigate();
@@ -47,8 +33,6 @@ export function UserAccountMenu() {
   }, [open, user?.id]);
 
   const authLink = useMemo(() => (authToken ? buildAuthLink(authToken) : ""), [authToken]);
-  const tokenExpiryLabel = useMemo(() => formatJwtExpiryRemaining(authToken), [authToken]);
-  const tokenExpiryColor = useMemo(() => jwtExpiryTagColor(authToken), [authToken]);
   const canRefreshToken = Boolean(user && user.role !== "superuser" && isJwtToken(authToken));
 
   if (!user) {
@@ -100,16 +84,11 @@ export function UserAccountMenu() {
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium">Ссылка для входа</p>
-                {canRefreshToken && tokenExpiryLabel ? (
-                  <Badge variant="outline" className={cn(expiryBadgeClassName(tokenExpiryColor))}>
-                    {tokenExpiryColor === "success" ? `Активна ${tokenExpiryLabel}` : tokenExpiryLabel}
-                  </Badge>
-                ) : null}
+                <Badge variant="outline" className={BADGE_STYLES.success}>Без срока</Badge>
               </div>
               <CopyableInput value={authLink} />
               {canRefreshToken ? (
                 <>
-                  <p className="text-sm text-muted-foreground">Ссылка обновляется автоматически раз в 30 дней.</p>
                   <Button variant="outline" size="sm" disabled={tokenRefreshLoading} onClick={() => { setOpen(false); setConfirmRefresh(true); }}>
                     {tokenRefreshLoading ? <Spinner /> : <RefreshCw data-icon="inline-start" />} Получить новую ссылку
                   </Button>

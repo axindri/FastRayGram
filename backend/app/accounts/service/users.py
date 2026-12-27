@@ -1,5 +1,6 @@
+from typing import Literal
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +48,7 @@ class UserService:
         user: CreateUserRequest,
         *,
         registration_code_id: int | None = None,
+        commit: bool = True,
     ) -> str:
         token_position = 0
         await self.xui_service.add_client_to_inbounds(
@@ -70,13 +72,13 @@ class UserService:
         )
         db.add(db_user)
         await db.flush()
-        await db.commit()
+        if commit:
+            await db.commit()
         issued_at = datetime.now()
         jwt_data = {
             "sub": str(db_user.id),
             "role": str(db_user.role),
             "iat": issued_at.timestamp(),
-            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": token_position,
         }
         logger.debug(f"Create user with: {jwt_data}")
@@ -114,8 +116,9 @@ class UserService:
         user_id: int | None = None,
         role: Role | None = None,
         include_id: bool = False,
+        sort: Literal["id", "created_at"] = "id",
     ) -> tuple[list[AdminUserResponse], int, int]:
-        users, total, page = await users_crud.list_users(db, page, limit, search, user_id, role, include_id)
+        users, total, page = await users_crud.list_users(db, page, limit, search, user_id, role, include_id, sort)
         registration_codes = await users_crud.registration_codes_by_ids(
             db,
             [user.registration_code_id for user in users if user.registration_code_id is not None],
@@ -176,6 +179,12 @@ class UserService:
         await db.commit()
         return id
 
+    async def refresh_telegram_token(self, db: AsyncSession, telegram_id: int) -> str:
+        user = await users_crud.lock_verified_telegram_user(db, telegram_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="Telegram не привязан")
+        return await self.refresh_own_token(db, user)
+
     async def refresh_own_token(self, db: AsyncSession, user: User) -> str:
         if user.role == Role.SUPERUSER:
             raise HTTPException(status_code=400, detail="Superuser token cannot be refreshed")
@@ -194,7 +203,6 @@ class UserService:
             "sub": str(user.id),
             "role": str(user.role),
             "iat": issued_at.timestamp(),
-            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": token_position,
         }
         logger.debug(f"Refresh token for user {user.id} with: {jwt_data}")
@@ -207,7 +215,6 @@ class UserService:
             "sub": str(user.id),
             "role": str(user.role),
             "iat": issued_at.timestamp(),
-            "exp": (issued_at + timedelta(days=settings.app.jwt_exp_days)).timestamp(),
             "token_position": user.token_position,
         }
         logger.debug(f"Issue token for user {user.id} with: {jwt_data}")

@@ -11,18 +11,12 @@ export type ChangelogItem = FeedItem;
 
 export const CHANGELOG_URL = "/changelog.json";
 export const PROFILE_LAST_READ_KEY = "notificationsProfileLastReadId";
-export const APP_LAST_READ_KEY = "notificationsAppLastReadId";
-
-const LEGACY_CHANGELOG_KEY = "changelogLastReadId";
 
 export function getFeedLastReadId(storageKey: string): string | null {
   try {
     const value = localStorage.getItem(storageKey);
     if (value) {
       return value;
-    }
-    if (storageKey === APP_LAST_READ_KEY) {
-      return localStorage.getItem(LEGACY_CHANGELOG_KEY);
     }
     return null;
   } catch {
@@ -33,9 +27,6 @@ export function getFeedLastReadId(storageKey: string): string | null {
 export function setFeedLastReadId(storageKey: string, id: string): void {
   try {
     localStorage.setItem(storageKey, id);
-    if (storageKey === APP_LAST_READ_KEY) {
-      localStorage.removeItem(LEGACY_CHANGELOG_KEY);
-    }
   } catch {
 
   }

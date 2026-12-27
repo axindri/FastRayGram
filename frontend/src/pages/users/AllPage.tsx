@@ -11,7 +11,6 @@ import { PaginatedList } from "@/components/PaginatedList";
 import { SearchInputGroup } from "@/components/SearchInputGroup";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { UserCard } from "@/components/UserCard";
-import { TableIconAction } from "@/components/TableIconAction";
 import { UserActionsMenu, type UserAction, type UserManagementProps } from "@/components/UserActionsMenu";
 import { UserDetailModal } from "@/components/UserDetailModal";
 import { UserStatsSummary } from "@/components/UserStatsSummary";
@@ -25,7 +24,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Eye, Plus, Trash2, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { BADGE_STYLES } from "@/lib/badge-styles";
 import { getAssignableRoleOptions, parseUserId } from "@/utils/username";
 
@@ -38,6 +37,7 @@ export function UsersAllPage() {
   const { params, page, limit, update } = useAdminListQuery();
   const appliedSearch = params.get("q") ?? "";
   const selectedUserId = parseUserId(params.get("user_id") ?? "");
+  const sort = params.get("sort") === "created_at" ? "created_at" : "id";
   const roleParam = params.get("role");
   const roleSearch = ROLE_SEARCH_OPTIONS.find((role) => role === roleParam);
   const [searchValue, setSearchValue] = useState(appliedSearch);
@@ -49,9 +49,10 @@ export function UsersAllPage() {
   const [view, setView] = useState<ListViewMode>("table");
 
   const filters = useMemo<UserListFilters>(() => ({
+    sort,
     ...(roleSearch ? { role: roleSearch } : {}),
     ...(selectedUserId !== undefined ? { user_id: selectedUserId } : appliedSearch ? { search: appliedSearch, include_id: true } : {}),
-  }), [roleSearch, appliedSearch, selectedUserId]);
+  }), [sort, roleSearch, appliedSearch, selectedUserId]);
   const { data: users, setData: setUsers, loading, error, reload: loadUsers } = usePaginatedResource(fetchUsers, page, limit, filters);
 
   useEffect(() => setSearchValue(appliedSearch), [appliedSearch]);
@@ -216,6 +217,10 @@ export function UsersAllPage() {
               {ROLE_SEARCH_OPTIONS.map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}
             </SelectGroup></SelectContent>
           </Select>
+          <Select value={sort} onValueChange={(sort) => update({ sort, page: 1 })}>
+            <SelectTrigger aria-label="Сортировка пользователей"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup><SelectItem value="id">По ID ↑</SelectItem><SelectItem value="created_at">По дате создания ↓</SelectItem></SelectGroup></SelectContent>
+          </Select>
           {appliedSearch || selectedUserId !== undefined || roleSearch ? (
             <Button variant="ghost" size="sm" onClick={() => { setSearchValue(""); update({ q: null, user_id: null, by: null, role: null, page: 1 }); }}>
               <X data-icon="inline-start" /> Сбросить фильтры
@@ -231,7 +236,7 @@ export function UsersAllPage() {
         entity="польз." onPageChange={(next) => update({ page: next })}
       >
         <ResponsiveDataList
-          items={users.items} rowKey={(item) => item.id} label="Пользователи" view={view}
+          onOpen={openDetail} items={users.items} rowKey={(item) => item.id} label="Пользователи" view={view}
           renderCard={(item) => cardFor(item)}
           columns={[
             { label: "Пользователь", render: (item) => <div className="flex items-center gap-2"><UserAvatar username={item.username} /><div className="min-w-0"><p className="max-w-44 truncate font-medium" title={item.username}>{item.username}</p><p className="text-xs text-muted-foreground">ID {item.id}</p></div></div> },
@@ -240,11 +245,8 @@ export function UsersAllPage() {
             { label: "Заметка", render: (item) => <span className="block max-w-40 truncate" title={item.mark}>{item.mark || "—"}</span> },
             { label: "Действия", align: "right", render: (item) => (
               <div className="flex items-center justify-end gap-2">
-                <TableIconAction label={`Детально: ${item.username}`} icon={<Eye aria-hidden />} onClick={() => openDetail(item)} />
                 <UserActionsMenu user={item} {...managementFor(item)} iconOnly onAction={(action) => openDetail(item, action)} />
-                {item.role !== "superuser" ? (
-                  <TableIconAction label={`Удалить ${item.username}`} icon={<Trash2 aria-hidden />} onClick={() => openDetail(item, "delete")} />
-                ) : null}
+
               </div>
             ) },
           ]}

@@ -14,11 +14,11 @@ class JwtService:
         return jwt.encode(data, self.secret, algorithm=self.algorithm)
 
     async def decode(self, token: str) -> dict:
-        return jwt.decode(token, self.secret, algorithms=[self.algorithm])
+        return jwt.decode(token, self.secret, algorithms=[self.algorithm], options={"verify_exp": False})
 
     async def verify(self, token: str) -> bool:
         try:
-            jwt.decode(token, self.secret, algorithms=[self.algorithm])
+            jwt.decode(token, self.secret, algorithms=[self.algorithm], options={"verify_exp": False})
             return True
         except jwt.PyJWTError:
             return False

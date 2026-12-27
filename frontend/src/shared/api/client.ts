@@ -64,11 +64,6 @@ export type ApiRequestOptions = RequestInit & {
 export async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { silent = false, redirectOnRateLimit = true, ...fetchOptions } = options;
   const method = (fetchOptions.method ?? "GET").toUpperCase();
-  if (!path.endsWith("/user/refresh-token")) {
-    const { autoRenewTokenIfNeeded } = await import("@/utils/tokenAutoRenew");
-    await autoRenewTokenIfNeeded();
-  }
-
   let response: Response;
   try {
     response = await fetch(path, {

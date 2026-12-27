@@ -4,10 +4,8 @@ import type { InvoiceStatus as InvoiceStatusType, NavSection as NavSectionType, 
 
 export type { NavSection, ThemeMode, UserRole, ProfileResultStatus } from "@/enums";
 
-export const APP_VERSION = "v6.1.0";
+export const APP_VERSION = "v6.2.0";
 export const TOKEN_KEY = "authToken";
-export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
-export const TOKEN_ROTATION_MS = 30 * 24 * 60 * 60 * 1000;
 export const PROFILE_LOGIN_LINK_SHOWN_KEY = "profileLoginLinkShownAt";
 export const PROFILE_LOGIN_LINK_REMINDER_MS = 24 * 60 * 60 * 1000;
 export const API_PREFIX = "/api";

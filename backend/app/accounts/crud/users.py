@@ -1,3 +1,4 @@
+from typing import Literal
 from math import ceil
 
 from sqlalchemy import func, or_, select
@@ -18,6 +19,17 @@ async def get_by_username(db: AsyncSession, username: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def get_by_telegram_id(db: AsyncSession, telegram_id: int) -> User | None:
+    result = await db.execute(select(User).where(User.telegram_id == telegram_id))
+    return result.scalar_one_or_none()
+
+
+async def lock_verified_telegram_user(db: AsyncSession, telegram_id: int) -> User | None:
+    return await db.scalar(
+        select(User).where(User.telegram_id == telegram_id, User.telegram_verified_at.is_not(None)).with_for_update()
+    )
+
+
 async def registration_codes_by_ids(db: AsyncSession, code_ids: list[int]) -> dict[int, str]:
     if not code_ids:
         return {}
@@ -36,6 +48,7 @@ async def list_users(
     user_id: int | None = None,
     role: Role | None = None,
     include_id: bool = False,
+    sort: Literal["id", "created_at"] = "id",
 ) -> tuple[list[User], int, int]:
     filters = []
     if search:

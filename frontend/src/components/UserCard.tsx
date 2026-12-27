@@ -3,7 +3,7 @@ import { DetailGrid } from "@/components/DetailValue";
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Eye, Trash2 } from "lucide-react";
+
 
 import {
   AlertDialog,
@@ -162,18 +162,13 @@ export function UserCard({
     <Container className={unframed ? "flex min-w-0 flex-col gap-3" : undefined}>
       <CardHeader className={unframed ? "px-0" : undefined}>
         <CardTitle className="flex items-center gap-2"><UserAvatar username={user.username} /><span className="min-w-0 wrap-break-word">{user.username}</span></CardTitle>
-        {user.role !== "superuser" && (onDelete || onRefreshLink || onUpdateRole || onUpdateMark || onUpdateTelegram) ? (
+        {(onView || onDelete || onRefreshLink || onUpdateRole || onUpdateMark || onUpdateTelegram) ? (
           <CardAction className="flex items-center gap-2">
-            <UserActionsMenu user={user} roleOptions={roleOptions} actionUserId={actionUserId}
+            <UserActionsMenu user={user} onView={onView ? () => onView(user) : undefined} roleOptions={roleOptions} actionUserId={actionUserId}
               onDelete={onDelete} onRefreshLink={onRefreshLink} onUpdateRole={onUpdateRole}
               onUpdateMark={onUpdateMark} onUpdateTelegram={onUpdateTelegram}
               disabled={editing} onAction={handleAction} iconOnly />
-            {onDelete ? (
-              <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive" aria-label={`Удалить ${user.username}`}
-                disabled={editing || isActionLoading} onClick={() => setPendingConfirm("delete")}>
-                <Trash2 aria-hidden />
-              </Button>
-            ) : null}
+
           </CardAction>
         ) : null}
 
@@ -278,14 +273,10 @@ export function UserCard({
             Отмена
           </Button>
         </CardFooter>
-      ) : editMode === "none" && (onView || authLink) ? (
+      ) : editMode === "none" && authLink ? (
         <CardFooter className={cn("flex-col items-stretch gap-3", unframed && "px-0")}>
           {authLink ? <CopyableInput label="Ссылка для входа" value={authLink} /> : null}
-          {onView ? (
-            <Button variant="outline" size="sm" className="self-start" disabled={isActionLoading} onClick={() => onView(user)}>
-              <Eye data-icon="inline-start" /> Детально
-            </Button>
-          ) : null}
+
         </CardFooter>
       ) : null}
     </Container>

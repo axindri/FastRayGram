@@ -26,13 +26,14 @@ export function ListViewToggle({ value, onChange }: { value: ListViewMode; onCha
   );
 }
 
-export function ResponsiveDataList<T>({ items, columns, rowKey, renderCard, label, view }: {
+export function ResponsiveDataList<T>({ items, columns, rowKey, renderCard, label, view, onOpen }: {
   items: T[];
   columns: ListColumn<T>[];
   rowKey: (item: T) => string | number;
   renderCard: (item: T) => ReactNode;
   label: string;
   view?: ListViewMode;
+  onOpen?: (item: T) => void;
 }) {
   const wide = useMediaQuery("(min-width: 1024px)");
   const [mode, setMode] = useState<ListViewMode>("table");
@@ -56,7 +57,16 @@ export function ResponsiveDataList<T>({ items, columns, rowKey, renderCard, labe
               </TableHeader>
               <TableBody>
                 {items.map((item) => (
-                  <TableRow key={rowKey(item)}>
+                  <TableRow key={rowKey(item)} tabIndex={onOpen ? 0 : undefined} className={onOpen ? "cursor-pointer" : undefined}
+                    onClick={(event) => {
+                      if (event.target instanceof Element && event.target.closest("tr") === event.currentTarget && !event.target.closest("button,a,input,[role=menuitem]")) onOpen?.(item);
+                    }}
+                    onKeyDown={(event) => {
+                      if (onOpen && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        onOpen(item);
+                      }
+                    }}>
                     {columns.map((column) => <TableCell key={column.label} className={cn(column.align === "right" && "text-right")}>{column.render(item)}</TableCell>)}
                   </TableRow>
                 ))}

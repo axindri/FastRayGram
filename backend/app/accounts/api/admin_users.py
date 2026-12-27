@@ -1,3 +1,4 @@
+from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,11 +39,12 @@ async def list_users(
     user_id: int | None = Query(default=None, ge=1),
     role: Role | None = None,
     include_id: bool = False,
+    sort: Literal["id", "created_at"] = "id",
     db: AsyncSession = Depends(get_db),
     user_service: UserService = Depends(get_user_service),
 ) -> PaginatedResponse[AdminUserResponse]:
     items, total, page = await user_service.list_users(
-        db, page=page, limit=limit, search=search, user_id=user_id, role=role, include_id=include_id
+        db, page=page, limit=limit, search=search, user_id=user_id, role=role, include_id=include_id, sort=sort
     )
     return build_paginated_response(items, total, page, limit)
 

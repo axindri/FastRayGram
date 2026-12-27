@@ -1,9 +1,11 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError, model_validator
 
 from backend.common.fields import OptionalMark, Username
 from backend.core.settings import settings
+
+EMAIL_ADAPTER = TypeAdapter(EmailStr)
 
 
 class CreateRegistrationCodeRequest(BaseModel):
@@ -38,6 +40,21 @@ class RegisterRequest(BaseModel):
     code: str
     username: Username
     mark: OptionalMark = ""
+    telegram_code: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def require_contact(self) -> "RegisterRequest":
+        if self.telegram_code:
+            if self.mark:
+                raise ValueError("Укажите только один способ связи")
+            return self
+        if not self.mark:
+            raise ValueError("Укажите e-mail или привяжите Telegram")
+        try:
+            self.mark = str(EMAIL_ADAPTER.validate_python(self.mark))
+        except ValidationError as exc:
+            raise ValueError("Укажите корректный e-mail") from exc
+        return self
 
 
 class RegisterValidationResponse(BaseModel):

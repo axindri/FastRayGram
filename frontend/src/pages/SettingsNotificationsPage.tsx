@@ -49,7 +49,7 @@ export function SettingsNotificationsPage() {
   return (
     <PageShell>
       <SectionCard title="Куда доставлять" extra={
-        <Badge variant="outline" className={!linked ? BADGE_STYLES.warning : undefined} role="status">
+        <Badge variant="outline" className={!linked ? BADGE_STYLES.warning : enabled && !saving ? BADGE_STYLES.success : undefined} role="status">
           {!linked ? "Привяжите Telegram" : saving ? <><Spinner /> Сохраняем…</> : enabled ? "Включено" : "Выключено"}
         </Badge>
       }>

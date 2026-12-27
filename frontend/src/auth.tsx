@@ -5,7 +5,6 @@ import { clearAuthToken, setUnauthorizedHandler } from "@/shared/api/client";
 import { fetchMe } from "@/features/accounts/api";
 import { PROFILE_LOGIN_LINK_SHOWN_KEY, TOKEN_KEY } from "@/constants";
 import type { UserProfile } from "@/types";
-import { autoRenewTokenIfNeeded } from "@/utils/tokenAutoRenew";
 
 function parseAuthTokenFromUrl(): string {
   return new URLSearchParams(window.location.search).get("authToken")?.trim() || "";
@@ -58,11 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           localStorage.setItem(TOKEN_KEY, urlToken);
-          let profile = await fetchMe({ silent: true });
-          const renewedToken = await autoRenewTokenIfNeeded(profile.role);
-          if (renewedToken) {
-            profile = await fetchMe({ silent: true });
-          }
+          const profile = await fetchMe({ silent: true });
           if (!cancelled) {
             sessionStorage.removeItem(`${PROFILE_LOGIN_LINK_SHOWN_KEY}:${profile.id}`);
             setUser(profile);
@@ -86,11 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        let profile = await fetchMe({ silent: true });
-        const renewedToken = await autoRenewTokenIfNeeded(profile.role);
-        if (renewedToken) {
-          profile = await fetchMe({ silent: true });
-        }
+        const profile = await fetchMe({ silent: true });
         if (!cancelled) {
           setUser(profile);
         }
