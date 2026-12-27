@@ -33,22 +33,29 @@ export function ProfileLoginLinkDialog({ userId, role }: { userId: number; role:
       sessionStorage.setItem(storageKey, String(Date.now()));
       sessionStorage.setItem(`${storageKey}:iat`, String(issuedAt));
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [role, userId]);
 
   if (!link) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-0! left-0! h-dvh w-screen! max-w-none! translate-x-0! translate-y-0! place-items-center overflow-y-auto rounded-none border-0 p-4 sm:max-w-none!" showCloseButton={false}>
+      <DialogContent
+        className="top-0! left-0! h-dvh w-screen! max-w-none! translate-x-0! translate-y-0! place-items-center overflow-y-auto rounded-none border-0 p-4 sm:max-w-none!"
+        showCloseButton={false}
+      >
         <div className="w-full max-w-lg space-y-5">
           <DialogHeader>
             <DialogTitle>Сохраните ссылку для входа</DialogTitle>
-            <DialogDescription>По этой ссылке можно открыть профиль снова, в том числе в другом браузере. {role !== "superuser" ? "Она обновляется раз в 30 дней." : null}</DialogDescription>
+            <DialogDescription>По этой ссылке можно открыть профиль снова, в том числе в другом браузере </DialogDescription>
           </DialogHeader>
           <CopyableInput value={link} label="Ваша ссылка" />
           <DialogFooter>
-            <Button className="w-full sm:w-auto" onClick={() => setOpen(false)}>Перейти в профиль</Button>
+            <Button className="w-full sm:w-auto" onClick={() => setOpen(false)}>
+              Перейти в профиль
+            </Button>
           </DialogFooter>
         </div>
       </DialogContent>
