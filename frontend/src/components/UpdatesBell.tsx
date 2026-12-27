@@ -14,7 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/utils/datetime";
 import type { FeedTab } from "@/enums";
 import {
-  APP_LAST_READ_KEY,
   PROFILE_LAST_READ_KEY,
   countUnreadFeed,
   fetchChangelog,
@@ -37,15 +36,16 @@ function formatChangelogDate(value: string): string {
   });
 }
 
-function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onReadUntil, onRetry }: {
+function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onReadUntil, onRetry, showUnread = true }: {
   items: FeedItem[];
   lastReadId: string | null;
   loading: boolean;
   error: boolean;
   emptyText: string;
   dateLabel: (item: FeedItem) => string;
-  onReadUntil: (id: string) => void;
+  onReadUntil?: (id: string) => void;
   onRetry: () => void;
+  showUnread?: boolean;
 }) {
   if (loading && !items.length) {
     return <div className="flex flex-col gap-3 py-4" role="status" aria-label="Загрузка…">
@@ -59,7 +59,7 @@ function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onR
       {error ? <RequestError title="Не удалось обновить уведомления" onRetry={onRetry} busy={loading} /> : null}
       <ItemGroup>
         {items.map((item, index) => {
-          const unread = isFeedItemUnread(items, item.id, lastReadId);
+          const unread = showUnread && isFeedItemUnread(items, item.id, lastReadId);
           return (
             <Fragment key={item.id}>
               {index > 0 ? <ItemSeparator /> : null}
@@ -72,7 +72,7 @@ function FeedList({ items, lastReadId, loading, error, emptyText, dateLabel, onR
                   <ItemDescription>{dateLabel(item)}</ItemDescription>
                   <p className="whitespace-pre-wrap wrap-break-word text-sm">{item.body}</p>
                 </ItemContent>
-                {unread ? <ItemFooter>
+                {unread && onReadUntil ? <ItemFooter>
                   <Button size="sm" variant="ghost" onClick={() => onReadUntil(item.id)}>Прочитано до этого</Button>
                 </ItemFooter> : null}
               </Item>
@@ -89,7 +89,6 @@ export function UpdatesBell() {
   const [profileItems, setProfileItems] = useState<FeedItem[]>([]);
   const [appItems, setAppItems] = useState<FeedItem[]>([]);
   const [profileLastReadId, setProfileLastReadId] = useState<string | null>(() => getFeedLastReadId(PROFILE_LAST_READ_KEY));
-  const [appLastReadId, setAppLastReadId] = useState<string | null>(() => getFeedLastReadId(APP_LAST_READ_KEY));
   const [open, setOpen] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
   const [appLoading, setAppLoading] = useState(true);
@@ -140,56 +139,40 @@ export function UpdatesBell() {
   }, [loadProfile, open]);
 
   const profileUnread = countUnreadFeed(profileItems, profileLastReadId);
-  const appUnread = countUnreadFeed(appItems, appLastReadId);
-  const totalUnread = profileUnread + appUnread;
-
-  const activeItems = tab === "profile" ? profileItems : appItems;
-  const activeUnread = tab === "profile" ? profileUnread : appUnread;
-  const activeNewestId = activeItems[0]?.id;
+  const newestProfileId = profileItems[0]?.id;
 
   const markAllRead = useCallback(() => {
-    if (!activeNewestId) {
+    if (!newestProfileId) {
       return;
     }
-    if (tab === "profile") {
-      setFeedLastReadId(PROFILE_LAST_READ_KEY, activeNewestId);
-      setProfileLastReadId(activeNewestId);
-      return;
-    }
-    setFeedLastReadId(APP_LAST_READ_KEY, activeNewestId);
-    setAppLastReadId(activeNewestId);
-  }, [activeNewestId, tab]);
+    setFeedLastReadId(PROFILE_LAST_READ_KEY, newestProfileId);
+    setProfileLastReadId(newestProfileId);
+  }, [newestProfileId]);
 
   const readUntil = useCallback(
     (id: string) => {
-      if (tab === "profile") {
-        if (!isFeedItemUnread(profileItems, id, profileLastReadId)) return;
-        setFeedLastReadId(PROFILE_LAST_READ_KEY, id);
-        setProfileLastReadId(id);
-        return;
-      }
-      if (!isFeedItemUnread(appItems, id, appLastReadId)) return;
-      setFeedLastReadId(APP_LAST_READ_KEY, id);
-      setAppLastReadId(id);
+      if (!isFeedItemUnread(profileItems, id, profileLastReadId)) return;
+      setFeedLastReadId(PROFILE_LAST_READ_KEY, id);
+      setProfileLastReadId(id);
     },
-    [tab, profileItems, profileLastReadId, appItems, appLastReadId],
+    [profileItems, profileLastReadId],
   );
 
   const badgeLabel = useMemo(() => {
-    if (!totalUnread) {
+    if (!profileUnread) {
       return "Уведомления";
     }
-    return `Уведомления, непрочитанных: ${totalUnread}`;
-  }, [totalUnread]);
+    return `Уведомления, непрочитанных: ${profileUnread}`;
+  }, [profileUnread]);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button type="button" variant="ghost" size="icon-lg" className="relative" aria-label={badgeLabel}>
           <Bell aria-hidden />
-          {totalUnread > 0 ? (
+          {profileUnread > 0 ? (
             <Badge variant="destructive" className="absolute -top-1 -right-1 min-w-5 px-1 tabular-nums" aria-hidden>
-              {totalUnread > 99 ? "99+" : totalUnread}
+              {profileUnread > 99 ? "99+" : profileUnread}
             </Badge>
           ) : null}
         </Button>
@@ -197,17 +180,19 @@ export function UpdatesBell() {
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader className="pr-12">
           <SheetTitle>Уведомления</SheetTitle>
-          <SheetDescription>{totalUnread ? `Непрочитанных: ${totalUnread}` : "Все уведомления прочитаны"}</SheetDescription>
+          <SheetDescription>{profileUnread ? `Непрочитанных: ${profileUnread}` : "Все уведомления прочитаны"}</SheetDescription>
         </SheetHeader>
         <Tabs value={tab} onValueChange={(value) => setTab(value as FeedTab)} className="min-h-0 flex-1">
           <div className="flex flex-col gap-2 px-4">
             <TabsList variant="line" className="pb-1.5" aria-label="Тип уведомлений">
               <TabsTrigger value="profile">Профиль {profileUnread > 0 ? <Badge variant="secondary">{profileUnread}</Badge> : null}</TabsTrigger>
-              <TabsTrigger value="app">Приложение {appUnread > 0 ? <Badge variant="secondary">{appUnread}</Badge> : null}</TabsTrigger>
+              <TabsTrigger value="app">Приложение</TabsTrigger>
             </TabsList>
-            <Button variant="outline" size="sm" className="self-end" disabled={!activeNewestId || activeUnread === 0} onClick={markAllRead}>
-              <CheckCheck data-icon="inline-start" aria-hidden /> Прочитать все
-            </Button>
+            {tab === "profile" ? (
+              <Button variant="outline" size="sm" className="self-end" disabled={!newestProfileId || profileUnread === 0} onClick={markAllRead}>
+                <CheckCheck data-icon="inline-start" aria-hidden /> Прочитать все
+              </Button>
+            ) : null}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
             <TabsContent value="profile">
@@ -215,8 +200,8 @@ export function UpdatesBell() {
                 emptyText="Пока нет уведомлений" dateLabel={(item) => formatDate(item.date)} onReadUntil={readUntil} onRetry={() => void loadProfile()} />
             </TabsContent>
             <TabsContent value="app">
-              <FeedList items={appItems} lastReadId={appLastReadId} loading={appLoading} error={appError}
-                emptyText="Пока нет обновлений" dateLabel={(item) => formatChangelogDate(item.date)} onReadUntil={readUntil} onRetry={() => void loadApp()} />
+              <FeedList items={appItems} lastReadId={null} loading={appLoading} error={appError} showUnread={false}
+                emptyText="Пока нет обновлений" dateLabel={(item) => formatChangelogDate(item.date)} onRetry={() => void loadApp()} />
             </TabsContent>
           </div>
         </Tabs>
