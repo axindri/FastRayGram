@@ -12,11 +12,9 @@ import { useAuth } from "@/auth";
 import { CopyableInput } from "@/components/CopyableInput";
 import { UserAvatar } from "@/components/UserAvatar";
 import { AlertDialog } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ROLE_LABELS, TOKEN_KEY } from "@/constants";
-import { BADGE_STYLES } from "@/lib/badge-styles";
 import { displayName } from "@/utils/format";
 import { isJwtToken } from "@/utils/jwt";
 
@@ -84,7 +82,6 @@ export function UserAccountMenu() {
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium">Ссылка для входа</p>
-                <Badge variant="outline" className={BADGE_STYLES.success}>Без срока</Badge>
               </div>
               <CopyableInput value={authLink} />
               {canRefreshToken ? (
