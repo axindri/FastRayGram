@@ -4,7 +4,7 @@ import type { InvoiceStatus as InvoiceStatusType, NavSection as NavSectionType, 
 
 export type { NavSection, ThemeMode, UserRole, ProfileResultStatus } from "@/enums";
 
-export const APP_VERSION = "v6.0.0";
+export const APP_VERSION = "v6.1.0";
 export const TOKEN_KEY = "authToken";
 export const TOKEN_AUTO_RENEW_MS = 7 * 24 * 60 * 60 * 1000;
 export const TOKEN_ROTATION_MS = 30 * 24 * 60 * 60 * 1000;
