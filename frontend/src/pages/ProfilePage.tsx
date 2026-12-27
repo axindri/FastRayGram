@@ -294,7 +294,7 @@ export function ProfilePage() {
 
   return (
     <PageShell>
-      <ProfileLoginLinkDialog userId={user.id} />
+      <ProfileLoginLinkDialog userId={user.id} canUseBot={user.role !== "superuser"} />
       {user.role !== "superuser" ? (
         <>
           {(!xuiLoaded || xuiLoading) && !xuiClient ? (
