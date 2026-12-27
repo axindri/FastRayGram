@@ -1,16 +1,14 @@
 import { Spinner } from "@/components/ui/spinner";
-import { AlertCircle, ExternalLink } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { AlertCircle, Check, Send } from "lucide-react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { registerUser, validateRegistrationCode } from "@/features/accounts/api";
 import { buildAuthLink } from "@/features/accounts/links";
@@ -18,8 +16,9 @@ import { linkTelegram } from "@/features/security/api";
 import { useAuth } from "@/auth";
 import { AuthPageShell } from "@/components/AuthPageShell";
 import { MARK_HINT, MARK_MAX_LENGTH, TOKEN_KEY, USERNAME_HINT, USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "@/constants";
-import { BADGE_STYLES } from "@/lib/badge-styles";
 import { RegistrationContactMode, type RegistrationContactMode as RegistrationContactModeType } from "@/enums";
+
+const TELEGRAM_BUTTON_CLASS = "bg-[#0B78A8] text-white hover:bg-[#08658E] focus-visible:ring-[#0B78A8]/40";
 
 type FieldErrors = {
   username?: string;
@@ -48,17 +47,27 @@ function validateMark(value: string): string | undefined {
   return undefined;
 }
 
+function buildRegistrationBotStart(code: string, usernameValue: string): string {
+  const trimmed = usernameValue.trim();
+  const withName = `r_${trimmed}_${code}`;
+  if (USERNAME_PATTERN.test(trimmed) && withName.length <= 64) {
+    return withName;
+  }
+  return `register_${code}`;
+}
+
 export function RegisterPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const code = searchParams.get("code")?.trim() || "";
   const telegramCode = searchParams.get("telegram_code")?.trim() || "";
+  const usernameFromBot = searchParams.get("username")?.trim() || "";
 
   const [validating, setValidating] = useState(true);
   const [codeValid, setCodeValid] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(usernameFromBot);
   const [mark, setMark] = useState("");
   const [contactMode, setContactMode] = useState<RegistrationContactModeType>(RegistrationContactMode.Telegram);
   const [botUrl, setBotUrl] = useState("");
@@ -74,11 +83,15 @@ export function RegisterPage() {
     if (telegramCode) setContactMode(RegistrationContactMode.Telegram);
   }, [telegramCode]);
 
+  useEffect(() => {
+    if (usernameFromBot) setUsername(usernameFromBot);
+  }, [usernameFromBot]);
+
   const registrationBotUrl = (() => {
     if (!botUrl || !/^[A-Za-z0-9_-]{1,48}$/.test(code)) return "";
     try {
       const url = new URL(botUrl);
-      url.searchParams.set("start", `register_${code}`);
+      url.searchParams.set("start", buildRegistrationBotStart(code, username));
       return url.toString();
     } catch {
       return "";
@@ -125,6 +138,26 @@ export function RegisterPage() {
       cancelled = true;
     };
   }, [code, telegramCode]);
+
+  const openTelegramBot = (event: MouseEvent<HTMLAnchorElement>) => {
+    const usernameError = validateUsername(username);
+    if (usernameError) {
+      event.preventDefault();
+      setFieldErrors((current) => ({ ...current, username: usernameError, telegram: undefined }));
+      toast.error(usernameError);
+      document.getElementById("username")?.focus();
+    }
+  };
+
+  const switchToContact = () => {
+    setContactMode(RegistrationContactMode.Contact);
+    setFieldErrors((current) => ({ ...current, mark: undefined, telegram: undefined }));
+  };
+
+  const switchToTelegram = () => {
+    setContactMode(RegistrationContactMode.Telegram);
+    setFieldErrors((current) => ({ ...current, mark: undefined, telegram: undefined }));
+  };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -200,8 +233,8 @@ export function RegisterPage() {
                   <FieldLabel htmlFor="username">Username</FieldLabel>
                   <Input
                     id="username"
-                  name="username"
-                  spellCheck={false}
+                    name="username"
+                    spellCheck={false}
                     placeholder="Alex"
                     autoComplete="username"
                     maxLength={USERNAME_MAX_LENGTH}
@@ -213,47 +246,84 @@ export function RegisterPage() {
                   {fieldErrors.username ? <FieldError>{fieldErrors.username}</FieldError> : null}
                 </Field>
 
-                <Tabs value={contactMode} onValueChange={(value) => {
-                  setContactMode(value as RegistrationContactModeType);
-                  setFieldErrors((current) => ({ ...current, mark: undefined, telegram: undefined }));
-                }}>
-                  <TabsList aria-label="Способ связи">
-                    <TabsTrigger value={RegistrationContactMode.Telegram} disabled={!registrationBotUrl && !telegramCode}>Telegram</TabsTrigger>
-                    <TabsTrigger value={RegistrationContactMode.Contact}>Контакт для связи</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value={RegistrationContactMode.Telegram} className="pt-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {registrationBotUrl ? (
-                        <Button variant="outline" asChild>
-                          <a href={registrationBotUrl} target="_blank" rel="noopener noreferrer">
-                            {telegramCode ? "Получить новую ссылку" : "Привязать Telegram"}
-                            <ExternalLink data-icon="inline-end" />
+                {contactMode === RegistrationContactMode.Telegram ? (
+                  <Field data-invalid={Boolean(fieldErrors.telegram)}>
+                    <FieldLabel>Telegram</FieldLabel>
+                    {telegramCode ? (
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+                          <Check className="size-4 shrink-0" aria-hidden />
+                          <span>Telegram привязан. Можно завершить регистрацию.</span>
+                        </div>
+                        {registrationBotUrl ? (
+                          <a
+                            href={registrationBotUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                            onClick={openTelegramBot}
+                          >
+                            Получить новую ссылку
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : registrationBotUrl ? (
+                      <div className="flex flex-col gap-2">
+                        <Button asChild className={TELEGRAM_BUTTON_CLASS}>
+                          <a href={registrationBotUrl} target="_blank" rel="noopener noreferrer" onClick={openTelegramBot}>
+                            <Send data-icon="inline-start" />
+                            Привязать Telegram
                           </a>
                         </Button>
-                      ) : null}
-                      {telegramCode ? <Badge variant="outline" className={BADGE_STYLES.success}>Ссылка получена</Badge> : null}
-                    </div>
+                        <button
+                          type="button"
+                          className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                          onClick={switchToContact}
+                        >
+                          Контакт для связи
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Привязка через Telegram временно недоступна.{" "}
+                        <button
+                          type="button"
+                          className="underline underline-offset-4 hover:text-foreground"
+                          onClick={switchToContact}
+                        >
+                          Укажите контакт для связи
+                        </button>
+                      </p>
+                    )}
                     {fieldErrors.telegram ? <FieldError>{fieldErrors.telegram}</FieldError> : null}
-                  </TabsContent>
-                  <TabsContent value={RegistrationContactMode.Contact} className="pt-2">
-                    <Field data-invalid={Boolean(fieldErrors.mark)}>
-                      <FieldLabel htmlFor="mark">Контакт для связи</FieldLabel>
-                      <Input
-                        id="mark"
-                        name="mark"
-                        spellCheck={false}
-                        placeholder="@username или name@example.com"
-                        autoComplete="email"
-                        maxLength={MARK_MAX_LENGTH}
-                        value={mark}
-                        onChange={(event) => setMark(event.target.value)}
-                        aria-invalid={Boolean(fieldErrors.mark)}
-                      />
-                      <FieldDescription>{MARK_HINT}</FieldDescription>
-                      {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
-                    </Field>
-                  </TabsContent>
-                </Tabs>
+                  </Field>
+                ) : (
+                  <Field data-invalid={Boolean(fieldErrors.mark)}>
+                    <FieldLabel htmlFor="mark">Контакт для связи</FieldLabel>
+                    <Input
+                      id="mark"
+                      name="mark"
+                      spellCheck={false}
+                      placeholder="@username или name@example.com"
+                      autoComplete="email"
+                      maxLength={MARK_MAX_LENGTH}
+                      value={mark}
+                      onChange={(event) => setMark(event.target.value)}
+                      aria-invalid={Boolean(fieldErrors.mark)}
+                    />
+                    <FieldDescription>{MARK_HINT}</FieldDescription>
+                    {fieldErrors.mark ? <FieldError>{fieldErrors.mark}</FieldError> : null}
+                    {registrationBotUrl || telegramCode ? (
+                      <button
+                        type="button"
+                        className="mt-1 self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        onClick={switchToTelegram}
+                      >
+                        Привязать через Telegram
+                      </button>
+                    ) : null}
+                  </Field>
+                )}
               </FieldGroup>
             </form>
           )}

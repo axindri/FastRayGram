@@ -26,9 +26,19 @@ async def handle_message(client: httpx.AsyncClient, api: httpx.AsyncClient, mess
 
         challenge = await request(api, "POST", "challenges", json={"telegram_id": telegram_id, "username": sender.get("username")})
         start_payload = parts[1].strip() if len(parts) > 1 else ""
-        registration_code = start_payload.removeprefix("register_") if start_payload.startswith("register_") else ""
-        if registration_code and re.fullmatch(r"[A-Za-z0-9_-]{1,48}", registration_code):
-            query = urlencode({"code": registration_code, "telegram_code": challenge["code"]})
+        registration_code = ""
+        registration_username = ""
+        if named := re.fullmatch(r"r_([A-Za-z0-9]{1,32})_([A-Za-z0-9_-]{1,48})", start_payload):
+            registration_username, registration_code = named.group(1), named.group(2)
+        elif start_payload.startswith("register_"):
+            candidate = start_payload.removeprefix("register_")
+            if re.fullmatch(r"[A-Za-z0-9_-]{1,48}", candidate):
+                registration_code = candidate
+        if registration_code:
+            query_params = {"code": registration_code, "telegram_code": challenge["code"]}
+            if registration_username:
+                query_params["username"] = registration_username
+            query = urlencode(query_params)
             link_url = f"{website_url}/register?{query}"
             instruction = "📲 Перейдите по ссылке, чтобы продолжить регистрацию и привязать Telegram\\."
             link_label = "Продолжить регистрацию"
