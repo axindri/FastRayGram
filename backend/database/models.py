@@ -1,3 +1,4 @@
+from backend.app.subscriptions.analytics import TrafficInterval
 from backend.app.accounts.model.registration_codes import RegistrationCode
 from backend.app.accounts.model.users import User
 from backend.app.billing.model.invoices import Invoice
@@ -12,6 +13,7 @@ from backend.database.base import Base
 
 __all__ = [
     "Base",
+    "TrafficInterval",
     "User",
     "RegistrationCode",
     "Invoice",

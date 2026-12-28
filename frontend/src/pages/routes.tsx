@@ -1,3 +1,4 @@
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { TOO_MANY_REQUESTS_PATH } from "@/constants";
@@ -72,6 +73,7 @@ export function AppRoutes() {
         <Route path="/" element={<Navigate to="/profile" replace />} />
 
         <Route element={<RequireAdmin />}>
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/monitoring" element={<MonitoringPage />} />
 
           <Route path="/payments">

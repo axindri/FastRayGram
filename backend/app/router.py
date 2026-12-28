@@ -4,12 +4,13 @@ from backend.app.accounts.api import admin_registration, admin_users, register, 
 from backend.app.billing.api import admin_invoices, hosting
 from backend.app.notifications.api import admin_notifications, telegram_service as telegram_notifications
 from backend.app.security.api import admin_security, telegram, telegram_service as telegram_security
-from backend.app.subscriptions.api import xui
+from backend.app.subscriptions.api import analytics, xui
 from backend.app.system.api import admin_banners, admin_links, banners, root
 from backend.core.deps import require_roles, require_telegram_service
 from backend.core.enums import Role
 
 admin_router = APIRouter(prefix="/admin", dependencies=[Depends(require_roles(Role.SUPERUSER, Role.ADMIN))])
+admin_router.include_router(analytics.router)
 admin_router.include_router(admin_links.router)
 admin_router.include_router(admin_users.router)
 admin_router.include_router(admin_invoices.router)

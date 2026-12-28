@@ -75,6 +75,19 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  analytics-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: [".venv/bin/python", "-m", "backend.app.subscriptions.analytics_worker"]
+    env_file: [.env]
+    environment:
+      DB__HOST: postgres
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
   payment-worker:
     image: curlimages/curl:8.12.1
     container_name: fast-ray-gram-payment-worker

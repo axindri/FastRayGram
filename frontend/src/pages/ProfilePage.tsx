@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { ApiError } from "@/shared/api/client";
-import { canRenewSubscription } from "@/features/subscriptions/model";
+import { canRenewSubscription, previewRenewal } from "@/features/subscriptions/model";
 import { createInvoice } from "@/features/billing/api";
 import { fetchXuiMe } from "@/features/subscriptions/api";
 import { RENEW_HINT } from "@/constants";
@@ -249,6 +249,7 @@ export function ProfilePage() {
   const canRenew = xuiClient ? canRenewSubscription(xuiClient.expiry_datetime) : false;
   const showPaymentBlock = Boolean(paymentConfig) && canRenew && !hasActiveInvoice && minDays <= maxDays;
   const validDays = Number.isSafeInteger(days) && days >= minDays && days <= maxDays;
+  const renewalHint = validDays && xuiClient ? previewRenewal(xuiClient.expiry_datetime, days) : null;
 
   const onDaysChange = (nextDays: number) => {
     setDays(nextDays);
@@ -368,6 +369,9 @@ export function ProfilePage() {
                 <form id="profile-payment-form" onSubmit={onCreatePayment} noValidate>
                   <FieldGroup>
                     <CardMetric label="К оплате" value={validDays ? formatAmount(amount) : "—"} size="large" hint={`${formatAmount(dayPrice)} за день`} />
+                    {renewalHint && <p className="text-sm text-muted-foreground">
+                      При оплате сейчас подписка будет активна <strong className="font-medium text-foreground">{renewalHint} МСК</strong>.
+                    </p>}
                     <Separator />
                     <Field data-invalid={Boolean(daysError)}>
                       <FieldLabel htmlFor="payment-days-input">Срок подписки</FieldLabel>

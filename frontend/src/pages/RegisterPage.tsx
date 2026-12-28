@@ -1,4 +1,3 @@
-import { ApiError } from "@/shared/api/client";
 import { Spinner } from "@/components/ui/spinner";
 import { AlertCircle, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
@@ -198,10 +197,7 @@ export function RegisterPage() {
       }
       await login(createdToken);
       navigate("/profile", { replace: true });
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409 && error.detail && telegramCode) {
-        setFieldErrors({ telegram: error.detail });
-      }
+    } catch {
       if (createdToken) {
         window.location.replace(buildAuthLink(createdToken));
       } else {
@@ -254,7 +250,7 @@ export function RegisterPage() {
                             href={registrationBotUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                            className="self-start rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent"
                             onClick={openTelegramBot}
                           >
                             Получить новую ссылку
