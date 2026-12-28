@@ -204,13 +204,17 @@ export function AnalyticsPage() {
         <ToggleGroupItem value="chart">Графики</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
       </ToggleGroup>
       </div>
-      <UsernameAutocomplete id="analytics-user" value={search} onChange={v => { setSearch(v); setSelected(null); }} onSelect={setSelected} />
-      {selected && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="link" onClick={() => {setSelected(null); setSearch("");}}>Вернуться к топу</Button>
+      <UsernameAutocomplete id="analytics-user" value={search} onChange={v => { setSearch(v); setSelected(null); }} onSelect={setSelected} browseUsers placeholder="Выберите пользователя для просмотра и сброса аналитики…" />
+    </div>
+    {selected && (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2 className="min-w-0 truncate font-semibold">{selected.username} · ID {selected.id}</h2>
+          <Button variant="link" onClick={() => { setSelected(null); setSearch(""); }}>Вернуться к топу</Button>
+        </div>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" className="text-destructive" disabled={resetting}>
+              <Button variant="destructive" disabled={resetting}>
                 {resetting ? <Spinner /> : <Trash2 data-icon="inline-start" />}
                 Сбросить аналитику
               </Button>
@@ -225,10 +229,8 @@ export function AnalyticsPage() {
               onConfirm={handleReset}
             />
           </AlertDialog>
-        </div>
-      )}
-    </div>
-    {selected && <h2 className="truncate font-semibold">{selected.username}</h2>}
+      </div>
+    )}
       {status || !rows.length || rows.every(row => row.bytes === null) ? <p role="status">{status || "За этот период пока нет замеров"}</p> :
         view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} days={days} /> : <Card><CardHeader><CardTitle>{selected ? "За выбранный период" : "Топ-10 по трафику"}</CardTitle></CardHeader><CardContent><Table>
           <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Всего</TableHead><TableHead>Скачано</TableHead><TableHead>Отправлено</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
