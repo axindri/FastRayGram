@@ -48,6 +48,24 @@ class XuiService:
             logger.error(f"XUI response is invalid: {error}")
             raise HTTPException(status_code=503, detail="XUI API unavailable") from error
 
+    async def traffic_snapshot(self):
+        counters = {}
+        page = 1
+        while True:
+            data = await self._request("GET", "/panel/api/clients/list/paged",
+                                       params={"page": page, "pageSize": 50})
+            if not data["success"]:
+                raise ValueError("Client list unavailable")
+            result = data["obj"]
+            rows = result["items"]
+            for row in rows:
+                traffic = row.get("traffic")
+                if traffic is not None:
+                    counters[row["email"]] = (row["id"], traffic["up"], traffic["down"])
+            if len(rows) < 50 or page * 50 >= result["total"]:
+                return counters
+            page += 1
+
     async def get_version(self) -> str:
         data = await self._request("GET", "/panel/api/server/status", timeout=2)
         logger.debug(f"XUI status data: {data}")

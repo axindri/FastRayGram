@@ -1,9 +1,9 @@
 from enum import IntEnum
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.subscriptions.analytics import dashboard
+from backend.app.subscriptions.analytics import dashboard, reset_analytics
 from backend.database.session import get_db
 
 router = APIRouter(tags=["admin:analytics"])
@@ -16,5 +16,11 @@ class Period(IntEnum):
 
 
 @router.get("/analytics")
-async def traffic_analytics(days: Period = Period.DAY, search: str = "", db: AsyncSession = Depends(get_db)) -> list[dict]:
-    return [dict(row) for row in await dashboard(db, days, search.strip())]
+async def traffic_analytics(days: Period = Period.DAY, search: str = "", user_id: int | None = None, db: AsyncSession = Depends(get_db)) -> list[dict]:
+    return [dict(row) for row in await dashboard(db, days, search.strip(), user_id)]
+
+
+@router.delete("/analytics/{user_id}", status_code=204)
+async def reset_user_analytics(user_id: int, db: AsyncSession = Depends(get_db)) -> None:
+    if not await reset_analytics(db, user_id):
+        raise HTTPException(status_code=404, detail="Пользователь не найден")

@@ -2,6 +2,10 @@ import type { XuiClient } from "@/types";
 import { API_PREFIX } from "@/constants";
 import { request } from "@/shared/api/client";
 
+export function resetUserAnalytics(userId: number) {
+  return request<void>(`${API_PREFIX}/admin/analytics/${userId}`, { method: "DELETE" });
+}
+
 export async function fetchXuiMe(): Promise<XuiClient> {
   return request<XuiClient>(`${API_PREFIX}/user/xui-me`);
 }
