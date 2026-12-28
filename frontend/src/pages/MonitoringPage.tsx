@@ -241,8 +241,7 @@ function diskSize(bytes: number) {
 function DiskCard({ disk }: { disk: DiskStatus }) {
   const percent = disk.total && disk.used !== null ? Math.round(100 * disk.used / disk.total) : null;
   return <SectionCard title="Диск сервера"
-    extra={percent !== null && <Badge variant="outline">{percent}% занято</Badge>}
-    footer={<span className="text-sm text-muted-foreground">Таблицы аналитики с индексами · {diskSize(disk.analytics_bytes)}</span>}>
+    extra={percent !== null && <Badge variant="outline">{percent}% занято</Badge>}>
     {disk.total && disk.free !== null && percent !== null ? <>
       <div className="flex flex-wrap gap-6">
         <CardMetric label="Свободно" value={diskSize(disk.free)} />
