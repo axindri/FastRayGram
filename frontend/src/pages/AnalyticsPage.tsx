@@ -6,13 +6,13 @@ import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { resetUserAnalytics } from "@/features/subscriptions/api";
 import { PageShell } from "@/components/PageShell";
-import { SectionCard } from "@/components/SectionCard";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { request } from "@/shared/api/client";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
 type Point = {
@@ -34,11 +34,14 @@ const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
 const chartConfig = {
   downloaded: { label: "Скачано", color: "var(--chart-1)" },
   uploaded: { label: "Отправлено", color: "var(--chart-2)" },
-  unknown: { label: "Без разбивки", color: "var(--muted-foreground)" },
+  bytes: { label: "Всего", color: "var(--chart-1)" },
   average: { label: "Средняя", color: "var(--chart-1)" },
   peak: { label: "Пиковая", color: "var(--chart-2)" },
 } satisfies ChartConfig;
+const directions = ["bytes", "downloaded", "uploaded"] as const;
+type Direction = typeof directions[number];
 type Metric = keyof typeof chartConfig;
+type Sample = Point & { bytes: number | null };
 
 function formatSpeed(value: number | null) {
   return value === null ? "—" : number.format(value / 1_000_000);
@@ -53,76 +56,104 @@ function volume(bytes: number | null) {
   return number.format(bytes / 1e12) + " ТБ";
 }
 
-function AnalyticsChart({ data, timeline, speed }: { data: Point[]; timeline: boolean; speed: boolean }) {
-  const metrics: Metric[] = speed ? ["average", "peak"] : ["downloaded", "uploaded", "unknown"];
-  const visible = metrics.filter(key => data.some(point => point[key] != null));
-  const title = speed ? "Скорость, Мбит/с" : "Объём трафика";
-  const format = speed ? formatSpeed : volume;
-  const axes = <>
-    <CartesianGrid horizontal={timeline} vertical={!timeline} />
-    {timeline ? <>
-      <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16}
-        tickFormatter={label => label.split(" ").at(-1)} />
-      <YAxis width={74} axisLine={false} tickLine={false} tickFormatter={format} />
-    </> : <>
-      <XAxis type="number" tickCount={3} minTickGap={16} tickFormatter={format} />
-      <YAxis type="category" dataKey="label" width={86} interval={0} axisLine={false} tickLine={false}
-        tickFormatter={label => label.length > 11 ? label.slice(0, 10) + "…" : label} />
-    </>}
-    <ChartTooltip content={<ChartTooltipContent
-      labelFormatter={(_, payload) => payload[0]?.payload.label}
-      formatter={(value, name) => (
-        <div className="flex w-full justify-between gap-4" key={name}>
-          <span>{chartConfig[name as Metric].label}</span>
-          <strong className="tabular-nums">{format(Number(value))}{speed && " Мбит/с"}</strong>
-        </div>
-      )}
-    />} />
-  </>;
-  return <section className="grid min-w-0 gap-3" aria-label={title}>
-    <h3 className="text-sm font-medium">{title}</h3>
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      {visible.map(key => <span key={key} className="flex items-center gap-1.5">
-        <span className="size-2.5 rounded-sm" style={{ backgroundColor: chartConfig[key].color }} />
-        {chartConfig[key].label}
-      </span>)}
-    </div>
-    <ChartContainer config={chartConfig} className="aspect-auto w-full min-w-0"
-      style={{ height: timeline ? 230 : Math.max(128, data.length * (speed ? 42 : 34) + 36) }}>
-      {timeline && speed ?
-        <LineChart accessibilityLayer data={data} margin={{ right: 20 }}>
-          {axes}
-          {visible.map(key => <Line key={key} dataKey={key} stroke={chartConfig[key].color}
-            strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />)}
-        </LineChart> :
-        <BarChart accessibilityLayer data={data} layout={timeline ? "horizontal" : "vertical"} margin={{ right: 20 }}>
-          {axes}
-          {visible.map(key => <Bar key={key} dataKey={key} stackId={speed ? undefined : "traffic"}
-            fill={chartConfig[key].color} maxBarSize={speed ? 12 : 24} radius={3} isAnimationActive={false} />)}
-        </BarChart>}
-    </ChartContainer>
-  </section>;
+function MetricBars({ data, metric, timeline }: { data: Sample[]; metric: Metric; timeline: boolean }) {
+  const speed = metric === "average" || metric === "peak";
+  const horizontal = speed && !timeline;
+  const format = (value: number) => speed ? formatSpeed(value) + " Мбит/с" : volume(value);
+  const shortLabel = (label: string) => {
+    if (timeline) return label.slice(label.lastIndexOf(" ") + 1);
+    const limit = horizontal ? 12 : 8;
+    return label.length > limit ? label.slice(0, limit - 1) + "…" : label;
+  };
+  return <ChartContainer config={chartConfig} className="aspect-auto w-full min-w-0"
+    style={{ height: horizontal ? Math.max(160, data.length * 32) : speed ? 210 : 250 }}>
+    <BarChart accessibilityLayer data={data} layout={horizontal ? "vertical" : "horizontal"}
+      margin={{ left: 4, right: 8, top: 8 }}>
+      <CartesianGrid horizontal={!horizontal} vertical={horizontal} />
+      {horizontal ? <>
+        <XAxis type="number" hide />
+        <YAxis type="category" dataKey="label" width={84} interval={0} tickLine={false}
+          axisLine={false} tickFormatter={shortLabel} />
+      </> : <>
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8}
+          minTickGap={12} tickFormatter={shortLabel} />
+        <YAxis hide />
+      </>}
+      <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent
+        labelFormatter={(_, payload) => payload[0]?.payload.label}
+        formatter={value => <div className="flex w-full justify-between gap-4">
+          <span>{chartConfig[metric].label}</span>
+          <strong className="tabular-nums">{format(Number(value))}</strong>
+        </div>}
+      />} />
+      <Bar dataKey={metric} fill={chartConfig[metric].color} maxBarSize={horizontal ? 19 : 52}
+        radius={4} isAnimationActive={false} />
+    </BarChart>
+  </ChartContainer>;
 }
 
 function AnalyticsCharts({ rows, selected, days }: { rows: Row[]; selected: boolean; days: string }) {
-  const user = rows[0];
-  const data = selected ? user.history ?? [] : rows.map(row => ({ ...row, label: row.username }));
-  return <div className="grid min-w-0 gap-6">
-    {selected && <>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[["Скачано", volume(user.downloaded)], ["Отправлено", volume(user.uploaded)],
-          ["Средняя", formatSpeed(user.average) + " Мбит/с"], ["Пиковая", formatSpeed(user.peak) + " Мбит/с"]]
-          .map(([label, value]) => <div key={label}>
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm font-semibold tabular-nums">{value}</dd>
-          </div>)}
-      </dl>
-      <p className="text-xs text-muted-foreground">{days === "1" ? "По часам" : "По дням"} · МСК · Только периоды с замерами</p>
-    </>}
-    <AnalyticsChart data={data} timeline={selected} speed={false} />
-    <AnalyticsChart data={data} timeline={selected} speed />
-    <p className="text-xs text-muted-foreground">Пик — максимальная скорость за один замер, обычно около 30 секунд.</p>
-  </div>;
+  const [direction, setDirection] = useState<Direction>("bytes");
+  const data = selected ? (rows[0].history ?? []).map(point => ({
+    ...point, bytes: (point.downloaded ?? 0) + (point.uploaded ?? 0) + (point.unknown ?? 0),
+  })) : rows.map(row => ({ ...row, label: row.username }));
+  const period = days === "1" ? "24 часа" : days + " дней";
+  const description = selected
+    ? period + (days === "1" ? " · По часам" : " · По дням") + " · МСК"
+    : "Топ-10 по трафику · " + period;
+  const total = (key: Direction) => rows.some(row => row[key] != null)
+    ? rows.reduce((sum, row) => sum + (row[key] ?? 0), 0) : null;
+  const unknown = rows.reduce((sum, row) => sum + (row.unknown ?? 0), 0);
+  const current = total(direction) === null ? "bytes" : direction;
+  return <>
+    <Card className="gap-0 overflow-hidden pt-0">
+      <CardHeader className="flex flex-col gap-0 border-b p-0 [.border-b]:pb-0 @3xl:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-6 py-5">
+          <CardTitle>Трафик</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        <div className="grid grid-cols-3 divide-x border-t @3xl:border-t-0 @3xl:border-l" role="group" aria-label="Направление трафика">
+          {directions.map(key => (
+            <button key={key} type="button" aria-pressed={current === key} disabled={total(key) === null}
+              onClick={() => setDirection(key)}
+              className="flex min-w-0 flex-col justify-center gap-1 px-2 py-4 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50 aria-pressed:bg-muted/60 @lg:px-5 @3xl:py-6">
+              <span className="text-xs text-muted-foreground">{chartConfig[key].label}</span>
+              <span className="text-sm font-bold tabular-nums @lg:text-xl">{volume(total(key))}</span>
+            </button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent className="px-3 pt-4 @lg:px-6">
+        <MetricBars data={data} metric={current} timeline={selected} />
+      </CardContent>
+      {unknown > 0 && <CardFooter className="text-xs text-muted-foreground">
+        В общий объём входит {volume(unknown)} без разбивки по направлениям.
+      </CardFooter>}
+    </Card>
+    <div className="grid min-w-0 gap-4 @2xl:grid-cols-2">
+      {(["average", "peak"] as const).map(metric => {
+        const leader = rows.reduce((best, row) => (row[metric] ?? 0) > (best[metric] ?? 0) ? row : best);
+        return <Card key={metric}>
+          <CardHeader>
+            <CardTitle>{chartConfig[metric].label} скорость</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MetricBars data={data} metric={metric} timeline={selected} />
+          </CardContent>
+          <CardFooter className="mt-auto flex-col items-start gap-1 text-sm">
+            <span className="max-w-full truncate font-medium tabular-nums">
+              {!selected && leader.username + " · "}{formatSpeed(leader[metric])} Мбит/с
+            </span>
+            <span className="text-muted-foreground">
+              {metric === "peak" ? "Максимум за один замер (≈ 30 с)" :
+                selected ? "Средняя за весь период" : "Самая высокая средняя в топе"}
+            </span>
+          </CardFooter>
+        </Card>;
+      })}
+    </div>
+  </>;
 }
 
 export function AnalyticsPage() {
@@ -163,11 +194,16 @@ export function AnalyticsPage() {
     const timer = window.setInterval(load, 30000);
     return () => { active = false; window.clearInterval(timer); };
   }, [days, selected, revision]);
-  return <PageShell>
-    <SectionCard title="Трафик пользователей" hint="Входящий и исходящий трафик за выбранный период.">
+  return <PageShell className="@container">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <ToggleGroup type="single" variant="outline" value={days} onValueChange={v => v && setDays(v)} aria-label="Период">
         <ToggleGroupItem value="1">24 часа</ToggleGroupItem><ToggleGroupItem value="7">7 дней</ToggleGroupItem><ToggleGroupItem value="30">30 дней</ToggleGroupItem>
       </ToggleGroup>
+      <ToggleGroup type="single" value={view} onValueChange={v => v && setView(v)} variant="outline" aria-label="Вид аналитики">
+        <ToggleGroupItem value="chart">Графики</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
+      </ToggleGroup>
+      </div>
       <UsernameAutocomplete id="analytics-user" value={search} onChange={v => { setSearch(v); setSelected(null); }} onSelect={setSelected} />
       {selected && (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -191,16 +227,12 @@ export function AnalyticsPage() {
           </AlertDialog>
         </div>
       )}
-    </SectionCard>
-    <SectionCard title={selected ? selected.username : "Топ-10 по трафику"}>
-      <ToggleGroup type="single" value={view} onValueChange={v => v && setView(v)} variant="outline" aria-label="Вид аналитики">
-        <ToggleGroupItem value="chart">Графики</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
-      </ToggleGroup>
+    </div>
+    {selected && <h2 className="truncate font-semibold">{selected.username}</h2>}
       {status || !rows.length || rows.every(row => row.bytes === null) ? <p role="status">{status || "За этот период пока нет замеров"}</p> :
-        view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} days={days} /> : <Table>
+        view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} days={days} /> : <Card><CardHeader><CardTitle>{selected ? "За выбранный период" : "Топ-10 по трафику"}</CardTitle></CardHeader><CardContent><Table>
           <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Всего</TableHead><TableHead>Скачано</TableHead><TableHead>Отправлено</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
           <TableBody>{rows.map(row => <TableRow key={row.id}><TableCell>{row.username} · {row.id}</TableCell><TableCell>{volume(row.bytes)}</TableCell><TableCell>{volume(row.downloaded)}</TableCell><TableCell>{volume(row.uploaded)}</TableCell><TableCell>{formatSpeed(row.average)}</TableCell><TableCell>{formatSpeed(row.peak)}</TableCell></TableRow>)}</TableBody>
-        </Table>}
-    </SectionCard>
+        </Table></CardContent></Card>}
   </PageShell>;
 }
