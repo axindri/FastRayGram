@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { fetchAdminLinks, fetchStatus } from "@/features/system/api";
+import { Progress } from "@/components/ui/progress";
+import { fetchAdminLinks, fetchStatus, fetchDiskStatus, type DiskStatus } from "@/features/system/api";
 import { fetchFinances, fetchHostingServers } from "@/features/billing/api";
 import { SectionCard } from "@/components/SectionCard";
 import { formatDate, parseUtcDate } from "@/utils/datetime";
@@ -232,7 +233,28 @@ function HostingServerCard({ server, currency, decimalPlaces }: { server: Hostin
   );
 }
 
+function diskSize(bytes: number) {
+  const unit = bytes >= 1e9 ? 1e9 : 1e6;
+  return (bytes / unit).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + (unit === 1e9 ? " ГБ" : " МБ");
+}
+
+function DiskCard({ disk }: { disk: DiskStatus }) {
+  const percent = disk.total && disk.used !== null ? Math.round(100 * disk.used / disk.total) : null;
+  return <SectionCard title="Диск сервера"
+    extra={percent !== null && <Badge variant="outline">{percent}% занято</Badge>}
+    footer={<span className="text-sm text-muted-foreground">Таблицы аналитики с индексами · {diskSize(disk.analytics_bytes)}</span>}>
+    {disk.total && disk.free !== null && percent !== null ? <>
+      <div className="flex flex-wrap gap-6">
+        <CardMetric label="Свободно" value={diskSize(disk.free)} />
+        <CardMetric label="Всего" value={diskSize(disk.total)} />
+      </div>
+      <Progress value={percent} aria-label="Занято на диске сервера" />
+    </> : <p className="text-sm text-muted-foreground">Данные о диске недоступны.</p>}
+  </SectionCard>;
+}
+
 export function MonitoringPage() {
+  const [disk, setDisk] = useState<DiskStatus | null>(null);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [links, setLinks] = useState<AdminLinks | null>(null);
   const [finances, setFinances] = useState<Finances | null>(null);
@@ -246,9 +268,10 @@ export function MonitoringPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [statusResult, linksResult, financesResult, serversResult] = await Promise.allSettled([
-      fetchStatus(), fetchAdminLinks(), fetchFinances(), fetchHostingServers(),
+    const [statusResult, linksResult, financesResult, serversResult, diskResult] = await Promise.allSettled([
+      fetchStatus(), fetchAdminLinks(), fetchFinances(), fetchHostingServers(), fetchDiskStatus(),
     ]);
+    setDisk(diskResult.status === "fulfilled" ? diskResult.value : null);
     setStatusError(statusResult.status === "rejected");
     setLinksError(linksResult.status === "rejected");
     setFinancesError(financesResult.status === "rejected");
@@ -320,6 +343,10 @@ export function MonitoringPage() {
           </div>
         ) : null}
       </SectionCard>
+
+      {disk ? <DiskCard disk={disk} /> : !loading && (
+        <RequestError title="Не удалось проверить диск сервера" onRetry={() => void load()} busy={loading} />
+      )}
 
       {linksError ? <Alert><Info /><AlertDescription>Ссылки на панели недоступны. Обновите мониторинг.</AlertDescription></Alert> : null}
       <ServiceCard title="API" status={apiStatus} href={links?.swagger_url} actionLabel="Открыть Swagger" />

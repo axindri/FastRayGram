@@ -2,6 +2,17 @@ import type { AdminLinks, AdminBanner, AppBanner, AppConfig, StatusResponse } fr
 import { API_PREFIX } from "@/constants";
 import { request } from "@/shared/api/client";
 
+export type DiskStatus = {
+  total: number | null;
+  free: number | null;
+  used: number | null;
+  analytics_bytes: number;
+};
+
+export function fetchDiskStatus() {
+  return request<DiskStatus>(`${API_PREFIX}/admin/monitoring/disk`, { silent: true });
+}
+
 export async function fetchStatus(): Promise<StatusResponse> {
   return request<StatusResponse>(`${API_PREFIX}/status`);
 }

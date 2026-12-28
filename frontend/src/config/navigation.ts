@@ -1,5 +1,6 @@
 import {
   Bell,
+  ChartNoAxesCombined,
   FileText,
   Key,
   Megaphone,
@@ -42,7 +43,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { path: "/profile", label: "Профиль", hint: "Подписка, счета и вход", Icon: User, section: "main" },
-  { path: "/analytics", label: "Аналитика", hint: "Скорость клиентов", Icon: Monitor, section: "admin", adminOnly: true },
+  { path: "/analytics", label: "Аналитика", hint: "Трафик и скорость клиентов", Icon: ChartNoAxesCombined, section: "admin", adminOnly: true },
   { path: "/monitoring", label: "Мониторинг", hint: "Статус сервисов и внешние панели", Icon: Monitor, section: "admin", adminOnly: true },
   {
     path: "/payments",

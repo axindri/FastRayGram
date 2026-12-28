@@ -15,9 +15,14 @@ class Period(IntEnum):
     MONTH = 30
 
 
+class ShortPeriod(IntEnum):
+    TEN_MINUTES = 10
+    HOUR = 60
+
+
 @router.get("/analytics")
-async def traffic_analytics(days: Period = Period.DAY, search: str = "", user_id: int | None = None, db: AsyncSession = Depends(get_db)) -> list[dict]:
-    return [dict(row) for row in await dashboard(db, days, search.strip(), user_id)]
+async def traffic_analytics(days: Period = Period.DAY, minutes: ShortPeriod | None = None, search: str = "", user_id: int | None = None, db: AsyncSession = Depends(get_db)) -> list[dict]:
+    return [dict(row) for row in await dashboard(db, days, search.strip(), user_id, minutes=minutes)]
 
 
 @router.delete("/analytics/{user_id}", status_code=204)

@@ -9,6 +9,7 @@ import { PageShell } from "@/components/PageShell";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { UsernameAutocomplete } from "@/components/UsernameAutocomplete";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { request } from "@/shared/api/client";
@@ -92,15 +93,24 @@ function MetricBars({ data, metric, timeline }: { data: Sample[]; metric: Metric
   </ChartContainer>;
 }
 
-function AnalyticsCharts({ rows, selected, days }: { rows: Row[]; selected: boolean; days: string }) {
+const periods = [
+  { query: "minutes=10", label: "10 минут", grouping: "По минутам" },
+  { query: "minutes=60", label: "1 час", grouping: "По 5 минут" },
+  { query: "days=1", label: "24 часа", grouping: "По часам" },
+  { query: "days=7", label: "7 дней", grouping: "По дням" },
+  { query: "days=30", label: "30 дней", grouping: "По дням" },
+];
+
+type Period = typeof periods[number];
+
+function AnalyticsCharts({ rows, selected, period }: { rows: Row[]; selected: boolean; period: Period }) {
   const [direction, setDirection] = useState<Direction>("bytes");
   const data = selected ? (rows[0].history ?? []).map(point => ({
     ...point, bytes: (point.downloaded ?? 0) + (point.uploaded ?? 0) + (point.unknown ?? 0),
   })) : rows.map(row => ({ ...row, label: row.username }));
-  const period = days === "1" ? "24 часа" : days + " дней";
   const description = selected
-    ? period + (days === "1" ? " · По часам" : " · По дням") + " · МСК"
-    : "Топ-10 по трафику · " + period;
+    ? `${period.label} · ${period.grouping} · МСК`
+    : "Топ-10 по трафику · " + period.label;
   const total = (key: Direction) => rows.some(row => row[key] != null)
     ? rows.reduce((sum, row) => sum + (row[key] ?? 0), 0) : null;
   const unknown = rows.reduce((sum, row) => sum + (row.unknown ?? 0), 0);
@@ -157,7 +167,11 @@ function AnalyticsCharts({ rows, selected, days }: { rows: Row[]; selected: bool
 }
 
 export function AnalyticsPage() {
-  const [days, setDays] = useState("1");
+  const [period, setPeriod] = useState(periods[2]);
+  function changePeriod(value: string) {
+    const next = periods.find(item => item.query === value);
+    if (next) setPeriod(next);
+  }
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<{id: number; username: string} | null>(null);
   const [view, setView] = useState("chart");
@@ -183,7 +197,7 @@ export function AnalyticsPage() {
     let active = true;
     async function load() {
       try {
-        const data = await request<Row[]>(`/api/admin/analytics?days=${days}${selected ? "&user_id=" + selected.id : ""}`);
+        const data = await request<Row[]>(`/api/admin/analytics?${period.query}${selected ? "&user_id=" + selected.id : ""}`);
         if (active) { setRows(data); setStatus(""); }
       } catch {
         if (active) setStatus("Не удалось загрузить аналитику");
@@ -193,13 +207,21 @@ export function AnalyticsPage() {
     void load();
     const timer = window.setInterval(load, 30000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [days, selected, revision]);
+  }, [period, selected, revision]);
   return <PageShell className="@container">
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-      <ToggleGroup type="single" variant="outline" value={days} onValueChange={v => v && setDays(v)} aria-label="Период">
-        <ToggleGroupItem value="1">24 часа</ToggleGroupItem><ToggleGroupItem value="7">7 дней</ToggleGroupItem><ToggleGroupItem value="30">30 дней</ToggleGroupItem>
-      </ToggleGroup>
+        <Select value={period.query} onValueChange={changePeriod}>
+          <SelectTrigger aria-label="Период" className="@2xl:hidden"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {periods.map(item => <SelectItem key={item.query} value={item.query}>{item.label}</SelectItem>)}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <ToggleGroup className="hidden @2xl:flex" type="single" variant="outline" value={period.query} onValueChange={changePeriod} aria-label="Период">
+          {periods.map(item => <ToggleGroupItem key={item.query} value={item.query}>{item.label}</ToggleGroupItem>)}
+        </ToggleGroup>
       <ToggleGroup type="single" value={view} onValueChange={v => v && setView(v)} variant="outline" aria-label="Вид аналитики">
         <ToggleGroupItem value="chart">Графики</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
       </ToggleGroup>
@@ -232,7 +254,7 @@ export function AnalyticsPage() {
       </div>
     )}
       {status || !rows.length || rows.every(row => row.bytes === null) ? <p role="status">{status || "За этот период пока нет замеров"}</p> :
-        view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} days={days} /> : <Card><CardHeader><CardTitle>{selected ? "За выбранный период" : "Топ-10 по трафику"}</CardTitle></CardHeader><CardContent><Table>
+        view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} period={period} /> : <Card><CardHeader><CardTitle>{selected ? "За выбранный период" : "Топ-10 по трафику"}</CardTitle></CardHeader><CardContent><Table>
           <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Всего</TableHead><TableHead>Скачано</TableHead><TableHead>Отправлено</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
           <TableBody>{rows.map(row => <TableRow key={row.id}><TableCell>{row.username} · {row.id}</TableCell><TableCell>{volume(row.bytes)}</TableCell><TableCell>{volume(row.downloaded)}</TableCell><TableCell>{volume(row.uploaded)}</TableCell><TableCell>{formatSpeed(row.average)}</TableCell><TableCell>{formatSpeed(row.peak)}</TableCell></TableRow>)}</TableBody>
         </Table></CardContent></Card>}

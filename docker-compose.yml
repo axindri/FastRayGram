@@ -58,6 +58,8 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: frg-app
+    volumes:
+      - ./database/.disk-stats:/mnt/server-disk:ro
     ports:
       # API only on localhost — external traffic must go through nginx (rate limit).
       - "127.0.0.1:${APP_PORT:-8000}:8000"
@@ -95,6 +97,7 @@ services:
       app:
         condition: service_healthy
     restart: unless-stopped
+    logging: *default-logging
 
   payment-worker:
     image: curlimages/curl:8.12.1

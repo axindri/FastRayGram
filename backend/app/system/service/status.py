@@ -1,3 +1,8 @@
+from shutil import disk_usage
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from backend.app.billing.service.hosting import HostingService
 from backend.app.subscriptions.service.xui import XuiService
 from backend.core.enums import ServiceStatus
@@ -42,4 +47,20 @@ def public_config() -> dict[str, str | int]:
         "github_url": settings.app.github_url,
         "telegram_bot_url": settings.app.telegram_bot_url,
         "help_url": settings.app.help_url,
+    }
+
+
+async def disk_status(db: AsyncSession) -> dict[str, int | None]:
+    try:
+        usage = disk_usage("/mnt/server-disk")
+    except OSError:
+        usage = None
+    analytics_bytes = await db.scalar(text("""
+        SELECT pg_total_relation_size('traffic_intervals') + pg_total_relation_size('traffic_hours')
+    """))
+    return {
+        "total": usage.total if usage else None,
+        "free": usage.free if usage else None,
+        "used": usage.used if usage else None,
+        "analytics_bytes": analytics_bytes,
     }

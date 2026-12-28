@@ -59,6 +59,7 @@ services:
       DB__HOST: postgres
     volumes:
       - ./backend:/app/backend
+      - ./database/.disk-stats:/mnt/server-disk:ro
     depends_on:
       postgres:
         condition: service_healthy
