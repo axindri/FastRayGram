@@ -12,9 +12,12 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { request } from "@/shared/api/client";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
 type Row = { id: number; username: string; bytes: number | null; average: number | null; peak: number | null };
 const speed = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
+const chartConfig = { bytes: { label: "Трафик", color: "var(--chart-1)" } } satisfies ChartConfig;
 function formatSpeed(value: number | null) {
   return value === null ? "—" : speed.format(value / 1_000_000);
 }
@@ -57,7 +60,6 @@ export function AnalyticsPage() {
     const timer = window.setInterval(load, 30000);
     return () => { active = false; window.clearInterval(timer); };
   }, [days, selected, revision]);
-  const maxBytes = Math.max(1, ...rows.map(row => row.bytes ?? 0));
   function volume(bytes: number | null) {
     if (bytes === null) return "—";
     if (bytes < 1e6) return speed.format(bytes / 1000) + " КБ";
@@ -98,12 +100,15 @@ export function AnalyticsPage() {
         <ToggleGroupItem value="chart">График</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
       </ToggleGroup>
       {status || !rows.length || rows.every(row => row.bytes === null) ? <p role="status">{status || "За этот период пока нет замеров"}</p> :
-        view === "chart" ? <ol className="grid gap-4 py-2">
-          {rows.map(row => <li key={row.id} className="grid gap-1.5">
-            <div className="flex justify-between gap-3 text-sm"><span className="truncate font-medium">{row.username}</span><span className="tabular-nums">{volume(row.bytes)}</span></div>
-            <div className="h-3 rounded-sm bg-muted" aria-hidden><div className="h-full rounded-sm bg-primary" style={{width: ((row.bytes ?? 0) / maxBytes * 100) + "%"}} /></div>
-          </li>)}
-        </ol> : <Table>
+        view === "chart" ? <ChartContainer config={chartConfig} className="min-h-[240px] w-full aspect-auto" style={{ height: Math.max(240, rows.length * 42) }} role="img" aria-label={`Трафик пользователей: ${rows.map(row => `${row.username} ${volume(row.bytes)}`).join(", ")}`}>
+          <BarChart accessibilityLayer data={rows.map(row => ({ ...row, label: row.username, bytes: row.bytes ?? 0 }))} layout="vertical" margin={{ left: 4, right: 16 }}>
+            <CartesianGrid horizontal={false} />
+            <XAxis type="number" tickFormatter={value => volume(value)} />
+            <YAxis dataKey="label" type="category" width={100} tickLine={false} axisLine={false} tickFormatter={value => value.length > 13 ? `${value.slice(0, 12)}…` : value} />
+            <ChartTooltip content={<ChartTooltipContent formatter={value => volume(Number(value))} labelFormatter={(_, payload) => payload?.[0]?.payload?.username ?? ""} />} />
+            <Bar dataKey="bytes" fill="var(--color-bytes)" radius={4} />
+          </BarChart>
+        </ChartContainer> : <Table>
           <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Трафик</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
           <TableBody>{rows.map(row => <TableRow key={row.id}><TableCell>{row.username} · {row.id}</TableCell><TableCell>{volume(row.bytes)}</TableCell><TableCell>{formatSpeed(row.average)}</TableCell><TableCell>{formatSpeed(row.peak)}</TableCell></TableRow>)}</TableBody>
         </Table>}
