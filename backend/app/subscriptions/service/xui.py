@@ -60,8 +60,15 @@ class XuiService:
             rows = result["items"]
             for row in rows:
                 traffic = row.get("traffic")
-                if traffic is not None:
-                    counters[row["email"]] = (row["id"], traffic["up"], traffic["down"])
+                if traffic is None:
+                    continue
+                identity = traffic.get("id", row.get("id"))
+                if identity is None or not row.get("email") or not all(
+                    isinstance(traffic.get(key), int) for key in ("up", "down")
+                ):
+                    logger.warning("Skipping incomplete XUI traffic record on page %d", page)
+                    continue
+                counters[row["email"]] = (identity, traffic["up"], traffic["down"])
             if len(rows) < 50 or page * 50 >= result["total"]:
                 return counters
             page += 1

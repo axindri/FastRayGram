@@ -16,6 +16,7 @@ class TrafficInterval(Base):
     ended: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True, index=True)
     seconds: Mapped[float] = mapped_column(Float)
     transferred: Mapped[int] = mapped_column(BigInteger)
+    downloaded: Mapped[int | None] = mapped_column(BigInteger)
 
 
 async def reset_analytics(db: AsyncSession, user_id: int) -> bool:
@@ -62,10 +63,14 @@ async def collect():
                     seconds = (now - last[0]).total_seconds()
                     if seconds > 0:
                         db.add(TrafficInterval(user_id=uid, ended=now, seconds=seconds,
-                                               transferred=up-last[2]+down-last[3]))
+                                               downloaded=down - last[3],
+                                               transferred=up - last[2] + down - last[3]))
                 await db.execute(delete(TrafficInterval).where(TrafficInterval.ended < now - timedelta(days=31)))
             previous = current
             previous_start = started
+        except KeyError as exc:
+            previous.clear()
+            logger.warning("Analytics scan failed (missing field %r)", exc.args[0])
         except Exception as exc:
             previous.clear()
             logger.warning("Analytics scan failed (%s)", type(exc).__name__)
@@ -73,20 +78,41 @@ async def collect():
 
 
 async def dashboard(db, days: int, search: str, user_id: int | None = None):
-    cutoff = datetime.now(UTC) - timedelta(days=days)
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(days=days)
     query = text("""
         WITH samples AS (
-            SELECT user_id, transferred * 8.0 / seconds AS bps,
+            SELECT user_id, ended, seconds, transferred, downloaded,
                    least(seconds, extract(epoch from ended - cast(:cutoff as timestamptz))) AS duration
-            FROM traffic_intervals WHERE ended > :cutoff AND seconds > 0
+            FROM traffic_intervals
+            WHERE ended > :cutoff AND seconds > 0
+              AND (cast(:uid as integer) IS NULL OR user_id = :uid)
+        ), buckets AS (
+            SELECT user_id,
+                   CASE WHEN cast(:uid as integer) IS NOT NULL
+                        THEN date_trunc(:unit, ended AT TIME ZONE 'Europe/Moscow') END AS bucket,
+                   sum(duration) AS duration, max(transferred * 8.0 / seconds) AS peak,
+                   sum(transferred * duration / seconds) AS bytes,
+                   sum(downloaded * duration / seconds) AS downloaded,
+                   sum((transferred - downloaded) * duration / seconds) AS uploaded,
+                   sum(transferred * duration / seconds) FILTER (WHERE downloaded IS NULL) AS unknown
+            FROM samples GROUP BY user_id, bucket
         )
-        SELECT u.id, u.username, sum(bps * duration) / nullif(sum(duration), 0) AS average,
-               max(bps) AS peak, sum(bps * duration) / 8 AS bytes
-        FROM users u LEFT JOIN samples s ON s.user_id = u.id
-        WHERE (cast(:uid as integer) IS NULL OR u.id = :uid) AND (strpos(lower(u.username),lower(:search)) > 0 OR cast(u.id as text) = :search)
-        GROUP BY u.id, u.username HAVING count(s.user_id) > 0 OR cast(:uid as integer) IS NOT NULL
+        SELECT u.id, u.username, sum(b.bytes) * 8 / nullif(sum(b.duration), 0) AS average,
+               max(b.peak) AS peak, sum(b.bytes) AS bytes, sum(b.downloaded) AS downloaded,
+               sum(b.uploaded) AS uploaded, sum(b.unknown) AS unknown,
+               json_agg(json_build_object(
+                   'label', to_char(b.bucket, :pattern), 'downloaded', b.downloaded,
+                   'uploaded', b.uploaded, 'unknown', b.unknown, 'peak', b.peak,
+                   'average', b.bytes * 8 / b.duration
+               ) ORDER BY b.bucket) FILTER (WHERE b.bucket IS NOT NULL) AS history
+        FROM users u LEFT JOIN buckets b ON b.user_id = u.id
+        WHERE (cast(:uid as integer) IS NULL OR u.id = :uid)
+          AND (strpos(lower(u.username),lower(:search)) > 0 OR cast(u.id as text) = :search)
+        GROUP BY u.id, u.username HAVING count(b.user_id) > 0 OR cast(:uid as integer) IS NOT NULL
         ORDER BY bytes DESC NULLS LAST, u.id LIMIT 10
     """)
-    return (await db.execute(query, {"cutoff": cutoff, "search": search, "uid": user_id})).mappings().all()
-
-
+    params = {"cutoff": cutoff, "search": search, "uid": user_id,
+              "unit": "hour" if days == 1 else "day",
+              "pattern": "DD.MM HH24:MI" if days == 1 else "DD.MM"}
+    return (await db.execute(query, params)).mappings().all()

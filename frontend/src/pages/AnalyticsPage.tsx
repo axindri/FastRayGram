@@ -12,14 +12,117 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { request } from "@/shared/api/client";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
-type Row = { id: number; username: string; bytes: number | null; average: number | null; peak: number | null };
-const speed = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
-const chartConfig = { bytes: { label: "Трафик", color: "var(--chart-1)" } } satisfies ChartConfig;
+type Point = {
+  label: string;
+  downloaded: number | null;
+  uploaded: number | null;
+  unknown: number | null;
+  average: number | null;
+  peak: number | null;
+};
+type Row = Omit<Point, "label"> & {
+  id: number;
+  username: string;
+  bytes: number | null;
+  history: Point[] | null;
+};
+
+const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
+const chartConfig = {
+  downloaded: { label: "Скачано", color: "var(--chart-1)" },
+  uploaded: { label: "Отправлено", color: "var(--chart-2)" },
+  unknown: { label: "Без разбивки", color: "var(--muted-foreground)" },
+  average: { label: "Средняя", color: "var(--chart-1)" },
+  peak: { label: "Пиковая", color: "var(--chart-2)" },
+} satisfies ChartConfig;
+type Metric = keyof typeof chartConfig;
+
 function formatSpeed(value: number | null) {
-  return value === null ? "—" : speed.format(value / 1_000_000);
+  return value === null ? "—" : number.format(value / 1_000_000);
+}
+
+function volume(bytes: number | null) {
+  if (bytes === null) return "—";
+  if (bytes < 1000) return number.format(bytes) + " Б";
+  if (bytes < 1e6) return number.format(bytes / 1000) + " КБ";
+  if (bytes < 1e9) return number.format(bytes / 1e6) + " МБ";
+  if (bytes < 1e12) return number.format(bytes / 1e9) + " ГБ";
+  return number.format(bytes / 1e12) + " ТБ";
+}
+
+function AnalyticsChart({ data, timeline, speed }: { data: Point[]; timeline: boolean; speed: boolean }) {
+  const metrics: Metric[] = speed ? ["average", "peak"] : ["downloaded", "uploaded", "unknown"];
+  const visible = metrics.filter(key => data.some(point => point[key] != null));
+  const title = speed ? "Скорость, Мбит/с" : "Объём трафика";
+  const format = speed ? formatSpeed : volume;
+  const axes = <>
+    <CartesianGrid horizontal={timeline} vertical={!timeline} />
+    {timeline ? <>
+      <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16}
+        tickFormatter={label => label.split(" ").at(-1)} />
+      <YAxis width={74} axisLine={false} tickLine={false} tickFormatter={format} />
+    </> : <>
+      <XAxis type="number" tickCount={3} minTickGap={16} tickFormatter={format} />
+      <YAxis type="category" dataKey="label" width={86} interval={0} axisLine={false} tickLine={false}
+        tickFormatter={label => label.length > 11 ? label.slice(0, 10) + "…" : label} />
+    </>}
+    <ChartTooltip content={<ChartTooltipContent
+      labelFormatter={(_, payload) => payload[0]?.payload.label}
+      formatter={(value, name) => (
+        <div className="flex w-full justify-between gap-4" key={name}>
+          <span>{chartConfig[name as Metric].label}</span>
+          <strong className="tabular-nums">{format(Number(value))}{speed && " Мбит/с"}</strong>
+        </div>
+      )}
+    />} />
+  </>;
+  return <section className="grid min-w-0 gap-3" aria-label={title}>
+    <h3 className="text-sm font-medium">{title}</h3>
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      {visible.map(key => <span key={key} className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-sm" style={{ backgroundColor: chartConfig[key].color }} />
+        {chartConfig[key].label}
+      </span>)}
+    </div>
+    <ChartContainer config={chartConfig} className="aspect-auto w-full min-w-0"
+      style={{ height: timeline ? 230 : Math.max(128, data.length * (speed ? 42 : 34) + 36) }}>
+      {timeline && speed ?
+        <LineChart accessibilityLayer data={data} margin={{ right: 20 }}>
+          {axes}
+          {visible.map(key => <Line key={key} dataKey={key} stroke={chartConfig[key].color}
+            strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />)}
+        </LineChart> :
+        <BarChart accessibilityLayer data={data} layout={timeline ? "horizontal" : "vertical"} margin={{ right: 20 }}>
+          {axes}
+          {visible.map(key => <Bar key={key} dataKey={key} stackId={speed ? undefined : "traffic"}
+            fill={chartConfig[key].color} maxBarSize={speed ? 12 : 24} radius={3} isAnimationActive={false} />)}
+        </BarChart>}
+    </ChartContainer>
+  </section>;
+}
+
+function AnalyticsCharts({ rows, selected, days }: { rows: Row[]; selected: boolean; days: string }) {
+  const user = rows[0];
+  const data = selected ? user.history ?? [] : rows.map(row => ({ ...row, label: row.username }));
+  return <div className="grid min-w-0 gap-6">
+    {selected && <>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[["Скачано", volume(user.downloaded)], ["Отправлено", volume(user.uploaded)],
+          ["Средняя", formatSpeed(user.average) + " Мбит/с"], ["Пиковая", formatSpeed(user.peak) + " Мбит/с"]]
+          .map(([label, value]) => <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-semibold tabular-nums">{value}</dd>
+          </div>)}
+      </dl>
+      <p className="text-xs text-muted-foreground">{days === "1" ? "По часам" : "По дням"} · МСК · Только периоды с замерами</p>
+    </>}
+    <AnalyticsChart data={data} timeline={selected} speed={false} />
+    <AnalyticsChart data={data} timeline={selected} speed />
+    <p className="text-xs text-muted-foreground">Пик — максимальная скорость за один замер, обычно около 30 секунд.</p>
+  </div>;
 }
 
 export function AnalyticsPage() {
@@ -60,12 +163,6 @@ export function AnalyticsPage() {
     const timer = window.setInterval(load, 30000);
     return () => { active = false; window.clearInterval(timer); };
   }, [days, selected, revision]);
-  function volume(bytes: number | null) {
-    if (bytes === null) return "—";
-    if (bytes < 1e6) return speed.format(bytes / 1000) + " КБ";
-    if (bytes < 1e9) return speed.format(bytes / 1e6) + " МБ";
-    return speed.format(bytes / 1e9) + " ГБ";
-  }
   return <PageShell>
     <SectionCard title="Трафик пользователей" hint="Входящий и исходящий трафик за выбранный период.">
       <ToggleGroup type="single" variant="outline" value={days} onValueChange={v => v && setDays(v)} aria-label="Период">
@@ -97,20 +194,12 @@ export function AnalyticsPage() {
     </SectionCard>
     <SectionCard title={selected ? selected.username : "Топ-10 по трафику"}>
       <ToggleGroup type="single" value={view} onValueChange={v => v && setView(v)} variant="outline" aria-label="Вид аналитики">
-        <ToggleGroupItem value="chart">График</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
+        <ToggleGroupItem value="chart">Графики</ToggleGroupItem><ToggleGroupItem value="table">Таблица</ToggleGroupItem>
       </ToggleGroup>
       {status || !rows.length || rows.every(row => row.bytes === null) ? <p role="status">{status || "За этот период пока нет замеров"}</p> :
-        view === "chart" ? <ChartContainer config={chartConfig} className="min-h-[240px] w-full aspect-auto" style={{ height: Math.max(240, rows.length * 42) }} role="img" aria-label={`Трафик пользователей: ${rows.map(row => `${row.username} ${volume(row.bytes)}`).join(", ")}`}>
-          <BarChart accessibilityLayer data={rows.map(row => ({ ...row, label: row.username, bytes: row.bytes ?? 0 }))} layout="vertical" margin={{ left: 4, right: 16 }}>
-            <CartesianGrid horizontal={false} />
-            <XAxis type="number" tickFormatter={value => volume(value)} />
-            <YAxis dataKey="label" type="category" width={100} tickLine={false} axisLine={false} tickFormatter={value => value.length > 13 ? `${value.slice(0, 12)}…` : value} />
-            <ChartTooltip content={<ChartTooltipContent formatter={value => volume(Number(value))} labelFormatter={(_, payload) => payload?.[0]?.payload?.username ?? ""} />} />
-            <Bar dataKey="bytes" fill="var(--color-bytes)" radius={4} />
-          </BarChart>
-        </ChartContainer> : <Table>
-          <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Трафик</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
-          <TableBody>{rows.map(row => <TableRow key={row.id}><TableCell>{row.username} · {row.id}</TableCell><TableCell>{volume(row.bytes)}</TableCell><TableCell>{formatSpeed(row.average)}</TableCell><TableCell>{formatSpeed(row.peak)}</TableCell></TableRow>)}</TableBody>
+        view === "chart" ? <AnalyticsCharts rows={rows} selected={!!selected} days={days} /> : <Table>
+          <TableHeader><TableRow><TableHead>Пользователь</TableHead><TableHead>Всего</TableHead><TableHead>Скачано</TableHead><TableHead>Отправлено</TableHead><TableHead>Средняя, Мбит/с</TableHead><TableHead>Пик, Мбит/с</TableHead></TableRow></TableHeader>
+          <TableBody>{rows.map(row => <TableRow key={row.id}><TableCell>{row.username} · {row.id}</TableCell><TableCell>{volume(row.bytes)}</TableCell><TableCell>{volume(row.downloaded)}</TableCell><TableCell>{volume(row.uploaded)}</TableCell><TableCell>{formatSpeed(row.average)}</TableCell><TableCell>{formatSpeed(row.peak)}</TableCell></TableRow>)}</TableBody>
         </Table>}
     </SectionCard>
   </PageShell>;
