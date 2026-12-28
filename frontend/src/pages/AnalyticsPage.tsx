@@ -62,12 +62,15 @@ function MetricBars({ data, metric, timeline }: { data: Sample[]; metric: Metric
   const horizontal = speed && !timeline;
   const format = (value: number) => speed ? formatSpeed(value) + " Мбит/с" : volume(value);
   const shortLabel = (label: string) => {
+    if (timeline && data.length > 25) return label;
     if (timeline) return label.slice(label.lastIndexOf(" ") + 1);
     const limit = horizontal ? 12 : 8;
     return label.length > limit ? label.slice(0, limit - 1) + "…" : label;
   };
-  return <ChartContainer config={chartConfig} className="aspect-auto w-full min-w-0"
-    style={{ height: horizontal ? Math.max(160, data.length * 32) : speed ? 210 : 250 }}>
+  const scrollable = timeline && data.length > 25;
+  return <div className="min-w-0 overflow-x-auto" dir={scrollable ? "rtl" : "ltr"}>
+    <ChartContainer dir="ltr" config={chartConfig} className="aspect-auto w-full min-w-0"
+    style={{ minWidth: scrollable ? data.length * 10 : undefined, height: horizontal ? Math.max(160, data.length * 32) : speed ? 210 : 250 }}>
     <BarChart accessibilityLayer data={data} layout={horizontal ? "vertical" : "horizontal"}
       margin={{ left: 4, right: 8, top: 8 }}>
       <CartesianGrid horizontal={!horizontal} vertical={horizontal} />
@@ -90,15 +93,15 @@ function MetricBars({ data, metric, timeline }: { data: Sample[]; metric: Metric
       <Bar dataKey={metric} fill={chartConfig[metric].color} maxBarSize={horizontal ? 19 : 52}
         radius={4} isAnimationActive={false} />
     </BarChart>
-  </ChartContainer>;
+    </ChartContainer>
+  </div>;
 }
 
 const periods = [
-  { query: "minutes=10", label: "10 минут", grouping: "По минутам" },
   { query: "minutes=60", label: "1 час", grouping: "По 5 минут" },
   { query: "days=1", label: "24 часа", grouping: "По часам" },
-  { query: "days=7", label: "7 дней", grouping: "По дням" },
-  { query: "days=30", label: "30 дней", grouping: "По дням" },
+  { query: "days=7", label: "7 дней", grouping: "По часам" },
+  { query: "days=30", label: "30 дней", grouping: "По часам" },
 ];
 
 type Period = typeof periods[number];
@@ -156,7 +159,7 @@ function AnalyticsCharts({ rows, selected, period }: { rows: Row[]; selected: bo
               {!selected && leader.username + " · "}{formatSpeed(leader[metric])} Мбит/с
             </span>
             <span className="text-muted-foreground">
-              {metric === "peak" ? "Максимум за один замер (≈ 30 с)" :
+              {metric === "peak" ? "Максимум за один замер (≈ 5 мин)" :
                 selected ? "Средняя за весь период" : "Самая высокая средняя в топе"}
             </span>
           </CardFooter>
@@ -167,7 +170,7 @@ function AnalyticsCharts({ rows, selected, period }: { rows: Row[]; selected: bo
 }
 
 export function AnalyticsPage() {
-  const [period, setPeriod] = useState(periods[2]);
+  const [period, setPeriod] = useState(periods[1]);
   function changePeriod(value: string) {
     const next = periods.find(item => item.query === value);
     if (next) setPeriod(next);
@@ -205,7 +208,7 @@ export function AnalyticsPage() {
     }
     setStatus("Загрузка…");
     void load();
-    const timer = window.setInterval(load, 30000);
+    const timer = window.setInterval(load, 5 * 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
   }, [period, selected, revision]);
   return <PageShell className="@container">

@@ -16,7 +16,6 @@ class Period(IntEnum):
 
 
 class ShortPeriod(IntEnum):
-    TEN_MINUTES = 10
     HOUR = 60
 
 

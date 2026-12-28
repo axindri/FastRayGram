@@ -10,6 +10,9 @@ from backend.database.base import Base
 from backend.database.clock import database_now
 
 
+SCAN_INTERVAL_SECONDS = 5 * 60
+
+
 class TrafficInterval(Base):
     __tablename__ = "traffic_intervals"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
@@ -72,7 +75,9 @@ async def collect():
     xui = await get_xui_service()
     previous = {}
     previous_start = None
+    loop = asyncio.get_running_loop()
     while True:
+        next_scan = loop.time() + SCAN_INTERVAL_SECONDS
         try:
             async with SessionLocal() as db:
                 started = await database_now(db)
@@ -114,7 +119,7 @@ async def collect():
                 await compact_traffic(db, datetime.now(UTC))
         except Exception as exc:
             logger.warning("Analytics compaction failed (%s)", type(exc).__name__)
-        await asyncio.sleep(30)
+        await asyncio.sleep(max(0, next_scan - loop.time()))
 
 
 async def dashboard(db, days: int, search: str, user_id: int | None = None, minutes: int | None = None):
@@ -141,7 +146,7 @@ async def dashboard(db, days: int, search: str, user_id: int | None = None, minu
                         WHEN :minutes = 60 THEN date_bin(
                             interval '5 minutes', ended AT TIME ZONE 'Europe/Moscow', timestamp '2000-01-01'
                         )
-                        ELSE date_trunc(:unit, ended AT TIME ZONE 'Europe/Moscow') END AS bucket,
+                        ELSE date_trunc('hour', ended AT TIME ZONE 'Europe/Moscow') END AS bucket,
                    sum(duration) AS duration, max(peak) AS peak,
                    sum(transferred * duration / seconds) AS bytes,
                    sum(downloaded * duration / seconds) AS downloaded,
@@ -153,7 +158,7 @@ async def dashboard(db, days: int, search: str, user_id: int | None = None, minu
                max(b.peak) AS peak, sum(b.bytes) AS bytes, sum(b.downloaded) AS downloaded,
                sum(b.uploaded) AS uploaded, sum(b.unknown) AS unknown,
                json_agg(json_build_object(
-                   'label', to_char(b.bucket, :pattern), 'downloaded', b.downloaded,
+                   'label', to_char(b.bucket, 'DD.MM HH24:MI'), 'downloaded', b.downloaded,
                    'uploaded', b.uploaded, 'unknown', b.unknown, 'peak', b.peak,
                    'average', b.bytes * 8 / b.duration
                ) ORDER BY b.bucket) FILTER (WHERE b.bucket IS NOT NULL) AS history
@@ -163,7 +168,5 @@ async def dashboard(db, days: int, search: str, user_id: int | None = None, minu
         GROUP BY u.id, u.username HAVING count(b.user_id) > 0 OR cast(:uid as integer) IS NOT NULL
         ORDER BY bytes DESC NULLS LAST, u.id LIMIT 10
     """)
-    params = {"cutoff": cutoff, "search": search, "uid": user_id, "minutes": minutes,
-              "unit": "minute" if minutes is not None else "hour" if days == 1 else "day",
-              "pattern": "DD.MM HH24:MI" if minutes is not None or days == 1 else "DD.MM"}
+    params = {"cutoff": cutoff, "search": search, "uid": user_id, "minutes": minutes}
     return (await db.execute(query, params)).mappings().all()
